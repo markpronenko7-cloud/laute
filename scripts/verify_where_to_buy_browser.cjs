@@ -14,7 +14,8 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
   const fixtures = await buyFixtures(db);
   const browser = await chromium.launch({ channel: "chrome" });
   let checks = 0,
-    failNext = false;
+    failNext = false,
+    failSearch = false;
   const check = (condition, msg) => {
     assert(condition, msg);
     checks++;
@@ -23,6 +24,11 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
   const attach = async (page) => {
     await page.route("**/rest/v1/rpc/laute_buy", async (route) => {
       const { p_action, p_data, p_token } = route.request().postDataJSON();
+      if (p_action === "search" && failSearch) {
+        failSearch = false;
+        await route.abort("failed");
+        return;
+      }
       if (p_action === "submit" && failNext) {
         failNext = false;
         await route.abort("failed");
@@ -45,13 +51,13 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
     });
   };
   try {
-    for (const [lang, width] of [
-      ["ru", 390],
-      ["kz", 320],
-      ["en", 1440],
+    for (const [lang, width, height] of [
+      ["ru", 390, 844],
+      ["kz", 320, 740],
+      ["en", 1440, 900],
     ]) {
       const page = await browser.newPage({
-        viewport: { width, height: 900 },
+        viewport: { width, height },
         reducedMotion: "reduce",
       });
       const errors = [];
@@ -71,7 +77,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         `${lang}: store loaded`,
       );
       const rect = await page.locator(".buy-store").boundingBox();
-      check(rect.y < 900, `${lang}: first result visible after city`);
+      check(rect.y + 60 < height, `${lang}: store heading visible after city`);
       check(
         (await page.locator(".buy-page iframe").count()) === 0,
         `${lang}: map closed initially`,
@@ -99,6 +105,26 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         path: `.temp/where-to-buy-qa/${lang}-${width}.png`,
         fullPage: true,
       });
+      await page.goto(base + "where-to-buy?country=KZ&city=" + encodeURIComponent("QA нет точек"));
+      const requestButton = page.locator(".buy-result-card > .btn");
+      await requestButton.waitFor();
+      const requestRect = await requestButton.boundingBox();
+      await page.screenshot({ path: `.temp/where-to-buy-qa/${lang}-${width}-no-stores.png`, fullPage: true });
+      check(requestRect.y >= 0 && requestRect.y + requestRect.height <= height,
+        `${lang}: enquiry button fully visible without scrolling (${requestRect.y + requestRect.height} / ${height})`);
+      check(await requestButton.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), `${lang}: enquiry button is not covered by the consultant`);
+      await page.locator(".buy-search-link").click();
+      check(await page.locator("#buy-city").evaluate(el => el === document.activeElement),
+        `${lang}: hero link focuses city input`);
+      failSearch = true;
+      await page.locator("#buy-city").fill("QA нет точек retry");
+      await page.locator(".buy-empty button").waitFor();
+      await page.locator(".buy-empty button").click();
+      await requestButton.waitFor();
+      check(await requestButton.isVisible(), `${lang}: search recovers after retry`);
       await page.close();
       check(errors.length === 0, `${lang}: no runtime errors: ${errors}`);
     }

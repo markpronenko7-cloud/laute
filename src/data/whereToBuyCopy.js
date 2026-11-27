@@ -1,6 +1,11 @@
 export const whereToBuyCopy = {
   ru: {
     title: "Где купить Laute",
+    heroLabel: "Покупка и поставки",
+    findStore: "Найти магазин",
+    searchTitle: "Выбери свой город",
+    noStores: "В этом городе пока нет опубликованного розничного магазина.",
+    requestHelp: "Оставь контакт — команда уточнит детали и ответит удобным способом.",
     subtitle:
       "Найдите магазин в своём городе или узнайте, как заказать продукцию Laute",
     retail: "Купить в розницу",
@@ -55,6 +60,11 @@ export const whereToBuyCopy = {
   },
   kz: {
     title: "Laute қайдан сатып алуға болады",
+    heroLabel: "Сатып алу және жеткізу",
+    findStore: "Дүкенді табу",
+    searchTitle: "Қалаңызды таңдаңыз",
+    noStores: "Бұл қалада әзірге жарияланған бөлшек сауда дүкені жоқ.",
+    requestHelp: "Байланыс дерегін қалдырыңыз — топ мәліметтерді нақтылап, таңдаған арнамен жауап береді.",
     subtitle:
       "Қалаңыздағы дүкенді табыңыз немесе Laute өнімдеріне қалай тапсырыс беруге болатынын біліңіз",
     retail: "Бөлшек сатып алу",
@@ -109,6 +119,11 @@ export const whereToBuyCopy = {
   },
   en: {
     title: "Where to buy Laute",
+    heroLabel: "Purchasing & supply",
+    findStore: "Find a store",
+    searchTitle: "Choose your city",
+    noStores: "No retail store is currently listed in this city.",
+    requestHelp: "Leave your contact details — the team will follow up through your preferred channel.",
     subtitle: "Find a store in your city or learn how to order Laute products",
     retail: "Buy retail",
     wholesale: "Buy wholesale",

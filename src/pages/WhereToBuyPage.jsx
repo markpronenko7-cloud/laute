@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MapPin, Phone, Store, Building2, CheckCircle2 } from "lucide-react";
+import { MapPin, Phone, CheckCircle2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { buyApi, territoryName } from "../services/whereToBuyApi";
 import { whereToBuyCopy } from "../data/whereToBuyCopy";
@@ -13,23 +13,24 @@ export function StoreCard({ point, lang, copy }) {
   const target = coordinates ? `${d.lat},${d.lng}` : d.address;
   return (
     <article className="buy-store">
-      <div className="buy-store-title">
-        <Store size={21} aria-hidden="true" />
+      <div className="buy-store-details">
         <h3>{name}</h3>
+        <p>{d.address}</p>
+        <p className="buy-hours">{d.hours}</p>
+        {d.pickup && <p className="buy-pickup">{copy.pickup}</p>}
       </div>
-      <p>{d.address}</p>
-      <p className="buy-hours">{d.hours}</p>
-      <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
-        {d.phone}
-      </a>
-      {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
-      {d.pickup && <p>{copy.pickup}</p>}
+      <div className="buy-store-contact">
+        <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
+          {d.phone}
+        </a>
+        {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
+      </div>
       <div className="buy-actions">
         <a
           className="btn btn-primary"
           href={"tel:" + d.phone.replace(/[^+\d]/g, "")}
         >
-          <Phone size={16} />
+          <Phone size={16} aria-hidden="true" />
           {copy.call}
         </a>
         <a
@@ -41,6 +42,7 @@ export function StoreCard({ point, lang, copy }) {
           target="_blank"
           rel="noreferrer"
         >
+          <MapPin size={16} aria-hidden="true" />
           {copy.route}
         </a>
         {d.website && (
@@ -220,12 +222,43 @@ export const WhereToBuyPage = () => {
           ? c.ask
           : c.askDelivery;
   const partnerRoute = `partners?${new URLSearchParams({ country, city: selectedCity })}`;
+  const focusSearch = (event) => {
+    event.preventDefault();
+    document.getElementById("buy-city")?.focus({ preventScroll: true });
+    document.getElementById("buy-search")?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
+  };
   return (
     <div className="page-wrapper buy-page">
       <header className="buy-heading">
-        <div className="container">
-          <h1>{c.title}</h1>
-          <p>{c.subtitle}</p>
+        <div className="container buy-hero">
+          <div>
+            <span className="buy-kicker">{c.heroLabel}</span>
+            <h1>{c.title}</h1>
+          </div>
+          <div className="buy-hero-intro">
+            <p>{c.subtitle}</p>
+            <a
+              className="btn buy-search-link"
+              href="#buy-search"
+              onClick={focusSearch}
+            >
+              {c.findStore}
+            </a>
+          </div>
+        </div>
+      </header>
+      <section
+        className="container buy-body"
+        id="buy-search"
+        aria-label={c.findStore}
+      >
+        <div className="buy-search-top">
+          <h2>{c.searchTitle}</h2>
           <div className="buy-tabs" role="group" aria-label={c.title}>
             {["retail", "wholesale"].map((tab) => (
               <button
@@ -237,18 +270,11 @@ export const WhereToBuyPage = () => {
                   setSaved(null);
                 }}
               >
-                {tab === "retail" ? (
-                  <Store size={17} />
-                ) : (
-                  <Building2 size={17} />
-                )}{" "}
                 {c[tab]}
               </button>
             ))}
           </div>
         </div>
-      </header>
-      <section className="container buy-body">
         <div className="buy-geography">
           <label>
             {c.country}
@@ -271,6 +297,7 @@ export const WhereToBuyPage = () => {
           <label>
             {c.city}
             <input
+              id="buy-city"
               type="text"
               maxLength={160}
               list="buy-cities"
@@ -295,10 +322,7 @@ export const WhereToBuyPage = () => {
         </div>
         <div className="buy-results" aria-live="polite" aria-busy={searching}>
           {!selectedCity.trim() ? (
-            <p className="buy-empty">
-              <MapPin size={22} />
-              {c.choose}
-            </p>
+            <p className="buy-empty">{c.choose}</p>
           ) : searching ? (
             <p className="buy-empty">{c.loading}</p>
           ) : searchError ? (
@@ -316,7 +340,10 @@ export const WhereToBuyPage = () => {
               <>
                 {type === "retail" && result.stores.length > 0 ? (
                   <div className="buy-stores">
-                    <h2>{c.stores}</h2>
+                    <div className="buy-results-heading">
+                      <h2>{c.stores}</h2>
+                      <span>{selectedCity}</span>
+                    </div>
                     {result.stores.map((point) => (
                       <StoreCard
                         key={point.id}
@@ -328,23 +355,26 @@ export const WhereToBuyPage = () => {
                   </div>
                 ) : (
                   <div className="buy-result-card">
-                    <span className="buy-eyebrow">
-                      {territoryName(
-                        geography.find((t) => t.id === country),
-                        lang,
-                      )}{" "}
-                      · {selectedCity}
-                    </span>
-                    <h2>
-                      {type === "wholesale"
-                        ? c.price
-                        : result.has_representative
-                          ? c.representative
-                          : c.delivery}
-                    </h2>
-                    {type === "wholesale" && (
-                      <p>{result.team?.[lang] || c.team}</p>
-                    )}
+                    <div className="buy-result-copy">
+                      <span className="buy-eyebrow">
+                        {territoryName(
+                          geography.find((t) => t.id === country),
+                          lang,
+                        )}{" "}
+                        · {selectedCity}
+                      </span>
+                      <h2>
+                        {type === "wholesale"
+                          ? c.price
+                          : result.has_representative
+                            ? c.representative
+                            : c.delivery}
+                      </h2>
+                      {type === "wholesale" && (
+                        <p>{result.team?.[lang] || c.team}</p>
+                      )}
+                      {type === "retail" && <p>{c.noStores}</p>}
+                    </div>
                     <button className="btn btn-primary" onClick={openForm}>
                       {action}
                     </button>
@@ -387,14 +417,19 @@ export const WhereToBuyPage = () => {
         ) : (
           formOpen && (
             <form className="buy-form" ref={formRef} onSubmit={submit}>
-              <h2>{c.query}</h2>
-              <p>
-                {territoryName(
-                  geography.find((t) => t.id === country),
-                  lang,
-                )}{" "}
-                · {selectedCity} · {c[type]}
-              </p>
+              <div className="buy-form-heading">
+                <div>
+                  <h2>{c.query}</h2>
+                  <p>
+                    {territoryName(
+                      geography.find((t) => t.id === country),
+                      lang,
+                    )}{" "}
+                    · {selectedCity} · {c[type]}
+                  </p>
+                </div>
+                <p>{c.requestHelp}</p>
+              </div>
               <fieldset disabled={sending}>
                 <label>
                   {c.sku}
