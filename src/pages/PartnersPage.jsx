@@ -5,8 +5,7 @@ import { BlockRenderer } from '../components/builder/BlockRenderer';
 import { InquiryFeedback } from '../components/InquiryFeedback';
 import { CampaignBanner } from '../components/CampaignBanner';
 import { partnership, ROLE_CODES, ROLE_EXPANSIONS } from '../data/partnership';
-import { PARTNER_REGIONS, REGIONS_CONFIG } from '../data/regionsData';
-import { submitLeadInquiry } from '../services/adminApi';
+import { buyApi, buyRoute, territoryName } from '../services/whereToBuyApi';
 import { getPublishedPage } from '../utils/pagePublication';
 import './partnership.css';
 
@@ -16,10 +15,6 @@ const models = [
   { article: 'ETH103DGQ', collection: 'Ethereum', finish: { ru: 'Матовое золото', kz: 'Күңгірт алтын', en: 'Matte gold' } },
   { article: 'SOL102Y', collection: 'Solana', finish: { ru: 'Графит', kz: 'Графит', en: 'Graphite' } },
   { article: 'TRUMP194', collection: 'Trump', finish: { ru: 'Сатин', kz: 'Сатин', en: 'Satin' } }
-];
-const regions = [
-  ...REGIONS_CONFIG,
-  PARTNER_REGIONS.find(option => option.id === 'other')
 ];
 
 function ProfitFlow() {
@@ -52,20 +47,23 @@ function Jump({ target = 'partnership-form', children, secondary = false, onClic
 }
 
 function PartnershipForm({ copy, lang, role, setRole }) {
-  const { region, navigateTo, t } = useApp();
-  const [chosenRegion, setChosenRegion] = useState('');
+  const { navigateTo, t, country, setCountry, geography, selectedCity, setSelectedCity } = useApp();
   const [status, setStatus] = useState('idle');
   const pending = useRef(false);
-  const currentRegion = chosenRegion || region || 'siberia';
+  const pendingKey = useRef(null);
 
   const submit = async event => {
     event.preventDefault();
     if (pending.current) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const signature = JSON.stringify({fields,country,role});
+    if (pendingKey.current?.signature !== signature) pendingKey.current = {signature,key:crypto.randomUUID()};
     pending.current = true;
     setStatus('sending');
     try {
-      await submitLeadInquiry({ ...fields, region: currentRegion, role, source: 'partnership_page' });
+      await buyApi('submit', { country, city: fields.territory || selectedCity, type: 'partnership', channel: 'email', contact: fields.email,
+        comment: `${fields.fullName}\n${role}\n${fields.phone}\n${fields.comment || ''}`, language: lang, consent: fields.consent === 'on',
+        source: 'partnership_page', idempotency_key: pendingKey.current.key }, null);
       setStatus('success');
     } catch {
       setStatus('error');
@@ -93,13 +91,14 @@ function PartnershipForm({ copy, lang, role, setRole }) {
               <option value="">{copy.choose}</option>
               {ROLE_CODES.map((code, index) => <option key={code} value={code}>{copy.roles[index][0]} · {code}</option>)}
             </select></label>
-            <label>{copy.region}<select className="form-select" required value={currentRegion} onChange={event => setChosenRegion(event.target.value)}>
-              {regions.map(option => <option key={option.id} value={option.id}>{option.names[lang] || option.names.ru}</option>)}
+            <label>{copy.region}<select className="form-select" required value={country} onChange={event => setCountry(event.target.value)}>
+              {geography.filter(t => t.kind === 'country').map(option => <option key={option.id} value={option.id}>{territoryName(option,lang)}</option>)}
             </select></label>
-            <label>{copy.territory}<input className="form-input" name="territory" required={role === 'DAP' || currentRegion === 'other'} maxLength={250} /></label>
+            <label>{copy.territory}<input className="form-input" name="territory" required value={selectedCity} onChange={e => setSelectedCity(e.target.value)} maxLength={160} /></label>
             <label>{copy.email}<input className="form-input" type="email" name="email" autoComplete="email" required maxLength={250} /></label>
             <label>{copy.phone}<input className="form-input" type="tel" name="phone" autoComplete="tel" required maxLength={50} /></label>
-            <label className="partnership-form-wide">{copy.experience}<textarea className="form-input" name="comment" rows={4} maxLength={3000} required={role !== 'RAP'} placeholder={copy.comment} /></label>
+            <label className="partnership-form-wide">{copy.experience}<textarea className="form-input" name="comment" rows={4} maxLength={2500} required={role !== 'RAP'} placeholder={copy.comment} /></label>
+            <label className="partnership-form-wide"><span><input type="checkbox" name="consent" required /> {lang === 'en' ? 'I consent to processing my details to handle this enquiry.' : lang === 'kz' ? 'Өтінішті қарау үшін деректерімді өңдеуге келісемін.' : 'Даю согласие на обработку данных для рассмотрения обращения.'}</span></label>
           </fieldset>
           <InquiryFeedback sending={status === 'sending'} error={status === 'error' ? copy.error : ''} />
           <button type="submit" className="partnership-jump water-cta" disabled={status === 'sending'}>{copy.submit}<ArrowUpRight size={16} aria-hidden="true" /></button>
@@ -110,7 +109,12 @@ function PartnershipForm({ copy, lang, role, setRole }) {
 }
 
 export const PartnersPage = () => {
-  const { pagesList = [], lang, products, openProductModal, openAuthModal } = useApp();
+  const { pagesList = [], lang, products, openProductModal, openAuthModal, country, setCountry, selectedCity, setSelectedCity, navigateTo, routeSearch } = useApp();
+  useEffect(() => {
+    const params = new URLSearchParams(routeSearch);
+    if (params.get('country')) setCountry(params.get('country'));
+    if (params.get('city')) setSelectedCity(params.get('city'),params.get('country') || country);
+  },[routeSearch]);
   const copy = partnership[lang] || partnership.ru;
   const [expanded, setExpanded] = useState('');
   const [role, setRole] = useState('');
@@ -124,6 +128,7 @@ export const PartnersPage = () => {
           <h1>{copy.title}</h1>
           <p>{copy.subtitle}</p>
           <div className="partnership-actions">
+            <button className="partnership-jump water-cta" type="button" onClick={() => navigateTo(buyRoute({type:'wholesale',country,city:selectedCity}))}>{lang==='en'?'Request wholesale pricing':lang==='kz'?'Көтерме бағаны сұрау':'Получить оптовый прайс'}</button>
             <Jump target="partnership-roles">{copy.choose}</Jump>
             <Jump secondary>{copy.discuss}</Jump>
           </div>

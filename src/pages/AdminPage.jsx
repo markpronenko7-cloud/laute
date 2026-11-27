@@ -1,4 +1,5 @@
 import { InquirySettings } from '../components/builder/InquirySettings';
+import { WhereToBuyAdmin } from '../components/WhereToBuyAdmin';
 import { ButtonSettings } from '../components/builder/ButtonSettings';
 import { PartnerManagement } from '../components/partners/PartnerManagement';
 import { getEditableBlocks } from '../utils/pagePublication';
@@ -241,6 +242,11 @@ const ImageFieldEditor = ({ value, onChange, label = 'Изображение' })
 };
 
 export const AdminPage = () => {
+  const { adminSession } = useApp();
+  return adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />;
+};
+
+const AdminPageInner = () => {
   const { 
     navigateTo, 
     products, 
@@ -265,7 +271,7 @@ export const AdminPage = () => {
   const [initialPasswordConfirm, setInitialPasswordConfirm] = useState('');
 
   // Active Tab: 1 to 13
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(new URLSearchParams(location.search).has('buy_request') ? 'where-to-buy' : 'dashboard');
   const [navSearch, setNavSearch] = useState('');
   const [notice, setNotice] = useState(null);
 
@@ -1474,6 +1480,7 @@ export const AdminPage = () => {
 
   // Navigation Items (15 Sections)
   const navItems = [
+    { id: 'where-to-buy', label: 'Где купить', icon: MapPin },
     { id: 'partner-accounts', label: 'Кабинеты', icon: Shield },
     { id: 'dashboard', label: 'Обзор', icon: LayoutDashboard },
     {
@@ -1714,7 +1721,7 @@ export const AdminPage = () => {
               <input aria-label="Найти раздел" placeholder="Найти раздел…" value={navSearch} onChange={e => setNavSearch(e.target.value)} />
             </label>
             {[
-              { label: 'Работа', ids: ['dashboard', 'pages', 'catalog', 'orders', 'inquiry-emails', 'partner-accounts'] },
+              { label: 'Работа', ids: ['dashboard', 'pages', 'catalog', 'where-to-buy', 'orders', 'inquiry-emails', 'partner-accounts'] },
               { label: 'Каталог', ids: ['categories', 'media', 'excel', 'stock'] },
               { label: 'Настройки сайта', compact: true, ids: ['buttons', 'menu', 'languages', 'seo', 'drafts', 'editor'] },
               { label: 'Система', compact: true, ids: ['history', 'settings'] }
@@ -1770,6 +1777,7 @@ export const AdminPage = () => {
             <div className="overview-status-row"><div><span className="studio-eyebrow">Публикация</span><strong>{draftContent?.hasUnpublishedChanges?'Есть сохранённый черновик':'Все изменения на сайте'}</strong></div><button className="admin-btn admin-btn-outline" onClick={()=>setActiveTab(draftContent?.hasUnpublishedChanges?'drafts':'history')}>{draftContent?.hasUnpublishedChanges?'Посмотреть черновик':'История изменений'}</button></div>
           </div>}
 
+          {activeTab === 'where-to-buy' && <WhereToBuyAdmin />}
           {activeTab === 'partner-accounts' && <PartnerManagement admin />}
           {activeTab === 'inquiry-emails' && <InquirySettings content={draftContent} onChange={setDraftContent} />}
           {activeTab === 'buttons' && <ButtonSettings content={draftContent} onChange={setDraftContent} />}

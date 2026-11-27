@@ -2,11 +2,10 @@ import { SiteAction } from './SiteAction';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Globe, MapPin, User, Menu, X, ChevronDown } from 'lucide-react';
-import { REGIONS_CONFIG } from '../data/regionsData';
 import { getNavigation } from '../utils/contentSettings';
 
 export const Header = () => {
-  const { lang, setLang, region, setRegion, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal } = useApp();
+  const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal } = useApp();
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -88,12 +87,12 @@ export const Header = () => {
     { code: 'en', label: 'ENG', full: 'English' }
   ];
 
-  const currentRegionObj = REGIONS_CONFIG.find((reg) => reg.id === region);
-  const currentRegionLabel = t.regions?.[region] || currentRegionObj?.names?.[lang] || currentRegionObj?.names?.ru || region;
+  const currentRegionObj = geography.find(item => item.id === country);
+  const currentRegionLabel = currentRegionObj?.names?.[lang] || currentRegionObj?.names?.ru || country;
 
-  const regionOptions = REGIONS_CONFIG.map((reg) => ({
+  const regionOptions = geography.filter(item => item.kind === 'country').map((reg) => ({
     code: reg.id,
-    label: t.regions?.[reg.id] || reg.names?.[lang] || reg.names?.ru || reg.id
+    label: reg.names?.[lang] || reg.names?.ru || reg.id
   }));
 
   const handleNavClick = (route) => {
@@ -257,9 +256,9 @@ export const Header = () => {
                   <button
                     key={opt.code}
                     type="button"
-                    className={`dropdown-option ${region === opt.code ? 'active' : ''}`}
+                    className={`dropdown-option ${country === opt.code ? 'active' : ''}`}
                     onClick={() => {
-                      setRegion(opt.code);
+                      setCountry(opt.code);
                       setIsRegionOpen(false);
                     }}
                   >

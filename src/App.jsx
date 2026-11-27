@@ -38,7 +38,7 @@ export const AppContent = () => {
     if (currentRoute === 'account') return <Suspense fallback={<div className="partner-page">Загрузка кабинета…</div>}><AccountPage /></Suspense>;
     const publishedPage = pagesList.map(p => getPublishedPage(p)).filter(Boolean)
       .find(p => p.slug === currentRoute || p.route === `/${currentRoute}` || (currentRoute === 'home' && p.route === '/'));
-    if (publishedPage && !['company', 'partners'].includes(currentRoute)) return <CustomPageRenderer page={publishedPage} />;
+    if (publishedPage && !['company', 'partners', 'where-to-buy', 'contacts'].includes(currentRoute)) return <CustomPageRenderer page={publishedPage} />;
     switch (currentRoute) {
       case 'catalog':
         return <CatalogPage />;

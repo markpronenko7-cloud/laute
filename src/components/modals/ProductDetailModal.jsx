@@ -22,10 +22,12 @@ import {
 import { formatCatalogPrice } from '../../utils/catalogPrice';
 import { classifyProductImages, formatProductDisplay } from '../../utils/imageHelper';
 import { getInteriorProductPhoto, getStudioProductPhoto } from '../../data/studioProductPhotos';
+import { buyRoute } from '../../services/whereToBuyApi';
 
 export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) => {
   const {
     openAuthModal,
+    navigateTo, country, selectedCity,
     startComparison,
     addToCart,
     updateCartQuantity,
@@ -294,6 +296,11 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
 
             {/* Modal Actions */}
             <div className="product-actions-footer">
+              <button type="button" className="btn btn-outline btn-full" onClick={() => {
+                const product_url = new URL(`${import.meta.env.BASE_URL}catalog?product=${encodeURIComponent(selectedProduct.article)}`, window.location.origin).href;
+                const destination = buyRoute({ country, city: selectedCity, article: selectedProduct.article, model: selectedProduct.name, product_url });
+                closeProductModal(); navigateTo(destination);
+              }}>{lang === 'en' ? 'Where to buy' : lang === 'kz' ? 'Қайдан сатып алуға болады' : 'Где купить'}</button>
               {quantityInCart > 0 ? (
                 <div style={{ display: 'flex', gap: '10px', width: '100%', flexWrap: 'wrap' }}>
                   <p key={quantityInCart} className="cart-item-confirmation product-cart-confirmation" role="status">

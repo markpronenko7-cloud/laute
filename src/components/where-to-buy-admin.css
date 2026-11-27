@@ -1,0 +1,327 @@
+.buy-admin {
+  color: #d8e1ed;
+  font-size: 1rem;
+  padding: 24px;
+  max-width: 1500px;
+  margin: auto;
+}
+.buy-admin h1,
+.buy-admin h2,
+.buy-admin h3 {
+  color: #eef4fc;
+}
+.buy-admin .buy-admin-preview h3 {
+  color: #172535;
+}
+.buy-admin-standalone {
+  min-height: 100vh;
+  background: #10151d;
+  max-width: none;
+}
+.buy-admin-header,
+.buy-admin-toolbar,
+.buy-admin-editor-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.buy-admin-header h1 {
+  margin: 6px 0;
+  font-size: 2rem;
+}
+.buy-admin-header p,
+.buy-admin-toolbar p {
+  color: #a7b6c9;
+  line-height: 1.6;
+}
+.buy-admin-toolbar p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+.buy-admin-eyebrow {
+  font-size: 0.85rem;
+  color: #96a9c1;
+}
+.buy-admin-tabs {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.buy-admin button {
+  padding: 10px 14px;
+  border: 1px solid #47576b;
+  border-radius: 7px;
+  background: #1c2736;
+  color: #e7eff8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  min-height: 40px;
+}
+.buy-admin button:hover {
+  background: #26364a;
+}
+.buy-admin button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.buy-admin button[aria-current="page"],
+.buy-admin .buy-admin-primary {
+  background: #116b95;
+  border-color: #2c9ac9;
+  color: #fff;
+}
+.buy-admin label {
+  color: #c5d2e3;
+}
+.buy-admin-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.buy-admin input,
+.buy-admin select,
+.buy-admin textarea {
+  font: inherit;
+  font-size: 1rem;
+  color: #eef4fc;
+  background: #111b28;
+  border: 1px solid #52647a;
+  border-radius: 6px;
+  padding: 10px;
+  width: 100%;
+  min-height: 43px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.buy-admin input:focus,
+.buy-admin select:focus,
+.buy-admin textarea:focus {
+  outline: 2px solid #37ace3;
+  outline-offset: 2px;
+}
+.buy-admin select[multiple] {
+  min-height: 160px;
+}
+.buy-admin .buy-admin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.buy-admin-toggle input {
+  width: 19px;
+  min-height: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.buy-admin-workspace {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(300px, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.buy-admin-records {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+}
+.buy-admin button.buy-admin-record {
+  text-align: left;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  padding: 15px;
+}
+.buy-admin-record small {
+  color: #b1c1d3;
+  line-height: 1.5;
+}
+.buy-admin-editor,
+.buy-admin-detail,
+.buy-admin-simulator {
+  padding: 23px;
+  background: #182332;
+  border: 1px solid #35465a;
+  border-radius: 10px;
+  min-width: 0;
+}
+.buy-admin-editor-title h2 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+.buy-admin-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.buy-admin-row > * {
+  flex: 1;
+  min-width: 140px;
+}
+.buy-admin fieldset {
+  padding: 14px;
+  border: 1px solid #47576b;
+  margin-bottom: 15px;
+}
+.buy-admin legend {
+  font-size: 0.9rem;
+}
+.buy-admin-preview {
+  background: #fff;
+  color: #172535;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+.buy-admin-preview p {
+  margin: 8px 0;
+}
+.buy-admin-error,
+.buy-admin-notice {
+  padding: 15px;
+  border-radius: 7px;
+  line-height: 1.6;
+  background: #48242a;
+  color: #ffced0;
+}
+.buy-admin-notice {
+  background: #163e42;
+  color: #b4f0e8;
+}
+.buy-admin-simulator {
+  margin-top: 24px;
+}
+.buy-admin-simulator h2 {
+  font-size: 1.3rem;
+}
+.buy-admin-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 20px 0;
+}
+.buy-admin-table {
+  overflow-x: auto;
+  border: 1px solid #35465a;
+  border-radius: 8px;
+}
+.buy-admin table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.buy-admin th,
+.buy-admin td {
+  padding: 14px;
+  border-bottom: 1px solid #344153;
+  vertical-align: top;
+}
+.buy-admin th {
+  color: #aabdd5;
+  font-weight: 500;
+}
+.buy-admin td small {
+  display: block;
+  color: #9eafc5;
+  font-size: 0.8rem;
+  margin-top: 7px;
+}
+.buy-admin-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.buy-admin-detail {
+  margin: 24px 0;
+  overflow-wrap: anywhere;
+}
+.buy-admin-detail p {
+  line-height: 1.7;
+}
+.buy-admin-pre {
+  white-space: pre-wrap;
+}
+.buy-admin-event {
+  border: 1px solid #3e4d60;
+  padding: 14px;
+  border-radius: 7px;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+.buy-admin-event summary {
+  cursor: pointer;
+}
+.buy-admin-audit-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.buy-admin pre {
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.buy-admin-password {
+  margin-top: 25px;
+  max-width: 600px;
+}
+.buy-admin-password form {
+  margin-top: 20px;
+}
+.buy-admin a {
+  color: #78d2fa;
+}
+@media (max-width: 900px) {
+  .buy-admin {
+    padding: 16px;
+  }
+  .buy-admin-workspace {
+    grid-template-columns: 1fr;
+  }
+  .buy-admin-records {
+    max-height: 390px;
+    overflow: auto;
+  }
+  .buy-admin-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .buy-admin-editor,
+  .buy-admin-detail {
+    padding: 17px;
+  }
+  .buy-admin-audit-diff {
+    grid-template-columns: 1fr;
+  }
+  .buy-admin-header h1 {
+    font-size: 1.7rem;
+  }
+}
+@media (max-width: 450px) {
+  .buy-admin-filters {
+    grid-template-columns: 1fr;
+  }
+  .buy-admin-tabs button {
+    font-size: 0.85rem;
+    padding: 8px 10px;
+  }
+  .buy-admin-toolbar p {
+    min-width: 100%;
+  }
+  .buy-admin-row {
+    display: block;
+  }
+}

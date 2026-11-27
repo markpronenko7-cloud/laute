@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { MapPin, Navigation, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const WhereToBuy = () => {
-  const { t, region, openPartnerModal } = useApp();
+  const { t, navigateTo } = useApp();
 
   return (
     <section id="where-to-buy" className="section">
@@ -27,7 +27,7 @@ export const WhereToBuy = () => {
           </div>
 
           <div>
-            <button className="btn btn-secondary btn-lg" onClick={openPartnerModal}>
+            <button className="btn btn-secondary btn-lg" onClick={() => navigateTo('where-to-buy')}>
               <Navigation size={18} />
               <span>{t.whereToBuy.cta}</span>
               <ArrowRight size={16} />

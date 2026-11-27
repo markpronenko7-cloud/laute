@@ -1,11 +1,32 @@
 import { PageText } from '../components/PageText';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { BlockRenderer } from '../components/builder/BlockRenderer';
 import { getPublishedPage } from '../utils/pagePublication';
+import { buyApi, territoryName } from '../services/whereToBuyApi';
+import './where-to-buy.css';
 
 export const ContactsPage = () => {
-  const { pagesList = [], lang, t } = useApp();
+  const { pagesList = [], lang, t, geography } = useApp();
+  const [points,setPoints] = useState([]);
+  const [loadError,setLoadError] = useState(false);
+  useEffect(() => {
+    let mounted=true;
+    const reload=()=>buyApi('contacts',{},null).then(data=>{if(mounted){setPoints(data.points);setLoadError(false);}}).catch(()=>{if(mounted)setLoadError(true);});
+    reload();window.addEventListener('focus',reload);const timer=setInterval(reload,60000);
+    return()=>{mounted=false;clearInterval(timer);window.removeEventListener('focus',reload);};
+  },[]);
+  const contactCards = <section className="container" style={{paddingTop:30,paddingBottom:30}}>
+    <h2>{ctp.salesTitle || 'Контакты LAUTE'}</h2>
+    {loadError && <p role="alert">{lang==='en'?'Could not load contacts. Please reload the page.':lang==='kz'?'Байланыстар жүктелмеді. Бетті жаңартыңыз.':'Не удалось загрузить контакты. Обнови страницу.'}</p>}
+    <div className="buy-stores">{points.map(point => <article key={point.id} className="buy-store">
+      <h3>{point.data.names?.[lang] || point.data.name}</h3>
+      <p>{territoryName(geography.find(t=>t.id===point.territory_id),lang)} · {({store:{ru:'Магазин',kz:'Дүкен',en:'Store'},office:{ru:'Представительство',kz:'Өкілдік',en:'Representative office'},warehouse:{ru:'Склад',kz:'Қойма',en:'Warehouse'},factory:{ru:'Производство',kz:'Өндіріс',en:'Manufacturing'}})[point.kind]?.[lang]}</p>
+      {point.data.address&&<p>{point.data.address}</p>}{point.data.hours&&<p>{point.data.hours}</p>}
+      {point.data.phone&&<a href={'tel:'+point.data.phone.replace(/[^+\d]/g,'')}>{point.data.phone}</a>}
+      {point.data.email&&<a href={'mailto:'+point.data.email}>{point.data.email}</a>}
+    </article>)}</div>
+  </section>;
   const ctp = t.contactsPage || {};
 
   const contactsPage = getPublishedPage(pagesList.find(p => p.slug === 'contacts'), true);
@@ -40,7 +61,7 @@ export const ContactsPage = () => {
   return (
     <div className="page-wrapper contacts-page-wrap">
       {blocks.length > 0 ? (
-        blocks.map((block, idx) => (
+        blocks.map((block, idx) => block.type==='contact_cards' ? <React.Fragment key={block.id || idx}>{contactCards}</React.Fragment> : (
           <BlockRenderer
             key={block.id || idx}
             block={block}

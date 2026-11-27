@@ -11,6 +11,7 @@
     "test:admin": "node --test scripts/verify_admin_regressions.js scripts/verify_inquiries.js scripts/verify_catalog_search.js scripts/verify_consultant_service.js",
     "test:company": "node --test scripts/verify_company_interactions.js",
     "test:partners": "node scripts/verify_partner_portal.js",
+    "test:where-to-buy": "node scripts/verify_where_to_buy.js",
     "build": "vite build",
     "preview": "vite preview"
   },

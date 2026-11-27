@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { translations } from '../i18n/translations';
+import { buyApi, countryForRegion, regionForCountry } from '../services/whereToBuyApi';
 import { getPageSeo } from '../utils/contentSettings';
 import { getPublishedPage } from '../utils/pagePublication';
 import { classifyProductImages } from '../utils/imageHelper';
@@ -51,6 +52,28 @@ export const AppProvider = ({ children }) => {
   const [region, setRegionState] = useState(() => {
     return localStorage.getItem('laute_region') || 'siberia';
   });
+  const country = countryForRegion(region);
+  const [geography, setGeography] = useState(() => [
+    ['RU','Россия','Ресей','Russia'],['KZ','Казахстан','Қазақстан','Kazakhstan'],
+    ['CN','Китай','Қытай','China'],['US','США','АҚШ','United States'],
+    ['AE','ОАЭ','БАӘ','United Arab Emirates'],['OTHER','Другая страна','Басқа ел','Other country']
+  ].map(([id,ru,kz,en]) => ({id,kind:'country',country:id,names:{ru,kz,en}})));
+  const [cityByCountry, setCityByCountry] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('laute_buy_cities') || '{}'); } catch { return {}; }
+  });
+  const selectedCity = cityByCountry[country] || '';
+  const setSelectedCity = useCallback((city, targetCountry = country) => setCityByCountry(value => ({...value,[targetCountry]:city})),[country]);
+  useEffect(() => { localStorage.setItem('laute_buy_cities',JSON.stringify(cityByCountry)); },[cityByCountry]);
+  const reloadGeography = useCallback(async () => {
+    try { const data = await buyApi('directory',{},null); setGeography(data.territories); } catch { /* Keep country choices available during a network outage. */ }
+  },[]);
+  useEffect(() => {
+    reloadGeography();
+    window.addEventListener('focus',reloadGeography);
+    window.addEventListener('laute:buy-updated',reloadGeography);
+    const timer = setInterval(reloadGeography,60000);
+    return () => { window.removeEventListener('focus',reloadGeography); window.removeEventListener('laute:buy-updated',reloadGeography); clearInterval(timer); };
+  },[reloadGeography]);
 
   const [currentRoute, setCurrentRoute] = useState(getRouteFromUrl);
   const [routeSearch, setRouteSearch] = useState(() => window.location.search);
@@ -159,6 +182,9 @@ export const AppProvider = ({ children }) => {
     setRegionState(newRegion);
     setClientSelectedWarehouseId(null); // Reset manual override to default mapped warehouse
   }, []);
+  const setCountry = useCallback(code => {
+    if (code && code !== country) setRegion(regionForCountry(code));
+  },[country,setRegion]);
 
   // Active warehouse: manual client choice OR default mapped for current region
   const activeWarehouseId = clientSelectedWarehouseId || regionWarehouseMap[region] || null;
@@ -280,7 +306,6 @@ export const AppProvider = ({ children }) => {
   // Product Detail & Comparison modals
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [comparisonItems, setComparisonItems] = useState(null);
-  const [selectedCity, setSelectedCity] = useState('Алматы');
 
   const openProductModal = useCallback((prod) => {
     setSelectedProduct(prod);
@@ -662,6 +687,7 @@ export const AppProvider = ({ children }) => {
     setLang,
     region,
     setRegion,
+    country, setCountry, geography, reloadGeography,
     currentRoute,
     routeSearch,
     navigateTo,

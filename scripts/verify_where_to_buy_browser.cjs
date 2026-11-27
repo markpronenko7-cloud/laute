@@ -1,0 +1,324 @@
+// Browser + the real SQL RPC implementation on a disposable database.
+// All writes are intercepted before reaching Supabase. External email is never called.
+const { chromium } = require(
+  process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
+);
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
+(async () => {
+  const { createBuyTestDatabase, buyFixtures, buyRpc } = await import(
+    "./verify_where_to_buy.js"
+  );
+  const db = await createBuyTestDatabase();
+  const fixtures = await buyFixtures(db);
+  const browser = await chromium.launch({ channel: "chrome" });
+  let checks = 0,
+    failNext = false;
+  const check = (condition, msg) => {
+    assert(condition, msg);
+    checks++;
+  };
+  fs.mkdirSync(".temp/where-to-buy-qa", { recursive: true });
+  const attach = async (page) => {
+    await page.route("**/rest/v1/rpc/laute_buy", async (route) => {
+      const { p_action, p_data, p_token } = route.request().postDataJSON();
+      if (p_action === "submit" && failNext) {
+        failNext = false;
+        await route.abort("failed");
+        return;
+      }
+      try {
+        const data = await buyRpc(db, p_action, p_data, p_token);
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(data),
+        });
+      } catch (error) {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ message: error.message }),
+        });
+      }
+    });
+  };
+  try {
+    for (const [lang, width] of [
+      ["ru", 390],
+      ["kz", 320],
+      ["en", 1440],
+    ]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        reducedMotion: "reduce",
+      });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await attach(page);
+      await page.addInitScript((lang) => {
+        localStorage.setItem("laute_lang", lang);
+        localStorage.setItem("laute_region", "kz");
+      }, lang);
+      await page.goto(base + "where-to-buy");
+      await page
+        .locator(".buy-geography input")
+        .fill("QA магазин и представитель");
+      await page.locator(".buy-store").waitFor();
+      check(
+        (await page.locator(".buy-store").count()) === 1,
+        `${lang}: store loaded`,
+      );
+      const rect = await page.locator(".buy-store").boundingBox();
+      check(rect.y < 900, `${lang}: first result visible after city`);
+      check(
+        (await page.locator(".buy-page iframe").count()) === 0,
+        `${lang}: map closed initially`,
+      );
+      await page.locator(".buy-store .buy-text-button").click();
+      await page.locator(".buy-store iframe").waitFor();
+      check(
+        (await page.locator('.buy-store a[href^="tel:"]').count()) === 2,
+        `${lang}: phone and call action`,
+      );
+      check(
+        (await page.locator('.buy-store a[href*="/maps/dir/"]').count()) === 1,
+        `${lang}: directions`,
+      );
+      check(
+        (await page.locator(".buy-store .buy-hours").innerText()) ===
+          "09:00–18:00",
+        `${lang}: hours`,
+      );
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1,
+      );
+      check(!overflow, `${lang}: no horizontal overflow`);
+      await page.screenshot({
+        path: `.temp/where-to-buy-qa/${lang}-${width}.png`,
+        fullPage: true,
+      });
+      await page.close();
+      check(errors.length === 0, `${lang}: no runtime errors: ${errors}`);
+    }
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    await attach(page);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("laute_region"))
+        localStorage.setItem("laute_region", "kz");
+      if (!localStorage.getItem("laute_lang"))
+        localStorage.setItem("laute_lang", "ru");
+    });
+    await page.goto(base + "where-to-buy");
+    const city = page.locator(".buy-geography input");
+    for (const [name, stores, button] of [
+      ["QA магазин и представитель", 1, null],
+      ["QA магазин", 2, null],
+      ["QA представитель", 0, "Спросить представителя"],
+      ["QA нет точек", 0, "Узнать о доставке"],
+    ]) {
+      await city.fill(name);
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".buy-results")?.getAttribute("aria-busy") ===
+          "false",
+      );
+      check(
+        (await page.locator(".buy-store").count()) === stores,
+        `Retail combination ${name}`,
+      );
+      if (button)
+        check(
+          await page
+            .getByRole("button", { name: button, exact: true })
+            .isVisible(),
+          `CTA ${button}`,
+        );
+    }
+    const query = new URLSearchParams({
+      country: "KZ",
+      city: "QA неизвестный город",
+      article: "TRUMP101GQ",
+      model: "Trump",
+      product_url: "https://example.invalid/catalog?product=TRUMP101GQ",
+    });
+    await page.goto(base + "where-to-buy?" + query);
+    await page
+      .getByRole("button", { name: "Узнать о доставке", exact: true })
+      .click();
+    check(
+      (await page.locator(".buy-form input").first().inputValue()) ===
+        "TRUMP101GQ",
+      "Product SKU prefilled",
+    );
+    await page
+      .locator(
+        ".header-container:not(.header-measure) .header-lang-dropdown>.select-trigger",
+      )
+      .click();
+    await page
+      .locator(".lang-panel button")
+      .filter({ hasText: "English" })
+      .click();
+    check(
+      (await page.locator(".buy-geography select").inputValue()) === "KZ",
+      "Changing language keeps country",
+    );
+    await page.locator(".buy-form-row select").selectOption("email");
+    await page
+      .locator(".buy-form input[type=email]")
+      .fill("qa-browser@example.invalid");
+    await page.locator(".buy-form input[type=checkbox]").check();
+    failNext = true;
+    await page
+      .locator(".buy-form button[type=submit], .buy-form>button")
+      .click();
+    await page.locator(".buy-error").waitFor();
+    check(
+      (await page.locator(".buy-form input[type=email]").inputValue()) ===
+        "qa-browser@example.invalid",
+      "Contact retained on failed request",
+    );
+    check(
+      (await page.locator(".buy-form input").first().inputValue()) ===
+        "TRUMP101GQ",
+      "SKU retained on error",
+    );
+    await page.locator(".buy-form>button").click();
+    await page.locator(".buy-success").waitFor();
+    check(
+      (
+        await db.query(
+          "select count(*)::integer n from laute_buy_private.requests",
+        )
+      ).rows[0].n === 1,
+      "One saved request after retry",
+    );
+    const saved = (await db.query("select * from laute_buy_private.requests"))
+      .rows[0];
+    check(
+      saved.country === "KZ" &&
+        saved.sku === "TRUMP101GQ" &&
+        saved.city === "QA неизвестный город",
+      "Server snapshot of free-input city and product",
+    );
+    await page.screenshot({
+      path: ".temp/where-to-buy-qa/success-mobile.png",
+      fullPage: true,
+    });
+    // Admin UI backed by the same SQL database, using a scoped password-only staff session.
+    const password = "QA-admin-browser-" + crypto.randomUUID();
+    await buyRpc(db, "save_staff", {
+      name: "QA browser administrator",
+      role: "admin",
+      territories: [],
+      active: true,
+      password,
+    });
+    const login = (
+      await db.query("select public.laute_buy_login($1) result", [password])
+    ).rows[0].result;
+    await page.evaluate(
+      (token) => localStorage.setItem("laute_admin_token", token),
+      login.token,
+    );
+    await page.goto(base + "admin");
+    await page
+      .getByRole("heading", { name: "Где купить", exact: true })
+      .waitFor();
+    await page
+      .getByRole("button", { name: "QA Store 1", exact: false })
+      .click();
+    await page.getByLabel("Состояние", { exact: true }).selectOption("hidden");
+    await page.locator(".buy-admin-editor button.buy-admin-primary").click();
+    await page.getByRole("status").filter({ hasText: "Сохранено" }).waitFor();
+    await page.screenshot({
+      path: ".temp/where-to-buy-qa/cms-mobile.png",
+      fullPage: true,
+    });
+    await page.goto(
+      base +
+        "where-to-buy?country=KZ&city=" +
+        encodeURIComponent("QA магазин и представитель"),
+    );
+    await page
+      .getByRole("button", { name: "Ask a representative", exact: true })
+      .waitFor();
+    check(
+      (await page.locator(".buy-store").count()) === 0,
+      "CMS hide immediately removes store; request remains",
+    );
+    await page.goto(base + "admin?buy_request=" + saved.id);
+    await page.locator(".buy-admin-detail").waitFor();
+    check(
+      (await page.locator(".buy-admin-detail").innerText()).includes(
+        saved.number,
+      ),
+      "Authorized deep link opens request",
+    );
+    await page
+      .getByLabel("Статус", { exact: true })
+      .last()
+      .selectOption("in_progress");
+    await page
+      .getByRole("button", { name: "Сохранить изменения", exact: true })
+      .click();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Обращение обновлено" })
+      .waitFor();
+    await page
+      .getByRole("button", { name: "Спрос по городам", exact: true })
+      .click();
+    await page.waitForFunction(() =>
+      document.querySelector(".buy-admin-table tbody tr"),
+    );
+    check(
+      (await page.locator(".buy-admin-table").innerText()).includes(
+        "TRUMP101GQ",
+      ),
+      "Demand UI shows model",
+    );
+    check(
+      !(await page.locator(".buy-admin-table").innerText()).includes(
+        "qa-browser@example.invalid",
+      ),
+      "Aggregates contain no client email",
+    );
+    // Business entry defaults to wholesale and passes geography to the partnership section.
+    await page.goto(base + "where-to-buy?type=wholesale&country=RU&city=Tomsk");
+    await page
+      .getByRole("button", { name: "Request wholesale pricing", exact: true })
+      .last()
+      .waitFor();
+    check(
+      (await page
+        .locator(".buy-tabs button[aria-pressed=true]")
+        .innerText()) === "Buy wholesale",
+      "Business link defaults to wholesale",
+    );
+    await page.locator(".buy-links a").first().click();
+    check(
+      new URL(page.url()).searchParams.get("city") === "Tomsk",
+      "Partnership link preserves city",
+    );
+    check(
+      (await page.locator("input[name=territory]").inputValue()) === "Tomsk",
+      "Partnership form prefilled",
+    );
+    await page.close();
+    console.log(
+      `Where to buy browser: ${checks} assertions passed; mobile 320/390 + desktop 1440; all writes isolated.`,
+    );
+  } finally {
+    await browser.close();
+    await db.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

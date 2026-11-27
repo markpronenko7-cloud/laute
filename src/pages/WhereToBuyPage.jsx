@@ -1,212 +1,544 @@
-import { InquiryFeedback } from '../components/InquiryFeedback';
-import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
-import { PageText } from '../components/PageText';
-import { SiteAction } from '../components/SiteAction';
-import React, { useState, useRef } from 'react';
-import { useApp } from '../context/AppContext';
-import { Store, Building2, ShoppingBag, Phone, Mail, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { submitLeadInquiry } from '../services/adminApi';
+import React, { useEffect, useRef, useState } from "react";
+import { MapPin, Phone, Store, Building2, CheckCircle2 } from "lucide-react";
+import { useApp } from "../context/AppContext";
+import { buyApi, territoryName } from "../services/whereToBuyApi";
+import { whereToBuyCopy } from "../data/whereToBuyCopy";
+import "./where-to-buy.css";
+
+export function StoreCard({ point, lang, copy }) {
+  const [map, setMap] = useState(false);
+  const d = point.data,
+    name = d.names?.[lang] || d.name;
+  const coordinates = Number.isFinite(d.lat) && Number.isFinite(d.lng);
+  const target = coordinates ? `${d.lat},${d.lng}` : d.address;
+  return (
+    <article className="buy-store">
+      <div className="buy-store-title">
+        <Store size={21} aria-hidden="true" />
+        <h3>{name}</h3>
+      </div>
+      <p>{d.address}</p>
+      <p className="buy-hours">{d.hours}</p>
+      <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
+        {d.phone}
+      </a>
+      {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
+      {d.pickup && <p>{copy.pickup}</p>}
+      <div className="buy-actions">
+        <a
+          className="btn btn-primary"
+          href={"tel:" + d.phone.replace(/[^+\d]/g, "")}
+        >
+          <Phone size={16} />
+          {copy.call}
+        </a>
+        <a
+          className="btn buy-secondary"
+          href={
+            "https://www.google.com/maps/dir/?api=1&destination=" +
+            encodeURIComponent(target)
+          }
+          target="_blank"
+          rel="noreferrer"
+        >
+          {copy.route}
+        </a>
+        {d.website && (
+          <a href={d.website} target="_blank" rel="noreferrer">
+            {copy.website}
+          </a>
+        )}
+        {coordinates && (
+          <button
+            type="button"
+            className="buy-text-button"
+            aria-expanded={map}
+            onClick={() => setMap(!map)}
+          >
+            {map ? copy.closeMap : copy.map}
+          </button>
+        )}
+      </div>
+      {map && (
+        <iframe
+          title={name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          src={`https://www.openstreetmap.org/export/embed.html?bbox=${d.lng - 0.008},${d.lat - 0.006},${d.lng + 0.008},${d.lat + 0.006}&layer=mapnik&marker=${d.lat},${d.lng}`}
+        />
+      )}
+    </article>
+  );
+}
 
 export const WhereToBuyPage = () => {
-  const { openPartnerModal, lang, t } = useApp();
-  const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState('');
-  const sendingRef = useRef(false);
-  const [activeTab, setActiveTab] = useState('wholesale');
-  const [cityQuery, setCityQuery] = useState('');
-  const [inquirySent, setInquirySent] = useState(false);
-
-  const wp = t.whereToBuyPage || {};
-
-  const handleInquirySubmit = async (e) => {
-    e.preventDefault();
-    if (sendingRef.current) return;
-    sendingRef.current = true;
-    setIsSending(true);
-    setSendError('');
-    try {
-      await submitLeadInquiry({
-        source: 'where_to_buy_city_inquiry',
-        city: cityQuery
-      });
-    } catch (err) {
-      setSendError(err.message || 'Не удалось отправить запрос. Попробуйте ещё раз.');
+  const {
+    lang,
+    country,
+    setCountry,
+    geography,
+    selectedCity,
+    setSelectedCity,
+    routeSearch,
+    navigateTo,
+  } = useApp();
+  const c = whereToBuyCopy[lang] || whereToBuyCopy.ru;
+  const params = new URLSearchParams(routeSearch);
+  const [type, setType] = useState(
+    params.get("type") === "wholesale" ? "wholesale" : "retail",
+  );
+  const [sku, setSku] = useState(params.get("article") || "");
+  const [model] = useState(params.get("model") || "");
+  const [productUrl] = useState(params.get("product_url") || "");
+  const [result, setResult] = useState(null),
+    [searching, setSearching] = useState(false),
+    [searchError, setSearchError] = useState(false),
+    [refresh, setRefresh] = useState(0);
+  const [formOpen, setFormOpen] = useState(false),
+    [channel, setChannel] = useState("phone"),
+    [contact, setContact] = useState(""),
+    [company, setCompany] = useState(""),
+    [comment, setComment] = useState(""),
+    [consent, setConsent] = useState(false);
+  const [policy, setPolicy] = useState(false),
+    [sending, setSending] = useState(false),
+    [error, setError] = useState(""),
+    [saved, setSaved] = useState(null);
+  const pending = useRef(false),
+    attempt = useRef(null),
+    formRef = useRef(null),
+    responseRef = useRef(null),
+    contextApplied = useRef(false);
+  useEffect(() => {
+    if (contextApplied.current) return;
+    contextApplied.current = true;
+    if (params.get("country")) setCountry(params.get("country"));
+    if (params.get("city"))
+      setSelectedCity(params.get("city"), params.get("country") || country);
+  }, []);
+  useEffect(() => {
+    let current = true;
+    setResult(null);
+    setSearchError(false);
+    if (!selectedCity.trim()) {
+      setSearching(false);
       return;
-    } finally {
-      sendingRef.current = false;
-      setIsSending(false);
     }
-    setInquirySent(true);
+    setSearching(true);
+    const timer = setTimeout(
+      () =>
+        buyApi("search", { country, city: selectedCity, type }, null)
+          .then((data) => {
+            if (current) setResult(data);
+          })
+          .catch(() => {
+            if (current) setSearchError(true);
+          })
+          .finally(() => {
+            if (current) setSearching(false);
+          }),
+      280,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [country, selectedCity, type, refresh]);
+  useEffect(() => {
+    const update = () => setRefresh((v) => v + 1);
+    window.addEventListener("focus", update);
+    window.addEventListener("laute:buy-updated", update);
+    const timer = setInterval(update, 60000);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("laute:buy-updated", update);
+      clearInterval(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (formOpen && !saved)
+      formRef.current
+        ?.querySelector("input:not([type=checkbox]),select")
+        ?.focus();
+  }, [formOpen]);
+  useEffect(() => {
+    if (saved) responseRef.current?.focus();
+  }, [saved]);
+  const openForm = () => {
+    setFormOpen(true);
+    requestAnimationFrame(() =>
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+    );
   };
-
+  const submit = async (event) => {
+    event.preventDefault();
+    if (pending.current) return;
+    const data = {
+      country,
+      city: selectedCity.trim(),
+      type,
+      sku: sku.trim(),
+      model,
+      product_url: productUrl,
+      channel,
+      contact: contact.trim(),
+      company: company.trim(),
+      comment: comment.trim(),
+      consent,
+      language: lang,
+      source: productUrl ? "catalog_product" : "where-to-buy",
+    };
+    const signature = JSON.stringify(data);
+    if (attempt.current?.signature !== signature)
+      attempt.current = { signature, key: crypto.randomUUID() };
+    pending.current = true;
+    setSending(true);
+    setError("");
+    try {
+      setSaved(
+        await buyApi(
+          "submit",
+          { ...data, idempotency_key: attempt.current.key },
+          null,
+        ),
+      );
+    } catch {
+      setError(c.error);
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
+  };
+  const international =
+    result?.international && !["RU", "KZ"].includes(country);
+  const action =
+    type === "wholesale"
+      ? c.price
+      : international
+        ? c.international
+        : result?.has_representative
+          ? c.ask
+          : c.askDelivery;
+  const partnerRoute = `partners?${new URLSearchParams({ country, city: selectedCity })}`;
   return (
-    <div className="page-wrapper where-to-buy-page">
-      {/* Header */}
-      <EditableSection sectionKey="where-to-buy-1" className="page-header">
+    <div className="page-wrapper buy-page">
+      <header className="buy-heading">
         <div className="container">
-          <div className="page-header-content">
-            <EditableNode as="span" editKey={"wheretobuypage-1"} kind="text" className="section-badge">{wp.badge || 'География присутствия'}</EditableNode>
-            <EditableNode as="h1" editKey={"wheretobuypage-2"} kind="text"  introRoute="where-to-buy" introField="h1" className="page-title">{wp.title || 'Где купить продукцию LAUTE'}</EditableNode>
-            <EditableNode as="p" editKey={"wheretobuypage-3"} kind="text" introRoute="where-to-buy" introField="description" className="page-subtitle">
-              {wp.subtitle || 'Прямые поставки для оптовых заказчиков со складов представительства и приобретение в розницу через официальную дилерскую сеть.'}
-            </EditableNode>
-
-            <div className="tab-switcher">
-              <EditableNode as="button" editKey={"wheretobuypage-4"} kind="button"
+          <h1>{c.title}</h1>
+          <p>{c.subtitle}</p>
+          <div className="buy-tabs" role="group" aria-label={c.title}>
+            {["retail", "wholesale"].map((tab) => (
+              <button
                 type="button"
-                className={`tab-btn ${activeTab === 'wholesale' ? 'active' : ''}`}
-                onClick={() => setActiveTab('wholesale')}
+                key={tab}
+                aria-pressed={type === tab}
+                onClick={() => {
+                  setType(tab);
+                  setSaved(null);
+                }}
               >
-                <Building2 size={16} />
-                <span>{wp.tabWholesale || 'Оптовые закупки (B2B)'}</span>
-              </EditableNode>
-              <EditableNode as="button" editKey={"wheretobuypage-5"} kind="button"
-                type="button"
-                className={`tab-btn ${activeTab === 'retail' ? 'active' : ''}`}
-                onClick={() => setActiveTab('retail')}
-              >
-                <ShoppingBag size={16} />
-                <span>{wp.tabRetail || 'Розничным покупателям'}</span>
-              </EditableNode>
-            </div>
+                {tab === "retail" ? (
+                  <Store size={17} />
+                ) : (
+                  <Building2 size={17} />
+                )}{" "}
+                {c[tab]}
+              </button>
+            ))}
           </div>
         </div>
-      </EditableSection>
-
-      {/* Content based on Tab */}
-      <EditableSection sectionKey="where-to-buy-2" className="section">
-        <div className="container">
-          {activeTab === 'wholesale' ? (
-            <div className="wholesale-routing-block">
-              <div className="section-title-wrap">
-                <EditableNode as="span" editKey={"wheretobuypage-6"} kind="text" className="section-badge">{lang === 'kz' ? 'Көтерме жеткізілімдер' : lang === 'en' ? 'Wholesale Supplies' : 'Оптовые поставки'}</EditableNode>
-                <EditableNode as="h2" editKey={"wheretobuypage-7"} kind="text" className="section-title">{lang === 'kz' ? 'Өкілдіктер және өңірлік логистика' : lang === 'en' ? 'Offices & Regional Logistics' : 'Представительства и региональная логистика'}</EditableNode>
-                <EditableNode as="p" editKey={"wheretobuypage-8"} kind="text" className="section-desc">
-                  {lang === 'kz' ? 'Заңды тұлғалар, құрылыс нысандары және бөлшек желілер үшін жөнелтулер ресми өкілдіктер арқылы үйлестіріледі.' : lang === 'en' ? 'For corporate clients, construction sites and retail chains, shipments are coordinated through official representative offices.' : 'Для юридических лиц, строительных объектов и розничных сетей отгрузки координируются через официальные представительства.'}
-                </EditableNode>
-              </div>
-
-              <div className="hubs-grid">
-                <div className="hub-card">
-                  <div className="hub-header">
-                    <EditableNode as="span" editKey={"wheretobuypage-9"} kind="text" className="hub-tag">{lang === 'kz' ? 'Ресми өкілдік' : lang === 'en' ? 'Official Representative Office' : 'Официальное представительство'}</EditableNode>
-                    <EditableNode as="h3" editKey={"wheretobuypage-10"} kind="text" className="hub-city">{lang === 'kz' ? 'Новосібір (Сібір, РФ)' : lang === 'en' ? 'Novosibirsk (Siberia, RF)' : 'Новосибирск (Сибирь, РФ)'}</EditableNode>
-                  </div>
-                  <EditableNode as="p" editKey={"wheretobuypage-11"} kind="text" className="hub-address">Россия, 630073, г. Новосибирск, ул. Блюхера 71</EditableNode>
-                  <EditableNode as="p" editKey={"wheretobuypage-12"} kind="text" className="hub-desc">
-                    {lang === 'kz' ? 'Компанияның басты бэк-офисі, Сібір және Қиыр Шығыс бойынша көтерме жөнелтулер мен өңірлік дилерлік жеткізілімдерді үйлестіру.' : lang === 'en' ? 'Head back-office of the company, coordinating wholesale shipments and regional dealer supplies across Siberia and the Far East.' : 'Главный бэк-офис компании, координация оптовых отгрузок и региональных дилерских поставок по Сибири и Дальнему Востоку.'}
-                  </EditableNode>
-                  <div className="hub-contacts">
-                    <EditableNode as="a" editKey={"wheretobuypage-13"} kind="link" href="tel:+79833105626" className="clickable-contact">
-                      <Phone size={14} /> +7 (983) 310-56-26
-                    </EditableNode>
-                    <EditableNode as="a" editKey={"wheretobuypage-14"} kind="link" href="tel:+79132030737" className="clickable-contact">
-                      <Phone size={14} /> +7 (913) 203-07-37
-                    </EditableNode>
-                    <EditableNode as="a" editKey={"wheretobuypage-15"} kind="link" href="mailto:nsk@laute.ltd" className="clickable-contact">
-                      <Mail size={14} /> nsk@laute.ltd
-                    </EditableNode>
-                  </div>
-                  <EditableNode as="button" editKey={"wheretobuypage-16"} kind="button" type="button" className="btn btn-outline btn-sm btn-full" onClick={openPartnerModal}>
-                    {lang === 'kz' ? 'Өкілдікпен байланысу' : lang === 'en' ? 'Contact Office' : 'Связаться с представительством'}
-                  </EditableNode>
-                </div>
-
-                <div className="hub-card">
-                  <div className="hub-header">
-                    <EditableNode as="span" editKey={"wheretobuypage-17"} kind="text" className="hub-tag">{lang === 'kz' ? 'Өңірлік бағыт' : lang === 'en' ? 'Regional Division' : 'Региональное направление'}</EditableNode>
-                    <EditableNode as="h3" editKey={"wheretobuypage-18"} kind="text" className="hub-city">{lang === 'kz' ? 'Қазақстан' : lang === 'en' ? 'Kazakhstan' : 'Казахстан'}</EditableNode>
-                  </div>
-                  <EditableNode as="p" editKey={"wheretobuypage-19"} kind="text" className="hub-address">{lang === 'kz' ? 'LAUTE экспорттық жеткізілімдер бағыты' : lang === 'en' ? 'LAUTE Export Supplies Division' : 'Экспортное направление поставок LAUTE'}</EditableNode>
-                  <EditableNode as="p" editKey={"wheretobuypage-20"} kind="text" className="hub-desc">
-                    {lang === 'kz' ? 'Қазақстан Республикасындағы дилерлер, жинақтаушылар және сауда желілері үшін сантехника жеткізілімдерін тікелей үйлестіру.' : lang === 'en' ? 'Direct coordination of plumbing supplies for dealers, developers, and retail chains in Kazakhstan.' : 'Прямая координация поставок сантехники для дилеров, комплектовщиков и торговых сетей в Республике Казахстан.'}
-                  </EditableNode>
-                  <div className="hub-contacts">
-                    <EditableNode as="a" editKey={"wheretobuypage-21"} kind="link" href="mailto:opt@laute.ltd" className="clickable-contact">
-                      <Mail size={14} /> opt@laute.ltd
-                    </EditableNode>
-                    <EditableNode as="a" editKey={"wheretobuypage-22"} kind="link" href="tel:+79833105626" className="clickable-contact">
-                      <Phone size={14} /> +7 (983) 310-56-26
-                    </EditableNode>
-                  </div>
-                  <EditableNode as="button" editKey={"wheretobuypage-23"} kind="button" type="button" className="btn btn-outline btn-sm btn-full" onClick={openPartnerModal}>
-                    {lang === 'kz' ? 'Қазақстанға арналған шарттар' : lang === 'en' ? 'Terms for Kazakhstan' : 'Условия для Казахстана'}
-                  </EditableNode>
-                </div>
-
-                <div className="hub-card">
-                  <div className="hub-header">
-                    <EditableNode as="span" editKey={"wheretobuypage-24"} kind="text" className="hub-tag">{lang === 'kz' ? 'Халықаралық үйлестіру' : lang === 'en' ? 'International Coordination' : 'Международная координация'}</EditableNode>
-                    <EditableNode as="h3" editKey={"wheretobuypage-25"} kind="text" className="hub-city">{lang === 'kz' ? 'ОАЭ / АҚШ / Қытай' : lang === 'en' ? 'UAE / USA / China' : 'ОАЭ / США / Китай'}</EditableNode>
-                  </div>
-                  <EditableNode as="p" editKey={"wheretobuypage-26"} kind="text" className="hub-address">{lang === 'kz' ? 'Орталықтандырылған экспорттық логистика' : lang === 'en' ? 'Centralized Export Logistics' : 'Централизованная экспортная логистика'}</EditableNode>
-                  <EditableNode as="p" editKey={"wheretobuypage-27"} kind="text" className="hub-desc">
-                    {lang === 'kz' ? 'Халықаралық серіктестер және құрылыс жобалары үшін сантехника мен бөлшектерді жеткізу.' : lang === 'en' ? 'Coordination of plumbing fixtures and components for international partners and development projects.' : 'Формирование поставок сантехники и комплектующих для международных оптовых партнёров и строительных объектов.'}
-                  </EditableNode>
-                  <div className="hub-contacts">
-                    <EditableNode as="a" editKey={"wheretobuypage-28"} kind="link" href="mailto:opt@laute.ltd" className="clickable-contact">
-                      <Mail size={14} /> opt@laute.ltd
-                    </EditableNode>
-                    <EditableNode as="a" editKey={"wheretobuypage-29"} kind="link" href="tel:+79833105626" className="clickable-contact">
-                      <Phone size={14} /> +7 (983) 310-56-26
-                    </EditableNode>
-                  </div>
-                  <EditableNode as="button" editKey={"wheretobuypage-30"} kind="button" type="button" className="btn btn-outline btn-sm btn-full" onClick={openPartnerModal}>
-                    {lang === 'kz' ? 'Коммерциялық шарттарды сұрау' : lang === 'en' ? 'Request Commercial Terms' : 'Запросить коммерческие условия'}
-                  </EditableNode>
-                </div>
-              </div>
+      </header>
+      <section className="container buy-body">
+        <div className="buy-geography">
+          <label>
+            {c.country}
+            <select
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value);
+                setSaved(null);
+              }}
+            >
+              {geography
+                .filter((t) => t.kind === "country")
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {territoryName(t, lang)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            {c.city}
+            <input
+              type="text"
+              maxLength={160}
+              list="buy-cities"
+              value={selectedCity}
+              placeholder={c.cityHint}
+              onChange={(e) => {
+                setSelectedCity(e.target.value);
+                setSaved(null);
+              }}
+              autoComplete="address-level2"
+            />
+          </label>
+          <datalist id="buy-cities">
+            {geography
+              .filter((t) => t.kind === "city" && t.country === country)
+              .map((t) => (
+                <option key={t.id} value={territoryName(t, lang)}>
+                  {t.aliases?.join(" / ")}
+                </option>
+              ))}
+          </datalist>
+        </div>
+        <div className="buy-results" aria-live="polite" aria-busy={searching}>
+          {!selectedCity.trim() ? (
+            <p className="buy-empty">
+              <MapPin size={22} />
+              {c.choose}
+            </p>
+          ) : searching ? (
+            <p className="buy-empty">{c.loading}</p>
+          ) : searchError ? (
+            <div className="buy-empty">
+              <p>{c.searchError}</p>
+              <button
+                className="btn buy-secondary"
+                onClick={() => setRefresh((v) => v + 1)}
+              >
+                {c.retry}
+              </button>
             </div>
           ) : (
-            <div className="retail-routing-block">
-              <div className="section-title-wrap">
-                <EditableNode as="span" editKey={"wheretobuypage-31"} kind="text" className="section-badge">{lang === 'kz' ? 'Бөлшек сауда' : lang === 'en' ? 'Retail Sales' : 'Розничные продажи'}</EditableNode>
-                <EditableNode as="h2" editKey={"wheretobuypage-32"} kind="text" className="section-title">{lang === 'kz' ? 'Үйге және жөндеуге арналған сатып алу' : lang === 'en' ? 'Purchases for Home & Renovation' : 'Приобретение для дома и ремонта'}</EditableNode>
-                <EditableNode as="p" editKey={"wheretobuypage-33"} kind="text" className="section-desc">
-                  {lang === 'kz' ? 'LAUTE, Oute және Rainsberg брендтерінің өнімдері серіктес мамандандырылған сантехника дүкендерінде және құрылыс нарықтарында ұсынылған.' : lang === 'en' ? 'Products of LAUTE, Oute and Rainsberg brands are represented in partner specialized plumbing stores and online.' : 'Продукция брендов LAUTE, Oute и Rainsberg представлена в партнёрских специализированных магазинах сантехники, на строительных рынках и в онлайн-магазинах.'}
-                </EditableNode>
-              </div>
-
-              <div className="retail-notice-card">
-                <div className="notice-icon-large">
-                  <Store size={32} color="#B45309" />
-                </div>
-                <div className="notice-body">
-                  <EditableNode as="h3" editKey={"wheretobuypage-34"} kind="text">{wp.inquiryTitle || 'Поиск официальной точки продаж в вашем городе'}</EditableNode>
-                  <EditableNode as="p" editKey={"wheretobuypage-35"} kind="text">
-                    {wp.inquiryDesc || 'В соответствии с регламентом компании, мы публикуем только актуальные и подтверждённые адреса партнёрских торговых точек. Если вы ищете конкретную модель в вашем населенном пункте, отправьте запрос — дежурный координатор подскажет ближайший магазин с наличием.'}
-                  </EditableNode>
-
-                  {inquirySent ? (
-                    <div className="retail-success">
-                      <CheckCircle2 size={24} color="#0EA5E9" />
-                      <EditableNode as="span" editKey={"wheretobuypage-36"} kind="text">{lang === 'kz' ? 'Сұраныс қабылданды! Біз дүкендердің мекенжайларын көрсетеміз.' : lang === 'en' ? 'Inquiry received! We will send store locations to your contact.' : 'Запрос принят! Мы пришлем адреса магазинов на указанный контакт.'}</EditableNode>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleInquirySubmit} className="retail-inquiry-form">
-            <InquiryFeedback sending={isSending} error={sendError} />
-                      <div className="form-inline-group">
-                        <input
-                          type="text"
-                          required
-                          placeholder={wp.searchPlaceholder || 'Поиск по городу (напр. Новосибирск, Алматы)...'}
-                          value={cityQuery}
-                          onChange={(e) => setCityQuery(e.target.value)}
-                          className="search-input"
-                        />
-                        <EditableNode as={SiteAction} editKey={"wheretobuypage-37"} kind="submit" controlId="wheretobuy-1" type="submit" disabled={isSending} aria-busy={isSending} className="btn btn-primary">
-                          <span>{isSending ? (lang === 'en' ? 'Sending…' : lang === 'kz' ? 'Жіберілуде…' : 'Отправляем…') : (wp.inquiryBtn || 'Найти магазины')}</span>
-                          <ArrowRight size={15} />
-                        </EditableNode>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </div>
+            result && (
+              <>
+                {type === "retail" && result.stores.length > 0 ? (
+                  <div className="buy-stores">
+                    <h2>{c.stores}</h2>
+                    {result.stores.map((point) => (
+                      <StoreCard
+                        key={point.id}
+                        point={point}
+                        lang={lang}
+                        copy={c}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="buy-result-card">
+                    <span className="buy-eyebrow">
+                      {territoryName(
+                        geography.find((t) => t.id === country),
+                        lang,
+                      )}{" "}
+                      · {selectedCity}
+                    </span>
+                    <h2>
+                      {type === "wholesale"
+                        ? c.price
+                        : result.has_representative
+                          ? c.representative
+                          : c.delivery}
+                    </h2>
+                    {type === "wholesale" && (
+                      <p>{result.team?.[lang] || c.team}</p>
+                    )}
+                    <button className="btn btn-primary" onClick={openForm}>
+                      {action}
+                    </button>
+                  </div>
+                )}
+                {type === "retail" && result.stores.length > 0 && (
+                  <button className="buy-text-button" onClick={openForm}>
+                    {c.query}
+                  </button>
+                )}
+              </>
+            )
           )}
         </div>
-      </EditableSection>
+        {saved ? (
+          <div
+            className="buy-success"
+            role="status"
+            tabIndex={-1}
+            ref={responseRef}
+          >
+            <CheckCircle2 size={28} />
+            <h2>
+              {c.success} № {saved.number}
+            </h2>
+            <p>
+              {c.reply}: {saved.channel === "phone" ? c.phone : c.email}
+            </p>
+            <button
+              className="btn buy-secondary"
+              onClick={() => {
+                setSaved(null);
+                setFormOpen(false);
+                attempt.current = null;
+              }}
+            >
+              {c.another}
+            </button>
+          </div>
+        ) : (
+          formOpen && (
+            <form className="buy-form" ref={formRef} onSubmit={submit}>
+              <h2>{c.query}</h2>
+              <p>
+                {territoryName(
+                  geography.find((t) => t.id === country),
+                  lang,
+                )}{" "}
+                · {selectedCity} · {c[type]}
+              </p>
+              <fieldset disabled={sending}>
+                <label>
+                  {c.sku}
+                  <input
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    maxLength={100}
+                  />
+                </label>
+                {productUrl && /^https?:\/\//.test(productUrl) && (
+                  <a href={productUrl}>
+                    {c.product}: {model || sku}
+                  </a>
+                )}
+                {type === "wholesale" && (
+                  <label>
+                    {c.company}
+                    <input
+                      required
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      maxLength={250}
+                      autoComplete="organization"
+                    />
+                  </label>
+                )}
+                <div className="buy-form-row">
+                  <label>
+                    {c.channel}
+                    <select
+                      value={channel}
+                      onChange={(e) => {
+                        setChannel(e.target.value);
+                        setContact("");
+                      }}
+                    >
+                      <option value="phone">{c.phone}</option>
+                      <option value="email">{c.email}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {channel === "phone" ? c.phone : c.email}
+                    <input
+                      type={channel === "phone" ? "tel" : "email"}
+                      required
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      maxLength={250}
+                      autoComplete={channel === "phone" ? "tel" : "email"}
+                    />
+                  </label>
+                </div>
+                <label>
+                  {c.comment}
+                  <textarea
+                    rows={3}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    maxLength={3000}
+                  />
+                </label>
+                <label className="buy-consent">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  <span>
+                    {c.consent}{" "}
+                    <a
+                      href="#buy-policy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setPolicy(true);
+                      }}
+                    >
+                      {c.policy}
+                    </a>
+                  </span>
+                </label>
+              </fieldset>
+              {error && (
+                <p className="buy-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button
+                className="btn btn-primary"
+                disabled={sending || !selectedCity.trim()}
+                aria-busy={sending}
+              >
+                {sending ? c.sending : c.submit}
+              </button>
+              <p className="buy-fineprint">{c.unavailable}</p>
+            </form>
+          )
+        )}
+        <footer className="buy-links">
+          <a
+            href={import.meta.env.BASE_URL + partnerRoute}
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey) return;
+              e.preventDefault();
+              navigateTo(partnerRoute);
+            }}
+          >
+            {c.partnership}
+          </a>
+          <a
+            href={import.meta.env.BASE_URL + "contacts"}
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey) return;
+              e.preventDefault();
+              navigateTo("contacts");
+            }}
+          >
+            {c.allContacts}
+          </a>
+        </footer>
+      </section>
+      {policy && (
+        <div
+          className="buy-policy"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="buy-policy-title"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setPolicy(false);
+          }}
+        >
+          <div>
+            <h2 id="buy-policy-title">{c.policyTitle}</h2>
+            <p>{c.policyText}</p>
+            <button
+              className="btn btn-primary"
+              autoFocus
+              onClick={() => setPolicy(false)}
+            >
+              {c.close}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -167,9 +167,8 @@ export const loginWithPassword = async (password) => {
   }
 
   try {
-    const result = await callSupabaseRpc('laute_login', {
-      p_password: password.trim(),
-      p_ip: null
+    const result = await callSupabaseRpc('laute_buy_login', {
+      p_password: password.trim()
     });
 
     if (!result || !result.success) {
@@ -194,7 +193,7 @@ export const getCurrentAdminSession = async () => {
   if (!token) return null;
 
   try {
-    const result = await callSupabaseRpc('laute_verify_session', { p_token: token });
+    const result = await callSupabaseRpc('laute_buy', { p_action: 'session', p_token: token });
     if (result && result.valid && result.session) {
       return result.session;
     }
@@ -209,6 +208,7 @@ export const logoutAdmin = async () => {
   const token = getAuthToken();
   if (token) {
     try {
+      await callSupabaseRpc('laute_buy', { p_action: 'logout', p_token: token });
       await callSupabaseRpc('laute_logout', { p_token: token });
     } catch {
       // ignore

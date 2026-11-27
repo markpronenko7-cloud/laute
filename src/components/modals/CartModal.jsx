@@ -16,6 +16,7 @@ import {
   Send
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { territoryName } from '../../services/whereToBuyApi';
 import { formatCatalogPrice, getRegionalCurrency } from '../../utils/catalogPrice';
 import {
   submitCartOrderInquiry,
@@ -40,6 +41,7 @@ const CartModal = () => {
     cartTotalKnownAmount,
     cartCurrencyTotals,
     region,
+    country, setCountry, geography, selectedCity: city, setSelectedCity: setCity,
     cartHasPriceOnRequest,
     navigateTo,
     currentRoute,
@@ -56,7 +58,6 @@ const CartModal = () => {
   // Поля формы заявки без регистрации
   const [customerName, setCustomerName] = useState('');
   const [contact, setContact] = useState('');
-  const [city, setCity] = useState('');
   const [comment, setComment] = useState('');
   const [consent, setConsent] = useState(true);
   const [honeypot, setHoneypot] = useState('');
@@ -485,17 +486,25 @@ const CartModal = () => {
               </div>
 
               <div className="laute-inquiry-field laute-inquiry-field-full">
+                <label htmlFor="laute-inq-country">{lang==='en'?'Country':lang==='kz'?'Ел':'Страна'}</label>
+                <select id="laute-inq-country" value={country} onChange={e=>setCountry(e.target.value)}>
+                  {geography.filter(t=>t.kind==='country').map(t=><option key={t.id} value={t.id}>{territoryName(t,lang)}</option>)}
+                </select>
+              </div>
+              <div className="laute-inquiry-field laute-inquiry-field-full">
                 <label htmlFor="laute-inq-city">
                   {ct.inquiryFieldCity || 'Город'} <span className="req-star">*</span>
                 </label>
                 <input
                   id="laute-inq-city"
+                  list="cart-inquiry-cities"
                   type="text"
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder={ct.inquiryFieldCityPlaceholder || 'Например: Новосибирск, Москва, Алматы'}
                 />
+                <datalist id="cart-inquiry-cities">{geography.filter(t=>t.kind==='city'&&t.country===country).map(t=><option key={t.id} value={territoryName(t,lang)}/>)}</datalist>
                 {liveRoutingPreview && (
                   <div
                     className={`laute-city-routing-badge ${

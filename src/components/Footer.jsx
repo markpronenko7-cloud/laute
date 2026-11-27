@@ -3,11 +3,10 @@ import { getNavigation } from '../utils/contentSettings';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { Globe, MapPin, ArrowUp } from 'lucide-react';
-import { REGIONS_CONFIG } from '../data/regionsData';
 import { withBrandWord } from '../utils/brandFormatter';
 
 export const Footer = () => {
-  const { lang, setLang, region, setRegion, navigateTo, t, openPartnerModal, siteContent } = useApp();
+  const { lang, setLang, country, setCountry, geography, navigateTo, t, openPartnerModal, siteContent } = useApp();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -91,14 +90,14 @@ export const Footer = () => {
                 <MapPin size={14} className="control-icon" />
                 <span className="control-text">{t.nav.region || t.regions?.currentRegion || 'Ваш регион'}:</span>
                 <select
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
                   className="footer-region-select"
                   aria-label={t.regions?.selectRegion || t.nav.region || 'Ваш регион'}
                 >
-                  {REGIONS_CONFIG.map((reg) => (
+                  {geography.filter(item => item.kind === 'country').map((reg) => (
                     <option key={reg.id} value={reg.id}>
-                      {t.regions?.[reg.id] || reg.names[lang] || reg.names.ru}
+                      {reg.names[lang] || reg.names.ru}
                     </option>
                   ))}
                 </select>
