@@ -8,6 +8,7 @@ import './where-to-buy.css';
 
 export const ContactsPage = () => {
   const { pagesList = [], lang, t, geography } = useApp();
+  const ctp = t.contactsPage || {};
   const [points,setPoints] = useState([]);
   const [loadError,setLoadError] = useState(false);
   useEffect(() => {
@@ -27,7 +28,6 @@ export const ContactsPage = () => {
       {point.data.email&&<a href={'mailto:'+point.data.email}>{point.data.email}</a>}
     </article>)}</div>
   </section>;
-  const ctp = t.contactsPage || {};
 
   const contactsPage = getPublishedPage(pagesList.find(p => p.slug === 'contacts'), true);
   const rawBlocks = contactsPage?.blocks || [];
@@ -71,10 +71,10 @@ export const ContactsPage = () => {
           />
         ))
       ) : (
-        <div className="container" style={{ padding: '80px 20px', textAlign: 'center' }}>
+        <><div className="container" style={{ padding: '120px 20px 30px', textAlign: 'center' }}>
           <PageText as="h1" route="contacts" field="h1" className="page-title">{ctp.title || 'Контакты завода LAUTE'}</PageText>
           <p style={{ color: 'var(--color-text-secondary)' }}>{ctp.subtitle || 'Загрузка контактных данных...'}</p>
-        </div>
+        </div>{contactCards}</>
       )}
     </div>
   );

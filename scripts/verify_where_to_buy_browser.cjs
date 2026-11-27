@@ -310,6 +310,10 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       (await page.locator("input[name=territory]").inputValue()) === "Tomsk",
       "Partnership form prefilled",
     );
+    await page.goto(base + 'contacts');
+    await page.locator('.contacts-page-wrap .buy-store').first().waitFor();
+    check((await page.locator('.contacts-page-wrap').innerText()).includes('LAUTE manufacturing'), 'Published factory contact is visible');
+    check(!(await page.locator('.contacts-page-wrap').innerText()).includes('роль и деловой контакт требуют подтверждения'), 'Draft Miami contact stays private');
     await page.close();
     console.log(
       `Where to buy browser: ${checks} assertions passed; mobile 320/390 + desktop 1440; all writes isolated.`,
