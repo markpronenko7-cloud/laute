@@ -71,29 +71,29 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       await page
         .locator(".buy-geography input")
         .fill("QA магазин и представитель");
-      await page.locator(".buy-store").waitFor();
+      await page.locator(".buy-stores .buy-store").waitFor();
       check(
-        (await page.locator(".buy-store").count()) === 1,
+        (await page.locator(".buy-stores .buy-store").count()) === 1,
         `${lang}: store loaded`,
       );
-      const rect = await page.locator(".buy-store").boundingBox();
+      const rect = await page.locator(".buy-stores .buy-store").boundingBox();
       check(rect.y + 60 < height, `${lang}: store heading visible after city`);
       check(
         (await page.locator(".buy-page iframe").count()) === 0,
         `${lang}: map closed initially`,
       );
-      await page.locator(".buy-store .buy-text-button").click();
-      await page.locator(".buy-store iframe").waitFor();
+      await page.locator(".buy-stores .buy-store .buy-text-button").click();
+      await page.locator(".buy-stores .buy-store iframe").waitFor();
       check(
-        (await page.locator('.buy-store a[href^="tel:"]').count()) === 2,
+        (await page.locator('.buy-stores .buy-store a[href^="tel:"]').count()) === 2,
         `${lang}: phone and call action`,
       );
       check(
-        (await page.locator('.buy-store a[href*="/maps/dir/"]').count()) === 1,
+        (await page.locator('.buy-stores .buy-store a[href*="/maps/dir/"]').count()) === 1,
         `${lang}: directions`,
       );
       check(
-        (await page.locator(".buy-store .buy-hours").innerText()) ===
+        (await page.locator(".buy-stores .buy-store .buy-hours").innerText()) ===
           "09:00–18:00",
         `${lang}: hours`,
       );
@@ -154,7 +154,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
           "false",
       );
       check(
-        (await page.locator(".buy-store").count()) === stores,
+        (await page.locator(".buy-stores .buy-store").count()) === stores,
         `Retail combination ${name}`,
       );
       if (button)
@@ -165,6 +165,36 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
           `CTA ${button}`,
         );
     }
+    // Reopening the picker must never filter options by the selected city or sales mode.
+    await city.fill("Алматы");
+    const picker = page.locator(".buy-city-control > button");
+    await picker.click();
+    const kzOptions = await page.getByRole("option").allTextContents();
+    check(kzOptions.includes("Алматы") && kzOptions.includes("Усть-Каменогорск"), "KZ directory shows both cities after Almaty is selected");
+    await page.getByRole("option", {name: "Усть-Каменогорск", exact: true}).click();
+    await picker.click();
+    check(JSON.stringify(await page.getByRole("option").allTextContents()) === JSON.stringify(kzOptions), "Reopening preserves the full city list");
+    await city.press("Escape");
+    await page.getByRole("button", {name: "Купить оптом", exact: true}).click();
+    await picker.click();
+    check(JSON.stringify(await page.getByRole("option").allTextContents()) === JSON.stringify(kzOptions), "Wholesale and retail use the same city directory");
+    await city.press("Escape");
+    for (const [country, expected] of [["RU", ["Новосибирск", "Томск", "Москва"]], ["CN", ["Вэньчжоу"]], ["US", ["Майами"]]]) {
+      await page.locator(".buy-geography select").selectOption(country);
+      check(!(await city.inputValue()), country + ": incompatible city is not carried over");
+      await picker.click();
+      const options = await page.getByRole("option").allTextContents();
+      check(expected.every(name => options.includes(name)) && !options.includes("Алматы"), country + ": cities depend only on country");
+      await page.getByRole("option", {name: expected[0], exact: true}).click();
+      await picker.click();
+      check((await page.getByRole("option").count()) === options.length, country + ": selecting a city does not remove alternatives");
+      await city.press("Escape");
+    }
+    await page.locator(".buy-geography select").selectOption("AE");
+    await city.fill("QA free city");
+    check(await picker.isDisabled(), "Country without a directory supports free city input");
+    await page.locator(".buy-geography select").selectOption("KZ");
+    check((await city.inputValue()) === "Усть-Каменогорск", "Returning to a country restores only its own city");
     const query = new URLSearchParams({
       country: "KZ",
       city: "QA неизвестный город",
@@ -256,10 +286,24 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
     await page
       .getByRole("heading", { name: "Где купить", exact: true })
       .waitFor();
+    const draftWarehouse = (await buyRpc(db, "config")).points.find(p => p.territory_id === "almaty");
+    await page.getByRole("button", {name: draftWarehouse.data.name, exact: false}).click();
+    check(!(await page.getByLabel("Точное место на карте (необязательно)").isVisible()), "Coordinates are hidden in optional details");
+    await page.getByLabel("Название на сайте", {exact: true}).fill("QA retail warehouse");
+    await page.getByLabel("Адрес точки", {exact: true}).fill("QA Almaty address");
+    await page.getByLabel("Телефон для покупателей", {exact: true}).fill("+70000000000");
+    await page.getByLabel("Время работы", {exact: true}).fill("09:00–18:00");
+    await page.getByLabel("Розничные продажи", {exact: true}).check();
+    await page.getByLabel("Опт", {exact: true}).check();
+    await page.getByLabel("Публикация", {exact: true}).selectOption("published");
+    await page.locator(".buy-admin-primary").click();
+    await page.getByRole("status").filter({hasText: "Сохранено и опубликовано"}).waitFor();
+    const almaty = await buyRpc(db, "search", {country: "KZ", city: "Алматы", type: "retail"}, null);
+    check(almaty.stores[0].kind === "warehouse" && almaty.stores[0].data.functions.includes("storage"), "CMS enables retail and wholesale without erasing the warehouse role");
     await page
       .getByRole("button", { name: "QA Store 1", exact: false })
       .click();
-    await page.getByLabel("Состояние", { exact: true }).selectOption("hidden");
+    await page.getByLabel("Публикация", { exact: true }).selectOption("hidden");
     await page.locator(".buy-admin-editor button.buy-admin-primary").click();
     await page.getByRole("status").filter({ hasText: "Сохранено" }).waitFor();
     await page.screenshot({
@@ -275,7 +319,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       .getByRole("button", { name: "Ask a representative", exact: true })
       .waitFor();
     check(
-      (await page.locator(".buy-store").count()) === 0,
+      (await page.locator(".buy-stores .buy-store").count()) === 0,
       "CMS hide immediately removes store; request remains",
     );
     await page.goto(base + "admin?buy_request=" + saved.id);
@@ -327,6 +371,15 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         .innerText()) === "Buy wholesale",
       "Business link defaults to wholesale",
     );
+    await page.getByRole("button", {name: "Request wholesale pricing", exact: true}).click();
+    await page.getByLabel("Company", {exact: true}).fill("QA wholesale company");
+    await page.locator(".buy-form-row select").selectOption("email");
+    await page.locator(".buy-form input[type=email]").fill("wholesale@example.invalid");
+    await page.locator(".buy-form input[type=checkbox]").check();
+    await page.locator(".buy-form > button").click();
+    await page.locator(".buy-success").waitFor();
+    const wholesale = (await db.query("select company,city,type from laute_buy_private.requests where type='wholesale'")).rows;
+    check(wholesale.length === 1 && wholesale[0].company === "QA wholesale company" && wholesale[0].city === "Tomsk", "Wholesale pricing form saves company, contact and geography");
     await page.locator(".buy-links a").first().click();
     check(
       new URL(page.url()).searchParams.get("city") === "Tomsk",

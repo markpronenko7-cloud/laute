@@ -53,10 +53,11 @@ const sections = {
   audit: "Аудит",
 };
 const date = (value) => new Date(value).toLocaleString("ru-RU");
-const Field = ({ label, children, ...props }) => (
+const Field = ({ label, hint, children, ...props }) => (
   <label className="buy-admin-field">
     <span>{label}</span>
     {children || <input aria-label={label} {...props} />}
+    {hint && <small className="buy-admin-hint">{hint}</small>}
   </label>
 );
 const Select = ({ label, value, onChange, options, empty, ...props }) => (
@@ -311,7 +312,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
       }
       const saved = await buyApi("save_" + kind, data);
       setEdit({ ...saved.item, password: "" });
-      setNotice("Сохранено. Изменения справочника работают без выпуска сайта.");
+      setNotice(kind === "point" ? (!admin && saved.item.status === "published" ? "Сохранено в черновике. На сайте остаётся прежняя версия до публикации администратором." : saved.item.status === "published" ? "Сохранено и опубликовано. Контакты доступны в выбранном городе без выпуска сайта." : "Сохранено. Точка не опубликована и не показывается посетителям.") : "Сохранено. Изменения работают без выпуска сайта.");
       await loadConfig();
       reloadGeography();
       window.dispatchEvent(new Event("laute:buy-updated"));
@@ -352,7 +353,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
         <div>
           <span className="buy-admin-eyebrow">LAUTE / Управление</span>
           <h1>Где купить</h1>
-          <p>Публичные точки, маршруты и обращения</p>
+          <p>Добавь точку, укажи доступные продажи и опубликуй контакты.</p>
         </div>
         {standalone && (
           <div className="buy-admin-buttons">
@@ -362,7 +363,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
         )}
       </header>
       <nav className="buy-admin-tabs" aria-label="Разделы Где купить">
-        {available.map((key) => (
+        {available.filter(key => ["points", "requests", "demand"].includes(key)).map((key) => (
           <button
             key={key}
             aria-current={section === key ? "page" : undefined}
@@ -378,6 +379,13 @@ export function WhereToBuyAdmin({ standalone = false }) {
             {sections[key]}
           </button>
         ))}
+        {available.some(key => !["points", "requests", "demand"].includes(key)) && <details className="buy-admin-settings">
+          <summary>{["points", "requests", "demand"].includes(section) ? "Настройки и история" : sections[section]}</summary>
+          <div>{available.filter(key => !["points", "requests", "demand"].includes(key)).map(key => <button key={key}
+            aria-current={section === key ? "page" : undefined} onClick={() => {
+              setSection(key); setEdit(null); setPreview(false); setError(""); setList([]); closeDetail();
+            }}>{sections[key]}</button>)}</div>
+        </details>}
       </nav>
       {error && (
         <p className="buy-admin-error" role="alert">
@@ -403,7 +411,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
               <div className="buy-admin-toolbar">
                 <p>
                   {section === "points"
-                    ? "Публичные поля отделены от внутренних получателей. Перед публикацией проверь фактические продажи и согласование контактов."
+                    ? "Контакты появляются на сайте после публикации. Функции «Розница» и «Опт» включай только там, где действительно продают."
                     : section === "recipients"
                       ? "Внутренние адреса не публикуются. Канал «CMS» сохраняет заявки во входящих; внешние уведомления нужно настроить отдельно."
                       : section === "rules"
@@ -426,6 +434,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                   {listItems.map((item) => (
                     <button
                       className="buy-admin-record"
+                      aria-current={edit?.id === item.id ? "true" : undefined}
                       key={item.id}
                       onClick={() => {
                         setEdit(structuredClone(item));
@@ -531,143 +540,84 @@ export function WhereToBuyAdmin({ standalone = false }) {
                     )}
                     {section === "points" && (
                       <>
-                        <Select
-                          label="Город"
-                          value={edit.territory_id}
-                          required
-                          empty="Выбери город"
-                          onChange={(v) => update("territory_id", v)}
-                          options={Object.fromEntries(
-                            config.territories
-                              .filter((t) => t.kind === "city")
-                              .map((t) => [
-                                t.id,
-                                `${territoryName(t)} · ${t.country}`,
-                              ]),
-                          )}
-                        />
-                        <Select
-                          label="Фактический тип точки"
-                          value={edit.kind}
-                          onChange={(v) => {
-                            update("kind", v);
-                            updateData(
-                              "functions",
-                              v === "store" ? ["retail"] : [],
-                            );
-                          }}
-                          options={pointKinds}
-                        />
-                        <Field
-                          label="Публичное название"
-                          value={edit.data.name || ""}
-                          required
-                          maxLength={250}
-                          onChange={(e) => updateData("name", e.target.value)}
-                        />
                         <div className="buy-admin-row">
-                          {["ru", "kz", "en"].map((lang) => (
-                            <Field
-                              key={lang}
-                              label={`Название ${lang.toUpperCase()} (необязательно)`}
-                              value={edit.data.names?.[lang] || ""}
-                              onChange={(e) =>
-                                updateData("names", {
-                                  ...edit.data.names,
-                                  [lang]: e.target.value,
-                                })
-                              }
-                            />
-                          ))}
+                          <Select label="Город точки" value={edit.territory_id} required
+                            disabled={!admin && !!edit.id} empty="Выбери город"
+                            onChange={v => update("territory_id", v)}
+                            options={Object.fromEntries(config.territories.filter(t => t.kind === "city" && t.active)
+                              .map(t => [t.id, territoryName(t) + " · " + (countries[t.country] || t.country)]))} />
+                          <Select label="Тип точки" value={edit.kind} disabled={!admin && !!edit.id}
+                            onChange={v => update("kind", v)} options={pointKinds} />
                         </div>
-                        {["address", "hours", "phone", "email", "website"].map(
-                          (key, index) => (
-                            <Field
-                              key={key}
-                              label={
-                                [
-                                  "Публичный адрес",
-                                  "Часы работы",
-                                  "Публичный телефон",
-                                  "Публичный email",
-                                  "Публичный сайт (https://)",
-                                ][index]
-                              }
-                              value={edit.data[key] || ""}
-                              maxLength={500}
-                              onChange={(e) => updateData(key, e.target.value)}
-                            />
-                          ),
-                        )}
+                        <Field label="Название на сайте" value={edit.data.name || ""} required maxLength={250}
+                          onChange={e => updateData("name", e.target.value)} />
+                        <Field label="Адрес точки" value={edit.data.address || ""} maxLength={500}
+                          hint="Покажем посетителям. Для маршрута достаточно адреса — координаты необязательны."
+                          onChange={e => updateData("address", e.target.value)} />
                         <div className="buy-admin-row">
-                          {["lat", "lng"].map((key) => (
-                            <Field
-                              key={key}
-                              label={key === "lat" ? "Широта" : "Долгота"}
-                              type="number"
-                              step="any"
-                              value={edit.data[key] ?? ""}
-                              onChange={(e) => updateData(key, e.target.value)}
-                            />
-                          ))}
+                          <Field label="Телефон для покупателей" type="tel" value={edit.data.phone || ""} maxLength={40}
+                            onChange={e => updateData("phone", e.target.value)} />
+                          <Field label="Email для покупателей" type="email" value={edit.data.email || ""} maxLength={250}
+                            onChange={e => updateData("email", e.target.value)} />
                         </div>
-                        <fieldset>
-                          <legend>Фактические функции</legend>
-                          {Object.entries(functions).map(([key, label]) => (
-                            <Toggle
-                              key={key}
-                              label={label}
-                              value={edit.data.functions?.includes(key)}
-                              onChange={(checked) =>
-                                updateData(
-                                  "functions",
-                                  checked
-                                    ? [...(edit.data.functions || []), key]
-                                    : (edit.data.functions || []).filter(
-                                        (v) => v !== key,
-                                      ),
-                                )
-                              }
-                            />
-                          ))}
+                        <Field label="Время работы" value={edit.data.hours || ""} maxLength={500}
+                          placeholder="Дни недели и часы по местному времени"
+                          onChange={e => updateData("hours", e.target.value)} />
+                        <fieldset className="buy-admin-capabilities">
+                          <legend>Что доступно в этой точке</legend>
+                          <p className="buy-admin-hint">Тип здания не ограничивает продажи. Отмечай только реальные услуги; отдельного статуса «подтверждён» нет.</p>
+                          <div className="buy-admin-row">
+                            {["retail", "wholesale", "representative"].map(key => <Toggle key={key} label={functions[key]}
+                              value={edit.data.functions?.includes(key)} onChange={checked => updateData("functions",
+                                checked ? [...(edit.data.functions || []), key] : (edit.data.functions || []).filter(v => v !== key))} />)}
+                          </div>
+                          <Toggle label="Покупатель может забрать заказ здесь" value={edit.data.pickup} onChange={v => updateData("pickup", v)} />
+                          <details><summary>Другие функции точки</summary>
+                            {["storage", "manufacturing", "factory_supply"].map(key => <Toggle key={key} label={functions[key]}
+                              value={edit.data.functions?.includes(key)} onChange={checked => updateData("functions",
+                                checked ? [...(edit.data.functions || []), key] : (edit.data.functions || []).filter(v => v !== key))} />)}
+                          </details>
                         </fieldset>
-                        <Toggle
-                          label="Самовывоз разрешён"
-                          value={edit.data.pickup}
-                          onChange={(v) => updateData("pickup", v)}
-                        />
-                        <Select
-                          label="Состояние"
-                          value={admin ? edit.status : "draft"}
-                          onChange={(v) => update("status", v)}
-                          options={
-                            admin
-                              ? pointStatuses
-                              : { draft: "Черновик для согласования" }
-                          }
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setPreview(!preview)}
-                        >
-                          Предпросмотр публичных полей
-                        </button>
-                        {preview && (
-                          <article className="buy-admin-preview">
-                            <span>{pointKinds[edit.kind]}</span>
-                            <h3>{edit.data.name}</h3>
-                            <p>{edit.data.address}</p>
-                            <p>{edit.data.hours}</p>
-                            <p>{edit.data.phone}</p>
-                            <p>{edit.data.email}</p>
-                            <p>{edit.data.website}</p>
-                            <p>
-                              {edit.data.pickup
-                                ? "Самовывоз по согласованию"
-                                : ""}
-                            </p>
-                          </article>
-                        )}
+                        <details className="buy-admin-extra">
+                          <summary>Сайт точки, карта и переводы</summary>
+                          <Field label="Ссылка на сайт магазина или партнёра" type="url" placeholder="https://" value={edit.data.website || ""}
+                            hint="Необязательно. Посетитель откроет эту ссылку из карточки точки. Это не адрес сайта LAUTE и не получатель заявок."
+                            onChange={e => updateData("website", e.target.value)} />
+                          <Field label="Точное место на карте (необязательно)"
+                            hint="Широта — положение с севера на юг, долгота — с запада на восток. Скопируй пару «широта, долгота» из карты. Без них маршрут строится по адресу.">
+                            <input key={(edit.id || "new") + ":" + edit.revision} aria-label="Точное место на карте (необязательно)"
+                              defaultValue={edit.data.lat != null && edit.data.lng != null ? edit.data.lat + ", " + edit.data.lng : ""}
+                              placeholder="широта, долгота" onChange={e => {
+                                const raw = e.target.value.trim();
+                                const pair = raw.split(/[,;\s]+/).filter(Boolean).map(Number);
+                                const valid = !raw || (pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 90 && Math.abs(pair[1]) <= 180);
+                                e.target.setCustomValidity(valid ? "" : "Вставь два числа: широта от −90 до 90, долгота от −180 до 180. Дробная часть через точку.");
+                                if (valid) setEdit(current => ({...current, data: {...current.data, lat: raw ? pair[0] : null, lng: raw ? pair[1] : null}}));
+                              }} />
+                          </Field>
+                          <div className="buy-admin-row">{["ru", "kz", "en"].map(lang => <Field key={lang}
+                            label={"Название " + lang.toUpperCase() + " (необязательно)"} value={edit.data.names?.[lang] || ""}
+                            onChange={e => updateData("names", {...edit.data.names, [lang]: e.target.value})} />)}</div>
+                        </details>
+                        <div className="buy-admin-publication">
+                          <Select label="Публикация" value={admin ? edit.status : "draft"} onChange={v => update("status", v)}
+                            options={admin ? pointStatuses : {draft: "Черновик для администратора"}} />
+                          <p className="buy-admin-hint">{!admin ? "Изменения сохранятся в черновике. Публикует администратор; прежняя публичная версия останется на сайте."
+                            : edit.status === "published" ? "После сохранения контакты появятся в выбранном городе. Проверь адрес, каналы связи и реальные услуги перед публикацией."
+                            : edit.status === "draft" ? "Черновик виден только сотрудникам. Чтобы показать точку посетителям, выбери «Опубликован» и сохрани."
+                            : "Точка скрыта от посетителей. Для возврата выбери «Опубликован» и сохрани."}</p>
+                          {edit.status === "published" && !(edit.data.phone || edit.data.email || edit.data.website) && <p className="buy-admin-warning">Для публикации нужен хотя бы один способ связи: телефон, email или сайт.</p>}
+                          {edit.data.functions?.includes("retail") && <p className="buy-admin-hint">Для розницы обязательны адрес, время работы и телефон. Это относится и к складу, если в нём продают в розницу.</p>}
+                          {edit.kind === "store" && !edit.data.functions?.includes("retail") && <p className="buy-admin-warning">Для типа «Магазин» включи розничные продажи или выбери фактический тип точки.</p>}
+                          {!edit.data.functions?.some(f => ["retail", "wholesale", "factory_supply"].includes(f)) && <p className="buy-admin-hint">Сейчас точка показывает только контакты и свою роль. Продажи не заявлены. Для оптовой продажи включи «Опт»; для розничной — «Розничные продажи».</p>}
+                        </div>
+                        <button type="button" onClick={() => setPreview(!preview)} aria-expanded={preview}>Как будет выглядеть карточка</button>
+                        {preview && <article className="buy-admin-preview">
+                          <span>{pointKinds[edit.kind]} · {(edit.data.functions || []).map(f => functions[f]).join(" · ")}</span>
+                          <h3>{edit.data.name}</h3><p>{edit.data.address}</p><p>{edit.data.hours}</p>
+                          <p>{edit.data.phone}</p><p>{edit.data.email}</p><p>{edit.data.website}</p>
+                          {edit.data.pickup && <p>Самовывоз по согласованию</p>}
+                        </article>}
                       </>
                     )}
                     {section === "recipients" && (
@@ -826,7 +776,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                             update("status", "draft");
                         }}
                       >
-                        {busy ? "Сохраняем…" : "Сохранить"}
+                        {busy ? "Сохраняем…" : section === "points" && admin && edit.status === "published" ? "Сохранить и опубликовать" : "Сохранить"}
                       </button>
                     )}
                   </form>

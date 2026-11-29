@@ -232,4 +232,50 @@
   .buy-links { padding-top: 16px; margin-top: 24px; gap: 8px 24px; }
   .buy-policy > div { padding: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .buy-page .btn { transition: none; } }
+/* Water, light and glass: CSS only, no video or additional downloads. */
+.buy-page { background: radial-gradient(ellipse at 90% 35%, #dceef3 0, transparent 46%), #f3f6f8; }
+.buy-heading { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 86% 0%, #1e6276 0, transparent 56%), linear-gradient(120deg, #111f32 15%, #143746 70%, #1a5162); }
+.buy-hero { position: relative; z-index: 1; }
+.buy-heading h1 { text-shadow: 0 2px 28px #07182b66; }
+.buy-kicker { color: #bfe3ed; }
+.buy-heading p { color: #e2f3f5; }
+.buy-water { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.buy-water::before { content: ""; position: absolute; width: 62%; height: 240%; top: -70%; right: -8%; border-radius: 45%; background: linear-gradient(135deg, #b7f4ff21, transparent 40%, #69cde52b); border: 1px solid #b6e8f647; box-shadow: inset 0 0 60px #a8efff20, 0 0 90px #9adef318; transform: rotate(-24deg); }
+.buy-water i { position: absolute; display: block; width: min(66vw, 900px); height: min(66vw, 900px); top: -75%; right: -6%; border-radius: 43% 57% 61% 39% / 48% 37% 63% 52%; border: 1px solid #c9f7ff59; background: linear-gradient(125deg, #c7f9ff1f, #70e2ec06 42%, #c1efff26); box-shadow: inset 4px 5px 28px #d7f9ff24, inset -12px -12px 40px #0e283d55, 0 2px 30px #07394e26; animation: buy-liquid 18s ease-in-out infinite alternate; }
+.buy-water i:nth-child(2) { right: 12%; top: -135%; width: min(80vw, 1100px); height: min(80vw, 1100px); opacity: .65; animation-delay: -7s; animation-duration: 24s; }
+.buy-water i:nth-child(3) { right: -16%; top: -50%; opacity: .55; animation-delay: -12s; animation-duration: 21s; }
+@keyframes buy-liquid { from { transform: translate3d(0, -2%, 0) rotate(-18deg) scale(.95); } to { transform: translate3d(-4%, 7%, 0) rotate(16deg) scale(1.06); } }
+.buy-page .buy-search-link { border: 1px solid #ffffff80; background: #ffffffdf; box-shadow: inset 0 1px #fff, 0 8px 24px #061d3433; backdrop-filter: blur(12px); }
+.buy-tabs { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; background: #dce6ecb3; border: 1px solid #fff; box-shadow: inset 0 1px 5px #28435e17, 0 4px 18px #17384f08; }
+.buy-tabs::before { content: ""; position: absolute; z-index: -1; inset: 4px auto 4px 4px; width: calc(50% - 4px); border-radius: inherit; background: linear-gradient(135deg, #124464, #0879a2); box-shadow: inset 0 1px #ffffff66, 0 3px 9px #1a4d6d33; transition: transform 350ms cubic-bezier(.2,.8,.2,1); }
+.buy-tabs:has(button:last-child[aria-pressed="true"])::before { transform: translateX(100%); }
+.buy-tabs button { transition: color 250ms ease; }
+.buy-tabs button[aria-pressed="true"], .buy-tabs button:hover { background: transparent; }
+.buy-tabs button[aria-pressed="true"] { color: #fff; }
+.buy-geography { position: relative; z-index: 3; background: #ffffffb8; border: 1px solid #fff; border-radius: 22px; padding: 20px; gap: 20px; box-shadow: 0 10px 32px #1f506c0a, inset 0 1px 0 #fff; backdrop-filter: blur(12px); }
+.buy-city-field { position: relative; min-width: 0; display: grid; align-content: start; gap: 8px; }
+.buy-city-control { position: relative; }
+.buy-page .buy-city-control input { padding-right: 48px; }
+.buy-city-control > button { position: absolute; inset: 1px 1px 1px auto; width: 45px; background: transparent; color: #34596b; border: 0; border-radius: 0 12px 12px 0; display: grid; place-items: center; cursor: pointer; }
+.buy-city-options { position: absolute; top: calc(100% + 6px); right: 0; left: 0; max-height: 260px; overflow: auto; margin: 0; padding: 6px; background: #fff; border: 1px solid #cddfe8; box-shadow: 0 18px 40px #15394a26; border-radius: 14px; list-style: none; }
+.buy-city-options li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 12px; font-size: 1rem; line-height: 1.45; cursor: pointer; border-radius: 9px; }
+.buy-city-options li:is(:hover, .is-active), .buy-city-options li[aria-selected="true"] { background: #e7f3f8; color: #0a526f; }
+.buy-page :is(.buy-store, .buy-result-card, .buy-form, .buy-success) { border: 1px solid #fff; box-shadow: 0 12px 38px #17384f09; background: linear-gradient(130deg, #fff, #fafdff); }
+.buy-page .buy-result-card { position: relative; overflow: hidden; border-left: 3px solid #1b8bb1; }
+.buy-page .buy-point-kind { color: #146380; font-size: .875rem; line-height: 1.6; }
+.buy-local-contacts { margin-top: 24px; display: grid; gap: 16px; }
+.buy-local-contacts > h2 { margin-bottom: 0; }
+.buy-page .buy-phone { color: #075b7e; }
+.buy-page .btn-primary { background: linear-gradient(135deg, #137fa7, #066187); box-shadow: inset 0 1px #ffffff38, 0 4px 12px #0b62891a; }
+@media (max-width: 600px) {
+  .buy-water i { width: 90vw; height: 90vw; top: -150%; }
+  .buy-water i:nth-child(2) { top: -200%; }
+  .buy-water i:nth-child(3) { top: -90%; }
+  .buy-page .buy-search-link { border: 0; box-shadow: none; background: transparent; backdrop-filter: none; }
+  .buy-geography { padding: 12px; gap: 10px; border-radius: 18px; }
+  .buy-city-options { min-width: min(230px, calc(100vw - 64px)); }
+  .buy-tabs::before { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-page *, .buy-page *::before, .buy-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

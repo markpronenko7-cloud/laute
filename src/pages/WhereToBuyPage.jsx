@@ -3,37 +3,40 @@ import { MapPin, Phone, CheckCircle2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { buyApi, territoryName } from "../services/whereToBuyApi";
 import { whereToBuyCopy } from "../data/whereToBuyCopy";
+import { BuyCityPicker } from "../components/BuyCityPicker";
 import "./where-to-buy.css";
 
-export function StoreCard({ point, lang, copy }) {
+export function StoreCard({ point, lang, copy, city }) {
   const [map, setMap] = useState(false);
   const d = point.data,
     name = d.names?.[lang] || d.name;
   const coordinates = Number.isFinite(d.lat) && Number.isFinite(d.lng);
-  const target = coordinates ? `${d.lat},${d.lng}` : d.address;
+  const target = d.address ? [d.address, city].filter(Boolean).join(", ") : coordinates ? `${d.lat},${d.lng}` : "";
   return (
     <article className="buy-store">
       <div className="buy-store-details">
+        {copy.kinds && <span className="buy-point-kind">{copy.kinds[point.kind]} · {(d.functions || []).map(f => copy.functions[f]).filter(Boolean).join(" · ")}</span>}
         <h3>{name}</h3>
-        <p>{d.address}</p>
-        <p className="buy-hours">{d.hours}</p>
+        {d.address && <p>{d.address}</p>}
+        {d.hours && <p className="buy-hours">{d.hours}</p>}
+        {!d.functions?.some(f => ["retail", "wholesale", "factory_supply"].includes(f)) && <p className="buy-hours">{copy.contactOnly}</p>}
         {d.pickup && <p className="buy-pickup">{copy.pickup}</p>}
       </div>
       <div className="buy-store-contact">
-        <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
+        {d.phone && <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
           {d.phone}
-        </a>
+        </a>}
         {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
       </div>
       <div className="buy-actions">
-        <a
+        {d.phone && <a
           className="btn btn-primary"
           href={"tel:" + d.phone.replace(/[^+\d]/g, "")}
         >
           <Phone size={16} aria-hidden="true" />
           {copy.call}
-        </a>
-        <a
+        </a>}
+        {(coordinates || d.address) && <a
           className="btn buy-secondary"
           href={
             "https://www.google.com/maps/dir/?api=1&destination=" +
@@ -44,7 +47,7 @@ export function StoreCard({ point, lang, copy }) {
         >
           <MapPin size={16} aria-hidden="true" />
           {copy.route}
-        </a>
+        </a>}
         {d.website && (
           <a href={d.website} target="_blank" rel="noreferrer">
             {copy.website}
@@ -169,7 +172,7 @@ export const WhereToBuyPage = () => {
   const openForm = () => {
     setFormOpen(true);
     requestAnimationFrame(() =>
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+      formRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" }),
     );
   };
   const submit = async (event) => {
@@ -235,6 +238,7 @@ export const WhereToBuyPage = () => {
   return (
     <div className="page-wrapper buy-page">
       <header className="buy-heading">
+        <div className="buy-water" aria-hidden="true"><i /><i /><i /></div>
         <div className="container buy-hero">
           <div>
             <span className="buy-kicker">{c.heroLabel}</span>
@@ -294,31 +298,9 @@ export const WhereToBuyPage = () => {
                 ))}
             </select>
           </label>
-          <label>
-            {c.city}
-            <input
-              id="buy-city"
-              type="text"
-              maxLength={160}
-              list="buy-cities"
-              value={selectedCity}
-              placeholder={c.cityHint}
-              onChange={(e) => {
-                setSelectedCity(e.target.value);
-                setSaved(null);
-              }}
-              autoComplete="address-level2"
-            />
-          </label>
-          <datalist id="buy-cities">
-            {geography
-              .filter((t) => t.kind === "city" && t.country === country)
-              .map((t) => (
-                <option key={t.id} value={territoryName(t, lang)}>
-                  {t.aliases?.join(" / ")}
-                </option>
-              ))}
-          </datalist>
+          <BuyCityPicker key={country} country={country} geography={geography} lang={lang}
+            value={selectedCity} label={c.city} placeholder={c.cityHint}
+            onChange={city => { setSelectedCity(city); setSaved(null); }} />
         </div>
         <div className="buy-results" aria-live="polite" aria-busy={searching}>
           {!selectedCity.trim() ? (
@@ -348,6 +330,7 @@ export const WhereToBuyPage = () => {
                       <StoreCard
                         key={point.id}
                         point={point}
+                        city={selectedCity}
                         lang={lang}
                         copy={c}
                       />
@@ -371,7 +354,7 @@ export const WhereToBuyPage = () => {
                             : c.delivery}
                       </h2>
                       {type === "wholesale" && (
-                        <p>{result.team?.[lang] || c.team}</p>
+                        <p>{result.team?.[lang] || c.team}. {c.priceHelp}</p>
                       )}
                       {type === "retail" && <p>{c.noStores}</p>}
                     </div>
@@ -385,6 +368,10 @@ export const WhereToBuyPage = () => {
                     {c.query}
                   </button>
                 )}
+                {(result.contacts || []).length > 0 && <div className="buy-local-contacts">
+                  <h2>{type === "wholesale" ? c.wholesaleContacts : c.localContacts}</h2>
+                  {result.contacts.map(point => <StoreCard key={point.id} point={point} city={selectedCity} lang={lang} copy={c} />)}
+                </div>}
               </>
             )
           )}
@@ -419,7 +406,7 @@ export const WhereToBuyPage = () => {
             <form className="buy-form" ref={formRef} onSubmit={submit}>
               <div className="buy-form-heading">
                 <div>
-                  <h2>{c.query}</h2>
+                  <h2>{type === "wholesale" ? c.price : c.query}</h2>
                   <p>
                     {territoryName(
                       geography.find((t) => t.id === country),
@@ -428,7 +415,7 @@ export const WhereToBuyPage = () => {
                     · {selectedCity} · {c[type]}
                   </p>
                 </div>
-                <p>{c.requestHelp}</p>
+                <p>{type === "wholesale" ? c.priceHelp : c.requestHelp}</p>
               </div>
               <fieldset disabled={sending}>
                 <label>

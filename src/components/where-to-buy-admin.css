@@ -285,6 +285,21 @@
 .buy-admin a {
   color: #78d2fa;
 }
+.buy-admin .buy-admin-hint { font-size: .875rem; line-height: 1.55; color: #bacbdd; margin: 0 0 12px; font-weight: 400; }
+.buy-admin-field .buy-admin-hint { margin: 0; }
+.buy-admin details > summary { cursor: pointer; font-size: .9rem; line-height: 1.5; padding: 10px 0; color: #d6eafb; }
+.buy-admin-extra { border-block: 1px solid #3b5063; padding: 4px 0; margin-bottom: 16px; }
+.buy-admin-extra[open] > summary { margin-bottom: 12px; }
+.buy-admin .buy-admin-settings { position: relative; }
+.buy-admin-settings > summary { padding: 10px 16px; border: 1px solid #47576b; border-radius: 8px; }
+.buy-admin-settings > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+.buy-admin .buy-admin-field { margin-bottom: 12px; }
+.buy-admin .buy-admin-capabilities { border-radius: 12px; padding: 12px 16px; background: #142d3c; }
+.buy-admin .buy-admin-capabilities .buy-admin-row > * { min-width: 125px; }
+.buy-admin .buy-admin-capabilities .buy-admin-toggle { align-items: flex-start; }
+.buy-admin-publication { padding: 16px; border-radius: 12px; background: linear-gradient(120deg, #163548, #182a3a); border: 1px solid #31546c; margin-bottom: 16px; }
+.buy-admin .buy-admin-warning { font-size: .875rem; line-height: 1.6; color: #ffdc9d; }
+.buy-admin .buy-admin-record[aria-current="true"] { background: #14415a; border-color: #419dc4; }
 @media (max-width: 900px) {
   .buy-admin {
     padding: 16px;

@@ -29,6 +29,7 @@ export async function createBuyTestDatabase() {
       "utf8",
     ),
   );
+  await db.exec(await fs.readFile("supabase/migrations/20261129102326_clarify_buy_publication.sql", "utf8"));
   return db;
 }
 export const buyRpc = (db, action, data = {}, token = "qa-admin") =>
@@ -155,6 +156,28 @@ async function verify() {
       noPoints.stores.length === 0 && !noPoints.has_representative,
       "No local points",
     );
+    // Published contacts are useful even if the location does not sell goods.
+    const warehouseDraft = (await rpc("save_point", {
+      territory_id: "almaty", kind: "warehouse", status: "draft",
+      data: { name: "QA Almaty warehouse", address: "QA address", email: "warehouse@example.invalid", functions: ["storage"], names: {ru: "", kz: "", en: ""} },
+    })).item;
+    check((await search("Алматы")).contacts.length === 0, "Draft contacts are never public");
+    const warehouse = (await rpc("save_point", {...warehouseDraft, status: "published"})).item;
+    const local = await search("Алматы");
+    check(local.contacts[0].data.email === "warehouse@example.invalid" && local.stores.length === 0,
+      "Storage contacts visible without inventing retail sales");
+    check((await rpc("search", {country: "KZ", city: "Almaty", type: "wholesale"}, null)).contacts[0].id === warehouse.id,
+      "Wholesale scenario includes local published contacts and resolves aliases");
+    await denied("save_point", {...warehouse, data: {...warehouse.data, functions: ["storage", "retail"]}}, "qa-admin");
+    const sellingWarehouse = (await rpc("save_point", {...warehouse, data: {...warehouse.data,
+      phone: "+70000000000", hours: "09:00–18:00", functions: ["storage", "retail", "wholesale"]}})).item;
+    check((await search("Алматы")).stores[0].kind === "warehouse", "Explicit retail capability works independently of building type");
+    check((await rpc("simulate", {country: "KZ", city: "Алматы", type: "retail"})).route.has_store,
+      "Routing snapshot agrees with retail search");
+    await denied("save_point", {...sellingWarehouse, data: {...sellingWarehouse.data, phone: "", email: "", functions: ["storage"]}}, "qa-admin");
+    await rpc("save_point", {...sellingWarehouse, status: "hidden"});
+    check((await search("Алматы")).contacts.length === 0 && (await search("Алматы")).stores.length === 0,
+      "Hidden locations disappear from both sales and contacts");
     await rpc("save_point", { ...store, status: "hidden" });
     const hidden = await search("QA магазин");
     check(
