@@ -9,10 +9,11 @@ import { catalogRoute } from '../utils/catalogSearch';
 const showerRoute = catalogRoute({ category: 'shower-systems', product: 'LEO194H' });
 const bitcoinRoute = catalogRoute({ collection: 'bitcoin' });
 const campaignSlides = {
-  'slide-2': { stock: 'images/hero/hero-slide-2.jpg', image: 'images/campaign/hero-shower.webp?v=2', route: showerRoute },
+  'slide-2': { stock: 'images/hero/hero-slide-2.jpg', image: 'images/campaign/hero-shower-scene.webp', route: showerRoute },
   'slide-3': { stock: 'images/hero/hero-slide-3.jpg', route: bitcoinRoute },
   'slide-6': { stock: 'images/hero/hero-slide-6.jpg', image: 'images/campaign/hero-six.webp' },
 };
+const isShowerScene = slide => /\/hero-shower(?:-scene)?\.webp(?:\?|$)/.test(slide?.image || '');
 
 function englishBrandTitle(lang, slideId, title) {
   return lang === 'en' && slideId === 'slide-1' && (!title || title === 'Real German technology')
@@ -224,6 +225,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   return (
     <section
       className="hero-carousel-section"
+      data-active-theme={isShowerScene(slidesData[activeSlide]) ? "shower" : undefined}
       ref={sectionRef}
       data-autoplay-paused={autoplayPaused}
       onFocus={event => { if (event.target.matches(':focus-visible')) setHasKeyboardFocus(true); }}
@@ -250,7 +252,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
               <EditableNode as="div" editKey={editKey} kind="background" src={slide.image}
                 className="hero-slide-bg"
                 data-stock-slide={stockSlide}
-                data-campaign-slide={image.match(/\/hero-(shower|six)\.webp(?:\?|$)/)?.[1]}
+                data-campaign-slide={image.match(/\/hero-(shower(?:-scene)?|six)\.webp(?:\?|$)/)?.[1]?.replace("-scene", "")}
                 style={{ backgroundImage: `url(${slide.image})` }}
               >
                 <div className="hero-slide-overlay"></div>
@@ -269,6 +271,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
             return (
               <div
                 key={`content-${slide.id}`}
+                data-slide-theme={isShowerScene(slide) ? "shower" : undefined}
                 className={`hero-slide-caption ${isActive ? 'is-active' : 'is-inactive'}`}
                 aria-hidden={!isActive}
                 inert={isActive ? undefined : ''}

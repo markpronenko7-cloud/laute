@@ -9229,17 +9229,19 @@ a.collection-gallery-item { cursor: pointer; color: inherit; }
   padding-top: calc(var(--header-height) + var(--sat, 0px));
   background-origin: content-box;
   background-clip: content-box;
-  background-position: right center;
+  background-position: center;
   transform: none;
 }
 .hero-slide-bg[data-campaign-slide="shower"] {
-  background-color: #2b231c;
-  background-size: auto 100%;
+  background-color: #26292d;
+  background-size: cover;
 }
 .hero-slide-bg[data-campaign-slide="shower"] .hero-slide-overlay {
-  background: linear-gradient(90deg, #21170f 42%, #21170f82 50%, transparent 65%),
-    linear-gradient(0deg, #21170f8c, transparent 24%);
+  background: linear-gradient(90deg, #111820a6, #11182070 37%, transparent 62%),
+    linear-gradient(0deg, #1118208c, transparent 18%);
 }
+.hero-slide-caption[data-slide-theme="shower"] { max-width: 48%; }
+.hero-slide-caption[data-slide-theme="shower"] .hero-slide-title { text-wrap: balance; }
 .partnership-solana > img { aspect-ratio: 16 / 9; }
 .partnership-currencies { position: absolute; inset: 0; color: #ffe0a0; pointer-events: none; }
 .partnership-currencies > span {
@@ -9280,14 +9282,20 @@ a.collection-gallery-item { cursor: pointer; color: inherit; }
   .partnership-currencies { height: auto; bottom: auto; aspect-ratio: 16 / 9; }
   .hero-slide .hero-slide-bg[data-campaign-slide="shower"] {
     padding-top: calc(var(--header-height-mobile) + var(--sat, 0px));
-    background-position: center top;
+    background-position: 80% top;
   }
   .hero-slide-bg[data-campaign-slide="shower"] {
-    background-size: min(100%, 48svh) auto;
+    background-size: auto min(46svh, 380px);
   }
   .hero-slide-bg[data-campaign-slide="shower"] .hero-slide-overlay {
-    background: linear-gradient(0deg, #21170f 39%, #21170f00 49%);
+    background: none;
   }
+  .hero-carousel-section[data-active-theme="shower"] {
+    padding-top: calc(var(--header-height-mobile) + var(--sat, 0px) + min(46svh, 380px) + 28px);
+  }
+  .hero-carousel-section[data-active-theme="shower"] .hero-captions-deck { min-height: 0; }
+  .hero-carousel-section[data-active-theme="shower"] .hero-slide-caption.is-inactive { display: none; }
+  .hero-slide-caption[data-slide-theme="shower"] { max-width: 100%; }
   .company-collection-banner:not(.company-atlas-banner) > img { aspect-ratio: 1.5; object-position: 68% center; }
   .hero-slide-bg[data-campaign-slide="six"] { background-position: 89% center; }
 }

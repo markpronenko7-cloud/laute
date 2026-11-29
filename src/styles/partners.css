@@ -270,12 +270,12 @@
 }
 
 .admin-layout .partner-workspace {
-  --portal-text: #f3f4f6;
-  --portal-surface: #14171c;
-  --portal-input: #0c0f14;
-  --portal-border: #454b55;
-  --portal-muted: #a9b0ba;
-  --portal-link: #93c5fd;
+  --portal-text: #182b41;
+  --portal-surface: #fff;
+  --portal-input: #fff;
+  --portal-border: #cad6e3;
+  --portal-muted: #425870;
+  --portal-link: #165da8;
 }
 .portal-form h2 {
   margin-bottom: 20px;

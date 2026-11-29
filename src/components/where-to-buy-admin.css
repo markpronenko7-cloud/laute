@@ -1,21 +1,26 @@
 .buy-admin {
-  color: #d8e1ed;
+  color: var(--adm-text-primary, #1e2c3b);
   font-size: 1rem;
   padding: 24px;
   max-width: 1500px;
   margin: auto;
 }
+.buy-admin { width: 100%; min-width: 0; line-height: 1.6; padding: 0; }
+.buy-admin-standalone { padding: clamp(16px, 3vw, 40px); background: var(--adm-bg, #f4f6f9); }
+.buy-admin :is(button, p, h1, h2, h3, label, span, summary, td, th) { overflow-wrap: anywhere; }
+.buy-admin button { white-space: normal; max-width: 100%; }
+.buy-admin :is(.buy-admin-header, .buy-admin-toolbar, .buy-admin-editor-title) > * { min-width: 0; }
 .buy-admin h1,
 .buy-admin h2,
 .buy-admin h3 {
-  color: #eef4fc;
+  color: var(--adm-text-primary, #1e2c3b);
 }
 .buy-admin .buy-admin-preview h3 {
-  color: #172535;
+  color: var(--adm-text-primary, #1e2c3b);
 }
 .buy-admin-standalone {
   min-height: 100vh;
-  background: #10151d;
+  background: var(--adm-surface, #fff);
   max-width: none;
 }
 .buy-admin-header,
@@ -34,7 +39,7 @@
 }
 .buy-admin-header p,
 .buy-admin-toolbar p {
-  color: #a7b6c9;
+  color: var(--adm-text-secondary, #495869);
   line-height: 1.6;
 }
 .buy-admin-toolbar p {
@@ -44,7 +49,7 @@
 }
 .buy-admin-eyebrow {
   font-size: 0.85rem;
-  color: #96a9c1;
+  color: var(--adm-text-secondary, #495869);
 }
 .buy-admin-tabs {
   display: flex;
@@ -54,17 +59,17 @@
 }
 .buy-admin button {
   padding: 10px 14px;
-  border: 1px solid #47576b;
+  border: 1px solid var(--adm-border, #ced6df);
   border-radius: 7px;
-  background: #1c2736;
-  color: #e7eff8;
+  background: var(--adm-surface, #fff);
+  color: var(--adm-text-primary, #1e2c3b);
   cursor: pointer;
   font: inherit;
   font-size: 0.9rem;
   min-height: 40px;
 }
 .buy-admin button:hover {
-  background: #26364a;
+  background: var(--adm-surface, #fff);
 }
 .buy-admin button:disabled {
   opacity: 0.5;
@@ -72,12 +77,12 @@
 }
 .buy-admin button[aria-current="page"],
 .buy-admin .buy-admin-primary {
-  background: #116b95;
-  border-color: #2c9ac9;
-  color: #fff;
+  background: var(--adm-surface, #fff);
+  border-color: var(--adm-border, #ced6df);
+  color: var(--adm-text-primary, #1e2c3b);
 }
 .buy-admin label {
-  color: #c5d2e3;
+  color: var(--adm-text-primary, #1e2c3b);
 }
 .buy-admin-field {
   display: grid;
@@ -91,9 +96,9 @@
 .buy-admin textarea {
   font: inherit;
   font-size: 1rem;
-  color: #eef4fc;
-  background: #111b28;
-  border: 1px solid #52647a;
+  color: var(--adm-text-primary, #1e2c3b);
+  background: var(--adm-surface, #fff);
+  border: 1px solid var(--adm-border, #ced6df);
   border-radius: 6px;
   padding: 10px;
   width: 100%;
@@ -104,7 +109,7 @@
 .buy-admin input:focus,
 .buy-admin select:focus,
 .buy-admin textarea:focus {
-  outline: 2px solid #37ace3;
+  outline: 2px solid var(--adm-border, #ced6df);
   outline-offset: 2px;
 }
 .buy-admin select[multiple] {
@@ -143,15 +148,15 @@
   padding: 15px;
 }
 .buy-admin-record small {
-  color: #b1c1d3;
+  color: var(--adm-text-secondary, #495869);
   line-height: 1.5;
 }
 .buy-admin-editor,
 .buy-admin-detail,
 .buy-admin-simulator {
   padding: 23px;
-  background: #182332;
-  border: 1px solid #35465a;
+  background: var(--adm-surface, #fff);
+  border: 1px solid var(--adm-border, #ced6df);
   border-radius: 10px;
   min-width: 0;
 }
@@ -170,15 +175,15 @@
 }
 .buy-admin fieldset {
   padding: 14px;
-  border: 1px solid #47576b;
+  border: 1px solid var(--adm-border, #ced6df);
   margin-bottom: 15px;
 }
 .buy-admin legend {
   font-size: 0.9rem;
 }
 .buy-admin-preview {
-  background: #fff;
-  color: #172535;
+  background: var(--adm-surface, #fff);
+  color: var(--adm-text-primary, #1e2c3b);
   border-radius: 8px;
   padding: 20px;
   margin: 15px 0;
@@ -192,12 +197,12 @@
   padding: 15px;
   border-radius: 7px;
   line-height: 1.6;
-  background: #48242a;
-  color: #ffced0;
+  background: var(--adm-surface, #fff);
+  color: var(--adm-danger, #ac2938);
 }
 .buy-admin-notice {
-  background: #163e42;
-  color: #b4f0e8;
+  background: var(--adm-surface, #fff);
+  color: var(--adm-text-primary, #182b41);
 }
 .buy-admin-simulator {
   margin-top: 24px;
@@ -214,7 +219,7 @@
 }
 .buy-admin-table {
   overflow-x: auto;
-  border: 1px solid #35465a;
+  border: 1px solid var(--adm-border, #ced6df);
   border-radius: 8px;
 }
 .buy-admin table {
@@ -226,16 +231,16 @@
 .buy-admin th,
 .buy-admin td {
   padding: 14px;
-  border-bottom: 1px solid #344153;
+  border-bottom: 1px solid var(--adm-border, #ced6df);
   vertical-align: top;
 }
 .buy-admin th {
-  color: #aabdd5;
+  color: var(--adm-text-primary, #1e2c3b);
   font-weight: 500;
 }
 .buy-admin td small {
   display: block;
-  color: #9eafc5;
+  color: var(--adm-text-secondary, #495869);
   font-size: 0.8rem;
   margin-top: 7px;
 }
@@ -256,7 +261,7 @@
   white-space: pre-wrap;
 }
 .buy-admin-event {
-  border: 1px solid #3e4d60;
+  border: 1px solid var(--adm-border, #ced6df);
   padding: 14px;
   border-radius: 7px;
   line-height: 1.7;
@@ -283,23 +288,23 @@
   margin-top: 20px;
 }
 .buy-admin a {
-  color: #78d2fa;
+  color: var(--adm-text-primary, #1e2c3b);
 }
-.buy-admin .buy-admin-hint { font-size: .875rem; line-height: 1.55; color: #bacbdd; margin: 0 0 12px; font-weight: 400; }
+.buy-admin .buy-admin-hint { font-size: .875rem; line-height: 1.55; color: var(--adm-text-secondary, #495869); margin: 0 0 12px; font-weight: 400; }
 .buy-admin-field .buy-admin-hint { margin: 0; }
-.buy-admin details > summary { cursor: pointer; font-size: .9rem; line-height: 1.5; padding: 10px 0; color: #d6eafb; }
-.buy-admin-extra { border-block: 1px solid #3b5063; padding: 4px 0; margin-bottom: 16px; }
+.buy-admin details > summary { cursor: pointer; font-size: .9rem; line-height: 1.5; padding: 10px 0; color: var(--adm-text-primary, #1e2c3b); }
+.buy-admin-extra { border-block: 1px solid var(--adm-border, #ced6df); padding: 4px 0; margin-bottom: 16px; }
 .buy-admin-extra[open] > summary { margin-bottom: 12px; }
 .buy-admin .buy-admin-settings { position: relative; }
-.buy-admin-settings > summary { padding: 10px 16px; border: 1px solid #47576b; border-radius: 8px; }
+.buy-admin-settings > summary { padding: 10px 16px; border: 1px solid var(--adm-border, #ced6df); border-radius: 8px; }
 .buy-admin-settings > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 .buy-admin .buy-admin-field { margin-bottom: 12px; }
-.buy-admin .buy-admin-capabilities { border-radius: 12px; padding: 12px 16px; background: #142d3c; }
+.buy-admin .buy-admin-capabilities { border-radius: 12px; padding: 12px 16px; background: var(--adm-surface, #fff); }
 .buy-admin .buy-admin-capabilities .buy-admin-row > * { min-width: 125px; }
 .buy-admin .buy-admin-capabilities .buy-admin-toggle { align-items: flex-start; }
-.buy-admin-publication { padding: 16px; border-radius: 12px; background: linear-gradient(120deg, #163548, #182a3a); border: 1px solid #31546c; margin-bottom: 16px; }
-.buy-admin .buy-admin-warning { font-size: .875rem; line-height: 1.6; color: #ffdc9d; }
-.buy-admin .buy-admin-record[aria-current="true"] { background: #14415a; border-color: #419dc4; }
+.buy-admin-publication { padding: 16px; border-radius: 12px; background: var(--adm-surface, #fff); border: 1px solid var(--adm-border, #ced6df); margin-bottom: 16px; }
+.buy-admin .buy-admin-warning { font-size: .875rem; line-height: 1.6; color: var(--adm-danger, #ac2938); }
+.buy-admin .buy-admin-record[aria-current="true"] { background: var(--adm-surface, #fff); border-color: var(--adm-border, #ced6df); }
 @media (max-width: 900px) {
   .buy-admin {
     padding: 16px;
@@ -340,3 +345,80 @@
     display: block;
   }
 }
+
+/* Same surfaces and feedback as the rest of Studio, including staff-only access. */
+.buy-admin { padding:0; }
+.buy-admin-standalone { padding:clamp(16px,3vw,40px); background:var(--adm-bg,#f4f6f9); }
+.buy-admin button { border-radius:9px; background:#fff; border-color:#c0cdda; color:#344e69; }
+.buy-admin button:hover { background:#f1f4f8; }
+.buy-admin button[aria-current="page"], .buy-admin .buy-admin-primary { background:#3f5e7f; border-color:#3f5e7f; color:#fff; }
+.buy-admin .buy-admin-record[aria-current="true"] { background:#f0f4f8; border-color:#c3d2e2; }
+.buy-admin :is(.buy-admin-editor,.buy-admin-detail,.buy-admin-simulator) { background:#fff; border-color:#dbe2ea; border-radius:14px; padding:24px; }
+.buy-admin .buy-admin-capabilities { background:#f5f7fa; border-color:#dbe2ea; }
+.buy-admin-publication { background:#f1f4f8; border-color:#cedae7; }
+.buy-admin .buy-admin-warning { color:#805700; }
+.buy-admin-error { background:#fff0f1; color:#ac2938; }
+.buy-admin-notice { background:#e7f5ed; color:#14674a; }
+.buy-admin a { color:#3f5e7f; }
+.buy-admin .buy-admin-hint, .buy-admin-record small { color:#495869; }
+.buy-admin-preview { background:#f7f9fc; border:1px solid #dbe2ea; }
+.buy-admin-workspace { grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+.buy-admin-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); }
+.buy-admin-table { min-width:0; max-width:100%; }
+.buy-admin table { min-width:580px; }
+.buy-admin th { background:#f0f3f7; color:#495869; font-weight:600; }
+.buy-admin td, .buy-admin th { border-color:#e3e8ee; max-width:360px; }
+.buy-admin-event { border-color:#dbe2ea; border-radius:10px; background:#f7f9fc; }
+.buy-admin fieldset { min-width:0; border-radius:10px; border-color:#dbe2ea; }
+@media(max-width:900px) { .buy-admin-workspace { grid-template-columns:minmax(0,1fr); } .buy-admin { padding:0; } .buy-admin-standalone { padding:16px; } .buy-admin :is(.buy-admin-editor,.buy-admin-detail,.buy-admin-simulator) { padding:18px; } }
+
+/* Record list and editing area have distinct purposes, without decorative frames. */
+.buy-admin-tabs { gap:0; border-bottom:1px solid #ced5dc; padding-bottom:0; }
+.buy-admin-tabs > button { background:transparent; border:0; border-radius:0; padding:14px 18px; color:#495869; }
+.buy-admin-tabs > button[aria-current="page"] { background:transparent; color:#35506d; box-shadow:inset 0 -3px #3b5979; }
+.buy-admin .buy-admin-settings > summary { border:0; border-radius:0; padding:14px 18px; }
+.buy-admin-header h1 { font-size:28px; }
+.buy-admin-toolbar { background:#e3e8ed; padding:18px 20px; border-radius:6px; }
+.buy-admin-workspace { gap:24px; grid-template-columns:minmax(230px,1fr) minmax(0,2fr); }
+.buy-admin-records { gap:0; background:#e3e8ed; border-radius:6px; }
+.buy-admin button.buy-admin-record { background:transparent; border:0; border-bottom:1px solid #ced5dc; border-radius:0; padding:18px; }
+.buy-admin button.buy-admin-record[aria-current="true"] { background:#cfd8e2; box-shadow:inset 3px 0 #3b5979; }
+.buy-admin button.buy-admin-record strong { font-weight:600; }
+.buy-admin :is(.buy-admin-editor,.buy-admin-detail,.buy-admin-simulator) { border:0; background:#f9fafb; border-radius:6px; padding:28px; }
+.buy-admin-editor-title { border-bottom:1px solid #dee2e7; padding-bottom:18px; align-items:flex-start; }
+.buy-admin-editor-title h2 { font-size:20px; line-height:1.45; }
+.buy-admin .buy-admin-capabilities { background:#e9ecf0; border:0; border-radius:5px; }
+.buy-admin-publication { background:#e9ecf0; border:0; border-radius:5px; }
+.buy-admin-editor-empty { background:#f9fafb; border-radius:6px; padding:32px; min-width:0; }
+.buy-admin-editor-empty h2 { font-size:22px; margin-bottom:18px; }
+.buy-admin-editor-empty p { color:#566677; line-height:1.7; margin-bottom:16px; }
+.buy-admin-preview { background:#fff; border:0; border-radius:5px; }
+.buy-admin .buy-admin-settings[open] > div { background:#e9ecf0; padding:14px; }
+@media(max-width:900px) { .buy-admin-workspace { grid-template-columns:minmax(0,1fr); } .buy-admin-editor-empty { padding:24px; } .buy-admin :is(.buy-admin-editor,.buy-admin-detail,.buy-admin-simulator) { padding:20px; } }
+
+/* Location management and partner workspaces use the same transparent controls. */
+.buy-admin-standalone { background:linear-gradient(135deg,#d9dee4,#dfe3e8 55%,#ced4db); padding-bottom:100px; }
+.buy-admin button { border-radius:999px; color:#283747; border:1px solid #ffffff99; background:linear-gradient(115deg,#ffffff50,#ffffff12 45%,#c8d3de38); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:inset 0 1px 0 #ffffffb3,0 3px 12px #2a374510; }
+.buy-admin button:hover { background:#ffffff5c; }
+.buy-admin button[aria-current="page"],.buy-admin .buy-admin-primary { color:#1a2734; background:linear-gradient(115deg,#ffffff5c,#adbccd4d 48%,#7a91a952); border-color:#ffffffa6; background-size:220% 100%; animation:studio-glass-flow 9s ease-in-out infinite; }
+.buy-admin-tabs { border:0; gap:8px; }
+.buy-admin-tabs > button { padding:11px 19px; }
+.buy-admin-tabs > button[aria-current="page"] { box-shadow:inset 0 1px 0 #ffffffb3; }
+.buy-admin .buy-admin-settings > summary { padding:11px 19px; border-radius:999px; background:#ffffff38; border:1px solid #ffffff70; color:#384451; }
+.buy-admin .buy-admin-settings[open] > div { background:#c3cbd426; border-radius:22px; }
+.buy-admin-toolbar,.buy-admin-records { background:rgba(201,215,231,.32); border:1px solid #ffffff70; border-radius:24px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.buy-admin button.buy-admin-record { border:0; border-radius:20px; padding:18px; background:transparent; box-shadow:none; }
+.buy-admin button.buy-admin-record + button { border-top:1px solid #55657626; }
+.buy-admin button.buy-admin-record[aria-current="true"] { background:#adbccd4d; box-shadow:inset 0 1px 0 #ffffffb3; }
+.buy-admin :is(.buy-admin-editor,.buy-admin-detail,.buy-admin-simulator,.buy-admin-editor-empty) { background:rgba(241,247,253,.35); border:1px solid #ffffff70; border-radius:26px; backdrop-filter:blur(16px) saturate(125%); -webkit-backdrop-filter:blur(16px) saturate(125%); box-shadow:inset 0 1px 0 #ffffff8c,0 9px 25px #29374510; }
+.buy-admin-editor-title { border-color:#55657626; }
+.buy-admin :is(.buy-admin-capabilities,.buy-admin-publication,.buy-admin-preview) { background:#c3cbd426; border:0; border-radius:22px; }
+.buy-admin :is(input:not([type=checkbox]),select,textarea) { background:rgba(255,255,255,.42); border-color:#ffffffa6; color:#1e2c3a; border-radius:24px; }
+.buy-admin textarea { border-radius:18px; }
+.buy-admin :is(input[type=checkbox],input[type=radio]) { accent-color:#2a3f55; }
+.buy-admin-table { background:rgba(241,247,253,.3); border-color:#ffffff70; border-radius:24px; }
+.buy-admin th { background:#bdc7d23d; color:#384451; }
+.buy-admin td,.buy-admin th { border-color:#55657620; }
+.buy-admin a { color:#2a3f55; }
+.buy-admin .buy-admin-primary:focus-visible,.buy-admin button:focus-visible { outline:3px solid #596a7d; outline-offset:3px; }
+@media(prefers-reduced-motion:reduce) { .buy-admin button[aria-current="page"],.buy-admin .buy-admin-primary { animation:none; } }

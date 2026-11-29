@@ -1,3 +1,4 @@
+import { AdminTable } from '../components/AdminTable';
 import { InquirySettings } from '../components/builder/InquirySettings';
 import { WhereToBuyAdmin } from '../components/WhereToBuyAdmin';
 import { ButtonSettings } from '../components/builder/ButtonSettings';
@@ -273,6 +274,20 @@ const AdminPageInner = () => {
   // Active Tab: 1 to 13
   const [activeTab, setActiveTab] = useState(new URLSearchParams(location.search).has('buy_request') ? 'where-to-buy' : 'dashboard');
   const [navSearch, setNavSearch] = useState('');
+  const [dockOpen, setDockOpen] = useState(false);
+  const dockRef = useRef(null);
+  const dockButtonRef = useRef(null);
+  useEffect(() => {
+    document.querySelector('.admin-main-viewport')?.scrollTo({top: 0, left: 0, behavior: 'instant'});
+  }, [activeTab]);
+  useEffect(() => {
+    if (!dockOpen) return;
+    const closeOutside = event => { if (!dockRef.current?.contains(event.target)) setDockOpen(false); };
+    const closeOnEscape = event => { if (event.key === 'Escape') { setDockOpen(false); dockButtonRef.current?.focus(); } };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeOnEscape); };
+  }, [dockOpen]);
   const [notice, setNotice] = useState(null);
 
   // Content Draft State
@@ -1502,7 +1517,7 @@ const AdminPageInner = () => {
     { id: 'menu', label: 'Меню и футер', icon: Menu },
     { id: 'languages', label: 'Языки и переводы', icon: Languages },
     { id: 'seo', label: 'SEO', icon: Globe },
-    { id: 'drafts', label: 'Публикации', icon: GitPullRequest, badge: draftContent?.hasUnpublishedChanges ? '●' : null },
+    { id: 'drafts', label: 'Публикации', icon: GitPullRequest, badge: draftContent?.hasUnpublishedChanges ? 'Черновик' : null },
     { id: 'history', label: 'История изменений', icon: History },
     { id: 'settings', label: 'Настройки', icon: Settings }
   ];
@@ -1619,6 +1634,7 @@ const AdminPageInner = () => {
   // -------------------------------------------------------------
   return (
     <div className="admin-layout">
+      <div className="studio-water-backdrop" aria-hidden="true"><i/><i/><i/></div>
       {/* Demo Mode Notice Banner */}
       {isDemoMode && (
         <div className="admin-demo-banner">
@@ -1711,55 +1727,51 @@ const AdminPageInner = () => {
         </div>
       </header>
 
-      {/* Main Body with Sidebar + Content Area */}
+      {/* Scrollable workspace and a separate floating navigation band. */}
       <div className="admin-container">
-        {/* Sidebar Navigation */}
-        <aside className="admin-sidebar">
-          <div className="admin-sidebar-menu">
-            <label className="admin-nav-search">
-              <Search size={15} />
-              <input aria-label="Найти раздел" placeholder="Найти раздел…" value={navSearch} onChange={e => setNavSearch(e.target.value)} />
-            </label>
-            {[
-              { label: 'Работа', ids: ['dashboard', 'pages', 'catalog', 'where-to-buy', 'orders', 'inquiry-emails', 'partner-accounts'] },
-              { label: 'Каталог', ids: ['categories', 'media', 'excel', 'stock'] },
-              { label: 'Настройки сайта', compact: true, ids: ['buttons', 'menu', 'languages', 'seo', 'drafts', 'editor'] },
-              { label: 'Система', compact: true, ids: ['history', 'settings'] }
-            ].map(group => {
-              const items = group.ids.map(id => navItems.find(item => item.id === id)).filter(item => item && item.label.toLowerCase().includes(navSearch.toLowerCase()));
-              if (!items.length) return null;
-              const Group = group.compact ? 'details' : 'section';
-              return <Group className="admin-nav-group" data-primary={group.label==='Работа' ? '' : undefined} key={group.label} aria-label={group.label} open={group.compact ? group.ids.includes(activeTab) || !!navSearch : undefined}>
-                {group.compact ? <summary>{group.label}<ChevronDown size={13}/></summary> : <h2>{group.label}</h2>}
-                {items.map(item => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  return <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} className={'admin-nav-item ' + (isActive ? 'active' : '')} aria-current={isActive ? 'page' : undefined}>
-                    <div className="admin-nav-item-left"><Icon size={17} className="nav-icon" /><span>{item.label}</span></div>
-                    {item.badge && <span className="admin-nav-badge warning">{item.badge}</span>}
-                    {item.count !== undefined && <span className="admin-nav-badge count">{item.count}</span>}
-                  </button>;
-                })}
-              </Group>;
+        {/* Bottom navigation; the complete directory opens upward. */}
+        <nav className="studio-dock" aria-label="Разделы CMS" ref={dockRef}>
+          <div className="studio-dock-water" aria-hidden="true"><i/><i/></div>
+          <div className="studio-dock-primary">
+            {['dashboard','pages','catalog','where-to-buy','orders'].map(id => {
+              const item = navItems.find(item => item.id === id);
+              return <button type="button" key={id} className={'admin-nav-item studio-dock-item ' + (activeTab === id ? 'active' : '')}
+                aria-current={activeTab === id ? 'page' : undefined} onClick={() => {setActiveTab(id);setDockOpen(false);}}>{item.label}</button>;
             })}
-            <details className="studio-mobile-navigation"><summary>Ещё <ChevronDown size={14}/></summary><div>{navItems.filter(item=>!['dashboard','pages','catalog'].includes(item.id)).map(item=><button key={item.id} onClick={e=>{setActiveTab(item.id);e.currentTarget.closest('details').open=false;}}>{item.label}</button>)}</div></details>
-            {!navItems.some(item => item.label.toLowerCase().includes(navSearch.toLowerCase())) && <p className="admin-nav-empty">Раздел не найден. Измени запрос.</p>}
+            <button type="button" className={'studio-dock-more ' + (dockOpen ? 'active' : '')} aria-label="Все разделы" aria-expanded={dockOpen} aria-controls="studio-dock-panel" ref={dockButtonRef} onClick={() => {setDockOpen(!dockOpen);setNavSearch('');}}>Ещё <ChevronDown size={15}/></button>
           </div>
-
-          <div className="admin-sidebar-footer">
-            <div className="admin-session-box">
-              <Shield size={14} className="session-shield" />
-              <div className="session-info">
-                <span className="session-title">Сессия активна</span>
-                <span className="session-id">{'Доступ сотрудника'}</span>
-              </div>
-            </div>
-          </div>
-        </aside>
+          {dockOpen && <section id="studio-dock-panel" className="studio-dock-panel" aria-label="Все разделы CMS">
+            <header><div><h2>Все разделы</h2><p>Выбери задачу или найди её по названию.</p></div><button type="button" className="admin-btn admin-btn-ghost" aria-label="Закрыть меню разделов" onClick={() => {setDockOpen(false);dockButtonRef.current?.focus();}}><X size={18}/></button></header>
+            <label className="studio-dock-search"><Search size={17}/><input autoFocus aria-label="Найти раздел" placeholder="Найти раздел…" value={navSearch} onChange={e => setNavSearch(e.target.value)}/></label>
+            <div className="studio-dock-groups">{[
+              {label:'Сайт и контент',ids:['pages','media','menu','buttons','languages','seo','editor']},
+              {label:'Товары и продажи',ids:['catalog','categories','stock','excel','where-to-buy','orders','partner-accounts','inquiry-emails']},
+              {label:'Публикация и система',ids:['dashboard','drafts','history','settings']},
+            ].map(group => {
+              const items=group.ids.map(id=>navItems.find(item=>item.id===id)).filter(item=>item.label.toLowerCase().includes(navSearch.toLowerCase()));
+              return items.length > 0 && <section key={group.label}><h3>{group.label}</h3>{items.map(item=><button key={item.id} type="button" data-section-label={item.label} className={'studio-dock-link '+(activeTab===item.id?'active':'')} aria-current={activeTab===item.id?'page':undefined} onClick={()=>{setActiveTab(item.id);setDockOpen(false);setNavSearch('');}}><span>{item.label}</span>{(item.badge || item.count !== undefined) && <small>{item.badge || item.count}</small>}</button>)}</section>;
+            })}</div>
+            {!navItems.some(item=>item.label.toLowerCase().includes(navSearch.toLowerCase())) && <p className="studio-dock-empty">Раздел не найден. Измени запрос.</p>}
+          </section>}
+        </nav>
 
         {/* Content Viewport */}
         <main className="admin-main-viewport">
           <div className="workspace-location"><span>LAUTE</span><ChevronRight size={13}/><strong>{navItems.find(item=>item.id===activeTab)?.label}</strong></div>
+          {activeTab !== 'dashboard' && <p className="studio-work-hint">{({
+            pages: 'Открой страницу, внеси изменения и проверь макет перед публикацией.',
+            catalog: 'Найди товар поиском или фильтрами. Сохранение карточки сразу обновляет каталог на сайте.',
+            stock: 'Выбери режим работы и склад. Проверь количество перед сохранением остатков.',
+            categories: 'Название связывает категорию с товарами. Изменения сохраняются на сайте.',
+            excel: 'Скачай шаблон, загрузи файл и проверь результат перед подтверждением импорта.',
+            media: 'Загружай файлы здесь. Назначай фотографии товарам и страницам в их редакторах.',
+            'where-to-buy': 'Опубликованные контакты видны посетителям. Получатели и правила заявок остаются внутренними.',
+            orders: 'Открой обращение, чтобы увидеть контакт клиента и изменить его статус.',
+            'partner-accounts': 'Выбери кабинет для настройки доступа и условий. Новые данные сохраняются кнопкой формы.',
+            history: 'Проверь дату и содержимое версии перед восстановлением.',
+            settings: 'Настройки доступа, резервная копия и диагностика подключения.',
+            drafts: 'Здесь можно сравнить и опубликовать сохранённый черновик или вернуться к прежней версии.',
+          })[activeTab] || 'Изменения контента сначала сохрани в черновик. Для вывода на сайт используй «Опубликовать» в верхней панели.'}</p>}
           {notice && (
             <div role={notice.type === 'error' ? 'alert' : 'status'} className={`admin-floating-notice ${notice.type}`}>
               {notice.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
@@ -1768,13 +1780,14 @@ const AdminPageInner = () => {
           )}
 
           {activeTab === 'dashboard' && <div className="admin-view studio-overview">
-            <header className="overview-header"><div><span className="studio-eyebrow">Рабочее пространство</span><h1>Что меняем сегодня?</h1></div><span className="overview-live"><span/>Сайт работает</span></header>
+            <header className="overview-header"><div><h1>Рабочий стол</h1><p>Выбери задачу. Все инструменты и настройки доступны в меню.</p></div></header>
             <div className="overview-primary-grid">
-              <button className="overview-primary-card site" onClick={()=>setActiveTab('pages')}><FileText size={28}/><span className="overview-card-meta">{pagesList.length} страниц</span><h2>Сайт</h2><p>Тексты, блоки и фотографии</p><span className="overview-card-cta">Редактировать страницы <ChevronRight size={17}/></span></button>
-              <button className="overview-primary-card products" onClick={()=>setActiveTab('catalog')}><Package size={28}/><span className="overview-card-meta">{catalogList.length} товаров</span><h2>Каталог</h2><p>Товары, цены и наличие</p><span className="overview-card-cta">Открыть каталог <ChevronRight size={17}/></span></button>
+              <section className="overview-task"><h2>Изменить сайт</h2><p>{pagesList.length} страниц · тексты, фотографии и блоки</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('pages')}>Открыть страницы</button><small>Изменения страницы можно сохранить в черновик и опубликовать после проверки.</small></section>
+              <section className="overview-task"><h2>Обновить каталог</h2><p>{catalogList.length} товаров · цены, характеристики и наличие</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('catalog')}>Открыть товары</button><small>Карточки товаров и складские остатки обновляются после сохранения.</small></section>
+              <section className="overview-task"><h2>Работать с обращениями</h2><p>Заказы, контакты и запросы покупателей</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('orders')}>Открыть заявки</button><small>Запросы по городам и оптовому прайсу находятся в разделе «Где купить».</small></section>
             </div>
-            <div className="overview-secondary-grid">{[{id:'orders',title:'Заявки',note:'Обращения клиентов',Icon:Mail},{id:'excel',title:'Excel',note:'Импорт и экспорт',Icon:FileSpreadsheet},{id:'media',title:'Фотографии',note:'Медиатека сайта',Icon:ImageIcon},{id:'categories',title:'Категории',note:'Структура каталога',Icon:FolderTree}].map(({id,title,note,Icon})=><button key={id} onClick={()=>setActiveTab(id)}><Icon size={22}/><span><strong>{title}</strong><small>{note}</small></span><ChevronRight size={16}/></button>)}</div>
-            <div className="overview-status-row"><div><span className="studio-eyebrow">Публикация</span><strong>{draftContent?.hasUnpublishedChanges?'Есть сохранённый черновик':'Все изменения на сайте'}</strong></div><button className="admin-btn admin-btn-outline" onClick={()=>setActiveTab(draftContent?.hasUnpublishedChanges?'drafts':'history')}>{draftContent?.hasUnpublishedChanges?'Посмотреть черновик':'История изменений'}</button></div>
+            <section className="overview-utilities"><h2>Частые задачи</h2><div>{[{id:'stock',title:'Остатки на складах',note:'Наличие по филиалам'},{id:'excel',title:'Импорт и экспорт',note:'Товары и остатки в Excel'},{id:'media',title:'Фотографии',note:'Файлы для страниц и товаров'},{id:'where-to-buy',title:'Точки и контакты',note:'Публикация и заявки по городам'}].map(({id,title,note})=><button key={id} onClick={()=>setActiveTab(id)}><strong>{title}</strong><small>{note}</small></button>)}</div></section>
+            <div className="overview-status-row"><div><strong>{draftContent?.hasUnpublishedChanges?'Есть сохранённый черновик контента':'Публикации и история'}</strong><p>Проверяй изменения перед публикацией. Предыдущие версии доступны в истории.</p></div><button className="admin-btn admin-btn-outline" onClick={()=>setActiveTab(draftContent?.hasUnpublishedChanges?'drafts':'history')}>{draftContent?.hasUnpublishedChanges?'Посмотреть черновик':'История изменений'}</button></div>
           </div>}
 
           {activeTab === 'where-to-buy' && <WhereToBuyAdmin />}
@@ -2367,13 +2380,13 @@ const AdminPageInner = () => {
                       style={{ background: 'linear-gradient(135deg, #D4AF37 0%, #AA820A 100%)', color: '#000', fontWeight: 700 }}
                     >
                       <Plus size={15} />
-                      <span>+ Создать страницу</span>
+                      <span>Создать страницу</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Search & Quick Filters Bar */}
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+                <div className="studio-list-toolbar">
                   <div style={{ position: 'relative', flex: 1, maxWidth: 380 }}>
                     <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--adm-text-muted)' }} />
                     <input
@@ -2390,10 +2403,10 @@ const AdminPageInner = () => {
                   </span>
                 </div>
 
-                <div className="studio-page-grid">{pagesList.filter(p=>!pagesSearchQuery||(p.title+' '+p.slug).toLowerCase().includes(pagesSearchQuery.toLowerCase())).map((p,index)=><article className="studio-page-card" key={p.id}>
-                  <button className="studio-page-cover" onClick={()=>setBuilderEditingPage(p)} aria-label={'Редактировать: '+p.title}><span className="page-cover-number">{String(index+1).padStart(2,'0')}</span><div className="page-cover-lines"><i/><i/><div><i/><i/><i/></div></div><span className="page-cover-edit"><Edit3 size={16}/>Редактировать</span></button>
-                  <div className="studio-page-info"><div><h3>{p.title}</h3><small>/{p.slug==='home'?'':p.slug}</small></div><span className={'stat-tag '+(p.status==='ЧЕРНОВИК'?'warning':'success')}>{p.status==='ЧЕРНОВИК'?'Черновик':'На сайте'}</span></div>
-                  <div className="studio-page-bottom"><span>{getEditableBlocks(p).length} блоков</span><details className="page-card-more"><summary aria-label={'Действия: '+p.title}>•••</summary><div><button onClick={()=>navigateTo(p.slug==='home'?'home':p.slug)}>Открыть на сайте</button><button disabled={isDemoMode} onClick={async()=>{try{await duplicateCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Создать копию</button>{!p.isSystem&&<button disabled={isDemoMode} onClick={async()=>{if(!window.confirm('Удалить страницу «'+p.title+'»?'))return;try{await deleteCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Удалить</button>}</div></details></div>
+                <div className="studio-page-grid">{pagesList.filter(p=>!pagesSearchQuery||(p.title+' '+p.slug).toLowerCase().includes(pagesSearchQuery.toLowerCase())).map(p=><article className="studio-page-card" key={p.id}>
+                  <div className="studio-page-info"><h3>{p.title}</h3><small>/{p.slug==='home'?'':p.slug} · {getEditableBlocks(p).length} блоков</small></div>
+                  <span className={'stat-tag '+(p.status==='ЧЕРНОВИК'?'warning':'success')}>{p.status==='ЧЕРНОВИК'?'Черновик':'На сайте'}</span>
+                  <div className="studio-page-bottom"><button className="admin-btn admin-btn-outline studio-page-cover" onClick={()=>setBuilderEditingPage(p)} aria-label={'Редактировать: '+p.title}>Редактировать</button><details className="page-card-more"><summary aria-label={'Действия: '+p.title}>Действия</summary><div><button onClick={()=>navigateTo(p.slug==='home'?'home':p.slug)}>Открыть на сайте</button><button disabled={isDemoMode} onClick={async()=>{try{await duplicateCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Создать копию</button>{!p.isSystem&&<button disabled={isDemoMode} onClick={async()=>{if(!window.confirm('Удалить страницу «'+p.title+'»?'))return;try{await deleteCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Удалить</button>}</div></details></div>
                 </article>)}</div>
 
                 {/* Create Page Modal */}
@@ -2743,7 +2756,7 @@ const AdminPageInner = () => {
                   }
 
                   return (
-                    <table className="admin-table">
+                    <AdminTable className="admin-table">
                       <thead>
                         <tr>
                           <th style={{ width: 40, textAlign: 'center' }}>
@@ -2914,7 +2927,7 @@ const AdminPageInner = () => {
                           );
                         })}
                       </tbody>
-                    </table>
+                    </AdminTable>
                   );
                 })()}
               </div>
@@ -2977,7 +2990,7 @@ const AdminPageInner = () => {
                           borderRadius: 10,
                           boxShadow: 'var(--adm-shadow-lg)',
                           zIndex: 100,
-                          minWidth: 320,
+                          width: 'min(320px, calc(100vw - 48px))',
                           padding: 12
                         }}
                       >
@@ -3807,7 +3820,7 @@ const AdminPageInner = () => {
 
                   {/* Mapping Table */}
                   <div className="admin-table-wrapper" style={{ marginBottom: 24 }}>
-                    <table className="admin-table">
+                    <AdminTable className="admin-table">
                       <thead>
                         <tr>
                           <th style={{ width: 220 }}>Регион сайта</th>
@@ -3872,7 +3885,7 @@ const AdminPageInner = () => {
                           );
                         })}
                       </tbody>
-                    </table>
+                    </AdminTable>
                   </div>
 
                   {/* Test Preview Section */}
@@ -4513,7 +4526,7 @@ const AdminPageInner = () => {
               <div className="admin-section-card">
                 <h3 className="card-section-title">Пункты главного меню навигации</h3>
                 <div className="admin-table-wrapper">
-                  <table className="admin-table">
+                  <AdminTable className="admin-table">
                     <thead>
                       <tr>
                         <th>Порядок</th>
@@ -4564,7 +4577,7 @@ const AdminPageInner = () => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </div>
 
@@ -4769,7 +4782,7 @@ const AdminPageInner = () => {
                 </p>
 
                 <div className="admin-table-wrapper">
-                  <table className="admin-table">
+                  <AdminTable className="admin-table">
                     <thead>
                       <tr>
                         <th style={{ width: 180 }}>Ключ / Элемент</th>
@@ -4838,7 +4851,7 @@ const AdminPageInner = () => {
                         );
                       })}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </div>
             </div>
@@ -5107,7 +5120,7 @@ const AdminPageInner = () => {
                         Вы можете в любой момент откатить опубликованный контент к любой из предыдущих сохранённых версий:
                       </p>
                       <div className="admin-table-wrapper">
-                        <table className="admin-table">
+                        <AdminTable className="admin-table">
                           <thead>
                             <tr>
                               <th>Дата и время</th>
@@ -5149,7 +5162,7 @@ const AdminPageInner = () => {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </AdminTable>
                       </div>
                     </div>
                   )}
@@ -5172,7 +5185,7 @@ const AdminPageInner = () => {
               <div className="admin-section-card">
                 <h3 className="card-section-title">Резервные копии каталога ({backupsList.length})</h3>
                 <div className="admin-table-wrapper">
-                  <table className="admin-table">
+                  <AdminTable className="admin-table">
                     <thead>
                       <tr>
                         <th>Время создания</th>
@@ -5213,7 +5226,7 @@ const AdminPageInner = () => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </div>
 
@@ -5221,7 +5234,7 @@ const AdminPageInner = () => {
               <div className="admin-section-card">
                 <h3 className="card-section-title">Журнал безопасности и операций</h3>
                 <div className="admin-table-wrapper">
-                  <table className="admin-table">
+                  <AdminTable className="admin-table">
                     <thead>
                       <tr>
                         <th>Время</th>
@@ -5240,7 +5253,7 @@ const AdminPageInner = () => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </div>
             </div>
@@ -5436,7 +5449,7 @@ const AdminPageInner = () => {
                 </div>
 
                 <div className="admin-table-wrapper">
-                  <table className="admin-table">
+                  <AdminTable className="admin-table">
                     <thead>
                       <tr>
                         <th style={{ width: '22%' }}>Территория / Федеральный округ</th>
@@ -5508,7 +5521,7 @@ const AdminPageInner = () => {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </AdminTable>
                 </div>
               </div>
 
@@ -5555,7 +5568,7 @@ const AdminPageInner = () => {
                   </div>
                 ) : (
                   <div className="admin-table-wrapper">
-                    <table className="admin-table">
+                    <AdminTable className="admin-table">
                       <thead>
                         <tr>
                           <th>Номер и дата</th>
@@ -5667,7 +5680,7 @@ const AdminPageInner = () => {
                             </tr>
                           ))}
                       </tbody>
-                    </table>
+                    </AdminTable>
                   </div>
                 )}
               </div>
@@ -6026,7 +6039,7 @@ const AdminPageInner = () => {
               {/* TAB 4: ФОТОГРАФИИ И МЕДИА */}
               {productModalTab === 'media' && (
                 <div className="modal-tab-pane">
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16 }}>
                     <ImageFieldEditor
                       label="Основное фото:"
                       value={editingProduct?.photo1 || ''}
@@ -6163,7 +6176,7 @@ const AdminPageInner = () => {
                   </div>
 
                   <div className="admin-table-wrapper">
-                    <table className="admin-table">
+                    <AdminTable className="admin-table">
                       <thead>
                         <tr>
                           <th>Склад</th>
@@ -6235,7 +6248,7 @@ const AdminPageInner = () => {
                           );
                         })}
                       </tbody>
-                    </table>
+                    </AdminTable>
                   </div>
                 </div>
               )}
@@ -6613,7 +6626,7 @@ const AdminPageInner = () => {
                 />
               </div>
 
-              <div className="form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <div className="form-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16 }}>
                 <div className="form-group">
                   <label>Страна:</label>
                   <input
@@ -6644,7 +6657,7 @@ const AdminPageInner = () => {
                 />
               </div>
 
-              <div className="form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'center' }}>
+              <div className="form-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, alignItems: 'center' }}>
                 <div className="form-group">
                   <label>Приоритет в списке:</label>
                   <input

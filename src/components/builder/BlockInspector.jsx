@@ -24,7 +24,7 @@ export const BlockInspector = ({
     return (
       <div style={{ padding: 24, textAlign: 'center', color: 'var(--adm-text-muted)' }}>
         <Sliders size={28} style={{ opacity: 0.4, margin: '0 auto 12px' }} />
-        <h4 style={{ margin: '0 0 6px 0', fontSize: 14, color: '#FFFFFF' }}>Блок не выбран</h4>
+        <h4 style={{ margin: '0 0 6px 0', fontSize: 14, color: 'var(--adm-text-primary)' }}>Блок не выбран</h4>
         <p style={{ margin: 0, fontSize: 12 }}>
           Нажмите на любой блок на макете или выберите его в списке слоёв слева, чтобы редактировать его настройки
         </p>
@@ -115,7 +115,7 @@ export const BlockInspector = ({
           <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--adm-accent-amber)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             Тип: {block.type}
           </span>
-          <h4 style={{ margin: '2px 0 0 0', fontSize: 14, color: '#FFFFFF' }}>Настройки блока</h4>
+          <h4 style={{ margin: '2px 0 0 0', fontSize: 14, color: 'var(--adm-text-primary)' }}>Настройки блока</h4>
         </div>
         <button
           type="button"

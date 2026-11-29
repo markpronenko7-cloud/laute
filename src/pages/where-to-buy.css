@@ -279,3 +279,8 @@
 @media (prefers-reduced-motion: reduce) {
   .buy-page *, .buy-page *::before, .buy-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.buy-service-note { font-weight: 600; color: #234766; line-height: 1.6; }
+.buy-contacts-explanation { max-width: 76ch; color: #43566a; line-height: 1.65; margin: 0 0 20px; }
+.buy-page :is(.buy-store-details, .buy-store-contact, .buy-actions, .buy-result-copy) { min-width: 0; }
+.buy-page :is(h1, h2, h3, p, a, button, label, span) { overflow-wrap: anywhere; }
+.buy-page :is(.btn, .buy-tabs button) { white-space: normal; min-width: 0; max-width: 100%; }

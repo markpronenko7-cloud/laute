@@ -362,13 +362,11 @@ export const BlockLibraryModal = ({ isOpen, onClose, onSelectTemplate }) => {
         {/* Header */}
         <div className="admin-modal-header" style={{ padding: '16px 22px', borderBottom: '1px solid var(--adm-border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(212,175,55,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D4AF37' }}>
-              <Plus size={18} />
-            </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: 17, color: '#FFFFFF' }}>Добавить блок</h3>
+              <h3 style={{ margin: 0, fontSize: 19, color: 'var(--adm-text-primary)' }}>Добавить блок</h3>
               <p style={{ margin: 0, fontSize: 12, color: 'var(--adm-text-muted)' }}>
 
+                Выбери тип содержимого. Новый блок появится в макете страницы.
               </p>
             </div>
           </div>
@@ -385,17 +383,17 @@ export const BlockLibraryModal = ({ isOpen, onClose, onSelectTemplate }) => {
             placeholder="Поиск блоков по названию..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            style={{ minWidth: 260, fontSize: 13, padding: '7px 12px' }}
+            style={{ minWidth: 0, width: 'min(100%, 340px)', fontSize: 14, padding: '10px 12px' }}
           />
 
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flex: 1, paddingBottom: 2 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: '1 1 100%', minWidth: 0, paddingBottom: 2 }}>
             {categories.map(c => (
               <button
                 key={c.id}
                 type="button"
                 className={`admin-btn ${activeCategory === c.id ? 'admin-btn-primary' : 'admin-btn-ghost'} admin-btn-xs`}
                 onClick={() => setActiveCategory(c.id)}
-                style={{ whiteSpace: 'nowrap', fontSize: 12 }}
+                style={{ whiteSpace: 'normal', fontSize: 14 }}
               >
                 {c.label}
               </button>
@@ -405,9 +403,8 @@ export const BlockLibraryModal = ({ isOpen, onClose, onSelectTemplate }) => {
 
         {/* Grid of Blocks */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))', gap: 14 }}>
             {filteredTemplates.map((tpl, idx) => {
-              const IconComp = tpl.icon;
               return (
                 <button type="button"
                   key={idx}
@@ -418,8 +415,8 @@ export const BlockLibraryModal = ({ isOpen, onClose, onSelectTemplate }) => {
                   }}
                   style={{
                     background: 'var(--adm-surface-card)',
-                    border: '1px solid var(--adm-border)',
-                    borderRadius: 10,
+                    border: '0',
+                    borderRadius: 5,
                     padding: 16,
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
@@ -430,27 +427,24 @@ export const BlockLibraryModal = ({ isOpen, onClose, onSelectTemplate }) => {
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.borderColor = 'var(--adm-accent-blue)';
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.boxShadow = '0 6px 18px rgba(0,0,0,0.35)';
+                    e.currentTarget.style.background = 'var(--adm-surface-light)';
                   }}
                   onMouseLeave={e => {
                     e.currentTarget.style.borderColor = 'var(--adm-border)';
                     e.currentTarget.style.transform = 'translateY(0)';
                     e.currentTarget.style.boxShadow = 'none';
+                    e.currentTarget.style.background = 'var(--adm-surface-card)';
                   }}
                 >
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 6, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D4AF37' }}>
-                        <IconComp size={16} />
-                      </div>
                       <span style={{ fontSize: 11, color: 'var(--adm-text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         {categories.find(c=>c.id===tpl.category)?.label || ''}
                       </span>
                     </div>
-                    <h4 style={{ margin: '0 0 6px 0', fontSize: 14, color: '#FFFFFF' }}>{tpl.name.replace(/^Hero:\s*/,'Обложка: ').replace(/^CTA:\s*/,'Баннер: ')}</h4>
-                    <p style={{ margin: 0, fontSize: 12, color: 'var(--adm-text-muted)', lineHeight: 1.4 }}>
-
+                    <h4 style={{ margin: '0 0 8px 0', fontSize: 16, color: 'var(--adm-text-primary)' }}>{tpl.name.replace(/^Hero:\s*/,'Обложка: ').replace(/^CTA:\s*/,'Баннер: ')}</h4>
+                    <p style={{ margin: 0, fontSize: 14, color: 'var(--adm-text-secondary)', lineHeight: 1.6 }}>
+                      {tpl.desc}
                     </p>
                   </div>
 

@@ -6,7 +6,7 @@ import { whereToBuyCopy } from "../data/whereToBuyCopy";
 import { BuyCityPicker } from "../components/BuyCityPicker";
 import "./where-to-buy.css";
 
-export function StoreCard({ point, lang, copy, city }) {
+export function StoreCard({ point, lang, copy, city, type = "retail" }) {
   const [map, setMap] = useState(false);
   const d = point.data,
     name = d.names?.[lang] || d.name;
@@ -19,6 +19,9 @@ export function StoreCard({ point, lang, copy, city }) {
         <h3>{name}</h3>
         {d.address && <p>{d.address}</p>}
         {d.hours && <p className="buy-hours">{d.hours}</p>}
+        <p className="buy-service-note">{type === "wholesale"
+          ? d.functions?.includes("wholesale") ? copy.wholesaleAvailable : copy.wholesaleNotListed
+          : d.functions?.includes("retail") ? copy.retailAvailable : copy.retailNotListed}</p>
         {!d.functions?.some(f => ["retail", "wholesale", "factory_supply"].includes(f)) && <p className="buy-hours">{copy.contactOnly}</p>}
         {d.pickup && <p className="buy-pickup">{copy.pickup}</p>}
       </div>
@@ -69,7 +72,9 @@ export function StoreCard({ point, lang, copy, city }) {
           title={name}
           loading="lazy"
           referrerPolicy="no-referrer"
-          src={`https://www.openstreetmap.org/export/embed.html?bbox=${d.lng - 0.008},${d.lat - 0.006},${d.lng + 0.008},${d.lat + 0.006}&layer=mapnik&marker=${d.lat},${d.lng}`}
+          src={d.address
+            ? `https://maps.google.com/maps?q=${encodeURIComponent(target)}&output=embed`
+            : `https://www.openstreetmap.org/export/embed.html?bbox=${d.lng - 0.008},${d.lat - 0.006},${d.lng + 0.008},${d.lat + 0.006}&layer=mapnik&marker=${d.lat},${d.lng}`}
         />
       )}
     </article>
@@ -225,6 +230,9 @@ export const WhereToBuyPage = () => {
           ? c.ask
           : c.askDelivery;
   const partnerRoute = `partners?${new URLSearchParams({ country, city: selectedCity })}`;
+  // Manufacturing contacts belong on Contacts unless sales are explicitly listed.
+  const localContacts = (result?.contacts || []).filter(point => point.kind !== "factory"
+    || point.data.functions?.some(service => ["retail", "wholesale"].includes(service)));
   const focusSearch = (event) => {
     event.preventDefault();
     document.getElementById("buy-city")?.focus({ preventScroll: true });
@@ -333,6 +341,7 @@ export const WhereToBuyPage = () => {
                         city={selectedCity}
                         lang={lang}
                         copy={c}
+                        type={type}
                       />
                     ))}
                   </div>
@@ -368,9 +377,10 @@ export const WhereToBuyPage = () => {
                     {c.query}
                   </button>
                 )}
-                {(result.contacts || []).length > 0 && <div className="buy-local-contacts">
+                {localContacts.length > 0 && <div className="buy-local-contacts">
                   <h2>{type === "wholesale" ? c.wholesaleContacts : c.localContacts}</h2>
-                  {result.contacts.map(point => <StoreCard key={point.id} point={point} city={selectedCity} lang={lang} copy={c} />)}
+                  <p className="buy-contacts-explanation">{c.contactsHelp}</p>
+                  {localContacts.map(point => <StoreCard key={point.id} point={point} city={selectedCity} lang={lang} copy={c} type={type} />)}
                 </div>}
               </>
             )

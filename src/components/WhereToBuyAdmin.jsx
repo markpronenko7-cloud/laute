@@ -460,7 +460,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                 {edit && (
                   <form className="buy-admin-editor" onSubmit={save}>
                     <div className="buy-admin-editor-title">
-                      <h2>{edit.id ? "Редактирование" : "Новая запись"}</h2>
+                      <div><h2>{edit.id ? titleFor(edit) : "Новая запись"}</h2><p className="buy-admin-hint">{section === "points" ? "Укажи фактические услуги. Статус публикации определяет, что увидят посетители." : "Проверь поля и сохрани изменения внизу формы."}</p></div>
                       <button type="button" onClick={() => setEdit(null)}>
                         Закрыть
                       </button>
@@ -781,6 +781,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                     )}
                   </form>
                 )}
+                {!edit && <aside className="buy-admin-editor-empty"><h2>{section === "points" ? "Карточка точки" : "Карточка записи"}</h2><p>Выбери запись в списке, чтобы посмотреть и изменить её данные.</p><p>{section === "points" ? "В карточке отдельно задаются тип точки, её услуги и статус публикации. Включай продажи только после подтверждения." : "Кнопка «Добавить» создаёт новую запись. Существующие данные меняются только после сохранения."}</p></aside>}
               </div>
               {section === "rules" && (
                 <form
