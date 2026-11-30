@@ -14,8 +14,8 @@ export const ContactsPage = () => {
   useEffect(() => {
     let mounted=true;
     const reload=()=>buyApi('contacts',{},null).then(data=>{if(mounted){setPoints(data.points);setLoadError(false);}}).catch(()=>{if(mounted)setLoadError(true);});
-    reload();window.addEventListener('focus',reload);const timer=setInterval(reload,60000);
-    return()=>{mounted=false;clearInterval(timer);window.removeEventListener('focus',reload);};
+    reload();window.addEventListener('focus',reload);window.addEventListener('laute:buy-updated',reload);const timer=setInterval(reload,60000);
+    return()=>{mounted=false;clearInterval(timer);window.removeEventListener('focus',reload);window.removeEventListener('laute:buy-updated',reload);};
   },[]);
   const contactCards = <section className="container" style={{paddingTop:30,paddingBottom:30}}>
     <h2>{ctp.salesTitle || 'Контакты LAUTE'}</h2>

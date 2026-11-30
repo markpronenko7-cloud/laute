@@ -8,6 +8,11 @@ import { resolveInquiryRecipient, validateInquiryRouting, DEFAULT_INQUIRY_EMAIL 
 import { getCompanyBlocks, COMPANY_BLOCKS, getCompanyMilestones, getVisibleCompanyProcesses, localizeCompanyBlock } from '../src/data/factoryStory.js';
 import { getEditableBlocks } from '../src/utils/pagePublication.js';
 import { formatCatalogPrice, getRegionalCurrency } from '../src/utils/catalogPrice.js';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { getPublicContacts, getRegionalContacts, phoneHref, validateSiteContacts } from '../src/utils/siteContacts.js';
+import { getConsultantHelp } from '../src/utils/consultantHelp.js';
+import { getOrderEmailRecipient } from '../server/orderEmailRouting.js';
 
 const types = ['partner', 'service', 'order'];
 const routing = { defaults: Object.fromEntries(types.map(t => [t, `${t}@example.com`])), regions: Object.fromEntries(REGIONS_CONFIG.map(r => [r.id, Object.fromEntries(types.map(t => [t, `${t}-${r.id}@example.com`]))])) };
@@ -20,6 +25,54 @@ test('Адреса: все регионы и направления, общий 
     assert.throws(() => validateInquiryRouting({regions:{kz:{[t]:'bad@example.com,other@example.com'}}}));
   }
   validateInquiryRouting(routing);
+});
+
+test('Контакты: новые значения управляют ссылками и ответами, пустые записи скрываются, ошибки блокируют сохранение', () => {
+  const content = { footer: { phones: [{ number: '+7 (999) 123-45-67', tel: '+70000000000' }, { number: '' }], emails: [{ email: 'new@example.com' }], privacyEmail: 'privacy@example.com' },
+    regionalContacts: { moscow: { primaryPhone: '+7 (999) 765-43-21', primaryEmail: 'moscow@example.com', altEmail: 'b2b@example.com', serviceEmail: 'service@example.com' } } };
+  validateSiteContacts(content);
+  assert.equal(phoneHref(getPublicContacts(content).phones[0].number), 'tel:+79991234567');
+  assert.deepEqual(getPublicContacts({ footer: { phones: [], emails: [] } }).phones, []);
+  assert.equal(getRegionalContacts(content, 'moscow').primaryEmail, 'moscow@example.com');
+  assert.match(getConsultantHelp('Контакты сервиса', { region: 'moscow', lang: 'ru', baseUrl: '/', siteContent: content }).text, /service@example.com/);
+  assert.match(getConsultantHelp('Условия сотрудничества', { region: 'moscow', lang: 'ru', baseUrl: '/', siteContent: content }).text, /b2b@example.com/);
+  for (const patch of [{ phones: [{ number: '123' }] }, { emails: [{ email: 'one@example.com;two@example.com' }] }, { privacyEmail: '' }]) assert.throws(() => validateSiteContacts({ ...content, footer: { ...content.footer, ...patch } }));
+  assert.throws(() => validateSiteContacts({ regionalContacts: { moscow: { primaryPhone: 'call me' } } }));
+  assert.equal(resolveInquiryRecipient({ fallbackEmail: 'reserve@example.com' }, 'order', 'unknown'), 'reserve@example.com');
+  assert.throws(() => validateInquiryRouting({ fallbackEmail: '' }));
+  assert.throws(() => validateInquiryRouting({ regions: { other: { order: 'invalid' } } }));
+});
+
+test('Сервис и партнёрская форма отображают опубликованные контакты даже при старых правках конструктора', async () => {
+  const compiled = await build({ stdin: { contents: "export { ServicePage } from './src/pages/ServicePage.jsx'; export { PartnerModal } from './src/components/modals/PartnerModal.jsx'; export { NativeContentScope } from './src/components/builder/NativeContent.jsx';", resolveDir: process.cwd() }, bundle: true, packages: 'external', write: false, format: 'cjs', platform: 'node', logLevel: 'silent', define: { 'import.meta.env.BASE_URL': '"/laute/"' }, plugins: [{ name: 'contact-context', setup(b) {
+    b.onResolve({ filter: /context\/AppContext$/ }, () => ({ path: 'contact-context', namespace: 'test' }));
+    b.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export const useApp = () => globalThis.__contactApp;', loader: 'js' }));
+  } }] });
+  const module = { exports: {} }; new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
+  const { ServicePage, PartnerModal, NativeContentScope } = module.exports;
+  globalThis.__contactApp = { lang: 'ru', region: 'siberia', t: { modals: { partnerModal: {}, close: 'Закрыть' } }, isPartnerModalOpen: true,
+    siteContent: { footer: { phones: [{ number: '+7 (999) 123-45-67', tel: '+70000000000' }], emails: [{ email: 'new@example.com' }] }, inquiryRouting: { defaults: { service: 'service@example.com' } } } };
+  try {
+    for (const Component of [ServicePage, PartnerModal]) {
+      const html = renderToStaticMarkup(React.createElement(NativeContentScope.Provider, { value: { edits: { 'servicepage-16': { ru: { text: 'Old phone', link: 'tel:+70000000000' } }, 'servicepage-17': { ru: { text: 'old@example.com', link: 'mailto:old@example.com' } } } } }, React.createElement(Component)));
+      assert.match(html, /href="tel:\+79991234567"/); assert.match(html, /href="mailto:new@example.com"/);
+      assert.doesNotMatch(html, /href="tel:\+70000000000"|mailto:old@example.com|mailto:opt@laute.ltd/);
+    }
+  } finally { delete globalThis.__contactApp; }
+});
+
+test('Node-сервер использует опубликованный маршрут заказа и не подменяет его менеджерским адресом', async () => {
+  const originalFetch = globalThis.fetch;
+  let status = 200, published = { inquiryRouting: { defaults: { order: 'orders@example.com' }, regions: { kz: { order: 'kz-orders@example.com' } } } };
+  globalThis.fetch = async () => new Response(JSON.stringify([{ data: published }]), { status });
+  try {
+    assert.equal(await getOrderEmailRecipient('kz'), 'kz-orders@example.com');
+    published.inquiryRouting.regions.kz.order = 'changed@example.com';
+    assert.equal(await getOrderEmailRecipient('kz'), 'changed@example.com');
+    assert.equal(await getOrderEmailRecipient('unknown'), 'orders@example.com');
+    status = 503; await assert.rejects(getOrderEmailRecipient('kz'));
+    status = 200; published.inquiryRouting.defaults.order = 'invalid'; await assert.rejects(getOrderEmailRecipient('unknown'));
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('Заявки: опубликованные настройки управляют реальным запросом отправки, ошибки не создают ложного успеха', async () => {
@@ -73,6 +126,18 @@ test('Заявки: опубликованные настройки управл
     assert.equal(resolveInquiryRecipient((await api.fetchSiteContent(false)).inquiryRouting,'partner','usa'),'partner-usa@example.com');
     assert.equal((await api.fetchSiteContent(true)).inquiryRouting.defaults.partner,'updated@example.com');
     await api.publishSiteContent();await api.submitLeadInquiry({source:'partner_modal'});assert.equal(sent.at(-1).recipient,'updated@example.com');
+    const updatedContacts = { phones: [{ number: '+7 (999) 123-45-67', tel: '+70000000000' }], emails: [{ email: 'public@example.com' }], privacyEmail: 'privacy@example.com' };
+    await api.saveSiteContentDraft({ ...(await api.fetchSiteContent(true)), footer: updatedContacts });
+    assert.equal((await api.fetchSiteContent(false)).footer, undefined);
+    assert.deepEqual((await api.fetchSiteContent(true)).footer, updatedContacts);
+    await api.publishSiteContent();
+    assert.deepEqual((await api.fetchSiteContent(false)).footer, updatedContacts);
+    await assert.rejects(api.saveSiteContentDraft({ footer: { phones: [{ number: 'bad phone' }] } }));
+    assert.deepEqual((await api.fetchSiteContent(true)).footer, updatedContacts);
+    draft.footer.privacyEmail = 'invalid';
+    await assert.rejects(api.publishSiteContent());
+    assert.equal((await api.fetchSiteContent(false)).footer.privacyEmail, 'privacy@example.com');
+    draft.footer.privacyEmail = 'privacy@example.com';
     await assert.rejects(api.saveSiteContentDraft({inquiryRouting:{defaults:{service:'invalid'}}}));
   } finally {Object.assign(globalThis,old);}
 });

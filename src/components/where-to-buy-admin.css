@@ -422,3 +422,11 @@
 .buy-admin a { color:#2a3f55; }
 .buy-admin .buy-admin-primary:focus-visible,.buy-admin button:focus-visible { outline:3px solid #596a7d; outline-offset:3px; }
 @media(prefers-reduced-motion:reduce) { .buy-admin button[aria-current="page"],.buy-admin .buy-admin-primary { animation:none; } }
+
+/* Keep the create action visible inside Studio's scrolling workspace. */
+.buy-admin-toolbar { position: sticky; top: 0; z-index: 10; padding: 16px; background: #f5f7fa; border: 1px solid #d6dfe8; border-radius: 16px; backdrop-filter: none; }
+.buy-admin .buy-admin-add { flex: 0 0 auto; background: #345b7c; border-color: #345b7c; color: #fff; box-shadow: none; animation: none; backdrop-filter: none; font-weight: 600; }
+.buy-admin .buy-admin-add:hover { background: #284b6a; }
+.buy-admin-editor { scroll-margin-block: 140px 24px; }
+@media (max-width: 1100px) { .buy-admin-workspace { grid-template-columns: minmax(0, 1fr); } .buy-admin-records { max-height: 260px; overflow-y: auto; } }
+@media (max-width: 600px), (max-height: 600px) { .buy-admin-toolbar { position: static; } }

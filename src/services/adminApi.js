@@ -6,7 +6,8 @@
  */
 
 import * as XLSX from 'xlsx';
-import { DEFAULT_INQUIRY_EMAIL, resolveInquiryRecipient, validateInquiryRouting } from '../utils/inquiryRouting.js';
+import { DEFAULT_INQUIRY_EMAIL, resolveInquiryRecipient } from '../utils/inquiryRouting.js';
+import { validateSiteContacts } from '../utils/siteContacts.js';
 import { 
   exportCurrentCatalogToExcel as clientExportCatalog,
   parseAndValidateExcelFile as clientValidateExcel,
@@ -23,11 +24,8 @@ import { withoutTrumpHero } from '../utils/contentSettings.js';
 // 0. SUPABASE CONFIGURATION
 // ==========================================
 
-export const SUPABASE_CONFIG = {
-  url: 'https://sxaczlnytwavpzclqlvu.supabase.co',
-  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4YWN6bG55dHdhdnB6Y2xxbHZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIxNDk1NTgsImV4cCI6MjEwNzcyNTU1OH0.omIWsuuMxpVTFd8nQnjkccYIFXPEbRlybxjHff0qndU',
-  storageBucket: 'laute-media'
-};
+import { SUPABASE_CONFIG } from '../data/platformConfig.js';
+export { SUPABASE_CONFIG };
 
 // Сессионный токен администратора
 export const getAuthToken = () => {
@@ -274,7 +272,7 @@ export const fetchSiteContent = async (isDraft = false) => {
 };
 
 export const saveSiteContentDraft = async (updates) => {
-  validateInquiryRouting(updates.inquiryRouting);
+  validateSiteContacts(updates);
   for (const setting of Object.values(updates.buttons || {})) {
     if (setting.action === 'link' && (!setting.link?.trim() || !/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(setting.link.trim()))) throw new Error('Укажи корректную ссылку для кнопки: /catalog, #блок или https://…');
   }
@@ -295,6 +293,7 @@ export const saveSiteContentDraft = async (updates) => {
 };
 
 export const publishSiteContent = async () => {
+  validateSiteContacts(await fetchSiteContent(true));
   const token = getAuthToken();
   if (!token) throw new Error('Требуется авторизация администратора');
 
@@ -1893,6 +1892,7 @@ export const submitCartOrderInquiry = async ({
       city: cleanCity,
       comment: cleanComment,
       consent: true,
+      region: (typeof window !== 'undefined' ? localStorage.getItem('laute_region') : null) || 'siberia',
       lang
     },
     items: normalizedItems,

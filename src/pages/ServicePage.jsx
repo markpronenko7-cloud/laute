@@ -1,6 +1,7 @@
 import { InquiryFeedback } from '../components/InquiryFeedback';
 import { REGIONS_CONFIG } from '../data/regionsData';
 import { resolveInquiryRecipient } from '../utils/inquiryRouting';
+import { getPublicContacts, phoneHref } from '../utils/siteContacts';
 import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
 import { PageText } from '../components/PageText';
 import { SiteAction } from '../components/SiteAction';
@@ -15,6 +16,7 @@ export const ServicePage = () => {
   const [sendError, setSendError] = useState('');
   const sendingRef = useRef(false);
   const sp = t.servicePage || {};
+  const publicContacts = getPublicContacts(siteContent);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -136,17 +138,13 @@ export const ServicePage = () => {
 
               <div className="routing-preview-box">
                 <EditableNode as="span" editKey={"servicepage-13"} kind="text" className="routing-label">{lang === 'kz' ? 'Шағымның өңірлік бағытталуы:' : lang === 'en' ? 'Regional Claim Routing:' : 'Региональная маршрутизация претензии:'}</EditableNode>
-                <EditableNode as="span" editKey={"servicepage-14"} kind="text" className="routing-target">{getTargetEmail()}</EditableNode>
+                <span className="routing-target">{getTargetEmail()}</span>
               </div>
 
               <div className="service-contacts-hint">
                 <EditableNode as="p" editKey={"servicepage-15"} kind="text">{lang === 'kz' ? 'Кеңес алу үшін бэк-офистің тікелей телефоны:' : lang === 'en' ? 'Direct line for consultations:' : 'Прямой телефон бэк-офиса для консультаций:'}</EditableNode>
-                <EditableNode as="a" editKey={"servicepage-16"} kind="link" href="tel:+79833105626" className="clickable-contact">
-                  <Phone size={14} /> +7 (983) 310-56-26
-                </EditableNode>
-                <EditableNode as="a" editKey={"servicepage-17"} kind="link" href="mailto:opt@laute.ltd" className="clickable-contact">
-                  <Mail size={14} /> opt@laute.ltd
-                </EditableNode>
+                {publicContacts.phones.filter(row => row.number).map((row, index) => <a key={'phone-' + index} href={phoneHref(row.number)} className="clickable-contact"><Phone size={14} /> {row.number}</a>)}
+                {publicContacts.emails.filter(row => row.email).map((row, index) => <a key={'email-' + index} href={'mailto:' + row.email.trim()} className="clickable-contact"><Mail size={14} /> {row.email}</a>)}
               </div>
             </div>
 

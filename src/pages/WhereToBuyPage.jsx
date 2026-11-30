@@ -4,6 +4,7 @@ import { useApp } from "../context/AppContext";
 import { buyApi, territoryName } from "../services/whereToBuyApi";
 import { whereToBuyCopy } from "../data/whereToBuyCopy";
 import { BuyCityPicker } from "../components/BuyCityPicker";
+import { getPublicContacts } from "../utils/siteContacts";
 import "./where-to-buy.css";
 
 export function StoreCard({ point, lang, copy, city, type = "retail" }) {
@@ -91,6 +92,7 @@ export const WhereToBuyPage = () => {
     setSelectedCity,
     routeSearch,
     navigateTo,
+    siteContent,
   } = useApp();
   const c = whereToBuyCopy[lang] || whereToBuyCopy.ru;
   const params = new URLSearchParams(routeSearch);
@@ -246,10 +248,8 @@ export const WhereToBuyPage = () => {
   return (
     <div className="page-wrapper buy-page">
       <header className="buy-heading">
-        <div className="buy-water" aria-hidden="true"><i /><i /><i /></div>
         <div className="container buy-hero">
           <div>
-            <span className="buy-kicker">{c.heroLabel}</span>
             <h1>{c.title}</h1>
           </div>
           <div className="buy-hero-intro">
@@ -560,7 +560,7 @@ export const WhereToBuyPage = () => {
         >
           <div>
             <h2 id="buy-policy-title">{c.policyTitle}</h2>
-            <p>{c.policyText}</p>
+            <p>{c.policyText.replaceAll('{contactEmail}', () => getPublicContacts(siteContent).privacyEmail)}</p>
             <button
               className="btn btn-primary"
               autoFocus

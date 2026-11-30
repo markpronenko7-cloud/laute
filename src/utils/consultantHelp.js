@@ -1,4 +1,4 @@
-import { getRegionConfig } from '../data/regionsData.js';
+import { getRegionalContacts } from './siteContacts.js';
 import { normalizeSearch } from './catalogSearch.js';
 
 export const commercialTermsQuestion = /минимальн[а-я]+ заказ|услов[а-я]+ (сотрудничеств|постав|оптов)|оптов[а-я]+ скидк|minimum order|partner terms|wholesale discount|ең аз тапсырыс/u;
@@ -56,11 +56,11 @@ const helpTopics = [
   ]]
 ];
 
-export function getConsultantHelp(message, { region, lang, baseUrl }) {
+export function getConsultantHelp(message, { region, lang, baseUrl, siteContent }) {
   const query = normalizeSearch(message);
   const index = lang === 'en' ? 1 : lang === 'kz' ? 2 : 0;
   if (commercialTermsQuestion.test(query)) {
-    const contact = getRegionConfig(region);
+    const contact = getRegionalContacts(siteContent, region);
     const text = [
       'Оптовые цены и условия заказа зависят от аккаунта и региона. Если у вас есть кабинет партнёра, откройте каталог под своим аккаунтом. Минимальный заказ и условия поставки можно уточнить у отдела продаж.',
       'Wholesale prices and order terms depend on your account and region. Sign in to see your account prices. Contact sales to confirm the minimum order and delivery terms.',
@@ -69,7 +69,7 @@ export function getConsultantHelp(message, { region, lang, baseUrl }) {
     return { text: text[index] + '\n' + contact.altEmail, sources: [{ title: 'LAUTE B2B', url: baseUrl + 'partners' }] };
   }
   if (/контакт|телефон|почта|сервис|contact|service|байланыс/u.test(query)) {
-    const details = getRegionConfig(region);
+    const details = getRegionalContacts(siteContent, region);
     const service = /сервис|service/u.test(query);
     return {
       text: `${details.names[lang] || details.names.ru} · LAUTE\n${details.primaryPhone} · ${service ? details.serviceEmail : details.primaryEmail}`,

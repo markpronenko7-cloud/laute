@@ -540,3 +540,11 @@
 @media(max-width:450px) { .admin-layout .stock-view-header .header-actions { width:100%; } .admin-layout .stock-view-header .header-actions > * { min-width:0; max-width:100%; } .admin-layout .stock-mode-nav-btn { flex-basis:100%; } }
 .studio-dock-link { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .studio-dock-link small { flex:none; font-size:12px; color:#465c73; }
+.contact-settings { display: grid; gap: 20px; }
+.contact-settings .studio-category-card { min-width: 0; }
+.contact-settings .form-group { display: grid; gap: 7px; min-width: 0; margin-block: 14px; }
+.contact-settings input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; font: inherit; border: 1px solid #aebdca; border-radius: 10px; background: #fff; color: #1e2c3a; }
+.contact-settings-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.contact-settings summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.contact-settings :is(p, summary) { line-height: 1.6; }
+@media (max-width: 620px) { .contact-settings-row { grid-template-columns: minmax(0, 1fr); gap: 0; } }

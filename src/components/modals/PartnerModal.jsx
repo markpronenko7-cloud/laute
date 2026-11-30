@@ -4,9 +4,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { X, Send, CheckCircle2 } from 'lucide-react';
 import { submitLeadInquiry } from '../../services/adminApi';
+import { getPublicContacts, phoneHref } from '../../utils/siteContacts';
 
 export const PartnerModal = () => {
-  const { isPartnerModalOpen, closePartnerModal, t, lang, region } = useApp();
+  const { isPartnerModalOpen, closePartnerModal, t, lang, region, siteContent } = useApp();
+  const publicContacts = getPublicContacts(siteContent);
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const sendingRef = useRef(false);
@@ -73,9 +75,6 @@ export const PartnerModal = () => {
             <p style={{ fontSize: '0.82rem', color: '#94A3B8', margin: 0 }}>
               Почтовый сервис принял заявку. Команда LAUTE свяжется с вами.
             </p>
-            <div style={{ fontSize: '0.78rem', color: '#CBD5E1', marginTop: '4px' }}>
-              Прямой контакт: <a href="tel:+79833105626" style={{ color: '#F97316', fontWeight: 600 }}>+7 (983) 310-56-26</a> • <a href="mailto:opt@laute.ltd" style={{ color: '#38BDF8' }}>opt@laute.ltd</a>
-            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
@@ -174,6 +173,10 @@ export const PartnerModal = () => {
             </button>
           </form>
         )}
+        <div className="partner-direct-contacts">
+          {lang === 'en' ? 'Direct contacts:' : lang === 'kz' ? 'Тікелей байланыс:' : 'Прямые контакты:'}{' '}
+          {[...publicContacts.phones.filter(row => row.number).map((row, index) => <a key={'phone-' + index} href={phoneHref(row.number)}>{row.number}</a>), ...publicContacts.emails.filter(row => row.email).map((row, index) => <a key={'email-' + index} href={'mailto:' + row.email.trim()}>{row.email}</a>)].map((link, index) => <React.Fragment key={link.key}>{index > 0 && ' · '}{link}</React.Fragment>)}
+        </div>
       </div>
     </div>
   );

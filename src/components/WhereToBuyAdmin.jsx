@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { buyApi, territoryName, demandCsv } from "../services/whereToBuyApi";
 import { useApp } from "../context/AppContext";
 import { logoutAdmin } from "../services/adminApi";
@@ -106,6 +106,13 @@ export function WhereToBuyAdmin({ standalone = false }) {
     [busy, setBusy] = useState(false),
     [edit, setEdit] = useState(null),
     [preview, setPreview] = useState(false);
+  const editorRef = useRef(null);
+  const hasEditor = !!edit;
+  useEffect(() => {
+    if (!hasEditor) return;
+    editorRef.current?.scrollIntoView({ block: "nearest" });
+    editorRef.current?.querySelector('input:not([disabled]), select:not([disabled])')?.focus({ preventScroll: true });
+  }, [hasEditor, edit?.id]);
   const [filters, setFilters] = useState({}),
     [list, setList] = useState([]),
     [total, setTotal] = useState(0),
@@ -237,6 +244,8 @@ export function WhereToBuyAdmin({ standalone = false }) {
   );
   const create = () => {
     setPreview(false);
+    setError("");
+    setNotice("");
     if (section === "points")
       setEdit({
         territory_id: "",
@@ -421,8 +430,8 @@ export function WhereToBuyAdmin({ standalone = false }) {
                           : "Один справочник для шапки, магазинов, контактов и форм. Свободный город не создаёт публичную точку."}
                 </p>
                 {(admin || section === "points") && (
-                  <button onClick={create} disabled={busy}>
-                    Добавить
+                  <button className="buy-admin-add" onClick={create} disabled={busy}>
+                    {section === "points" ? "Добавить точку" : "Добавить"}
                   </button>
                 )}
                 <button disabled={busy} onClick={() => run(loadConfig)}>
@@ -458,7 +467,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                   {!listItems.length && <p>Записей пока нет.</p>}
                 </div>
                 {edit && (
-                  <form className="buy-admin-editor" onSubmit={save}>
+                  <form ref={editorRef} className="buy-admin-editor" onSubmit={save}>
                     <div className="buy-admin-editor-title">
                       <div><h2>{edit.id ? titleFor(edit) : "Новая запись"}</h2><p className="buy-admin-hint">{section === "points" ? "Укажи фактические услуги. Статус публикации определяет, что увидят посетители." : "Проверь поля и сохрани изменения внизу формы."}</p></div>
                       <button type="button" onClick={() => setEdit(null)}>
@@ -642,6 +651,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                         {edit.channel !== "cms" && (
                           <Field
                             label="Внутренний адрес доставки уведомлений"
+                            type={edit.channel === "email" ? "email" : "url"}
                             required
                             value={edit.notification_address}
                             onChange={(e) =>

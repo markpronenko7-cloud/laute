@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { translations } from '../src/i18n/translations.js';
+import { validateSiteContacts } from '../src/utils/siteContacts.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -345,6 +346,7 @@ export function saveDraftContent(updates, sessionId) {
     lastDraftSavedAt: new Date().toISOString(),
     draftSessionId: sessionId
   };
+  validateSiteContacts(newDraft);
   writeJson(DRAFT_FILE, newDraft);
   return newDraft;
 }
@@ -354,6 +356,7 @@ export function saveDraftContent(updates, sessionId) {
  */
 export function publishDraftContent(sessionId) {
   const draft = getDraftContent();
+  validateSiteContacts(draft);
   const previousPublished = getPublishedContent();
 
   // Create timestamped backup of published content before overwriting

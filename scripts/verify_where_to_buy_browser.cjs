@@ -55,6 +55,11 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       ["ru", 390, 844],
       ["kz", 320, 740],
       ["en", 1440, 900],
+      ["ru", 1280, 720],
+      ["ru", 1366, 768],
+      ["ru", 1440, 900],
+      ["ru", 1536, 864],
+      ["ru", 1920, 1080],
     ]) {
       const page = await browser.newPage({
         viewport: { width, height },
@@ -68,6 +73,9 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         localStorage.setItem("laute_region", "kz");
       }, lang);
       await page.goto(base + "where-to-buy");
+      check(await page.locator('.buy-heading').evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)'), `${lang}: clean white heading`);
+      check(await page.locator('.buy-water').count() === 0, `${lang}: no decorative water banner`);
+      check(await page.locator('.buy-admin-add').count() === 0, `${lang}: public page has no administrative create action`);
       await page
         .locator(".buy-geography input")
         .fill("QA магазин и представитель");
@@ -286,6 +294,25 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
     await page
       .getByRole("heading", { name: "Где купить", exact: true })
       .waitFor();
+    // Effective CSS viewports simulate the space available at 125/150/200% zoom.
+    // This is layout coverage; native browser zoom still needs a manual check.
+    for (const [width, height] of [[1280,720],[1366,768],[1440,900],[1536,864],[1920,1080],[390,844]]) {
+      for (const scale of [1, 1.25, 1.5, 2]) {
+        await page.setViewportSize({ width: Math.floor(width / scale), height: Math.floor(height / scale) });
+        const add = page.getByRole('button', { name: 'Добавить точку', exact: true });
+        await add.scrollIntoViewIfNeeded();
+        check(await add.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }), `CMS create action reachable: ${width}x${height} at ${scale}`);
+        await add.click();
+        await page.locator('.buy-admin-editor').waitFor();
+        check(await page.locator('.buy-admin-editor').evaluate(el => el.contains(document.activeElement)), 'New editor receives keyboard focus');
+        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'CMS has no horizontal overflow');
+        await page.locator('.buy-admin-editor-title').getByRole('button', { name: 'Закрыть', exact: true }).click();
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     const draftWarehouse = (await buyRpc(db, "config")).points.find(p => p.territory_id === "almaty");
     await page.getByRole("button", {name: draftWarehouse.data.name, exact: false}).click();
     check(!(await page.getByLabel("Точное место на карте (необязательно)").isVisible()), "Coordinates are hidden in optional details");
@@ -395,7 +422,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
     check(!(await page.locator('.contacts-page-wrap').innerText()).includes('роль и деловой контакт требуют подтверждения'), 'Draft Miami contact stays private');
     await page.close();
     console.log(
-      `Where to buy browser: ${checks} assertions passed; mobile 320/390 + desktop 1440; all writes isolated.`,
+      `Where to buy browser: ${checks} assertions passed; mobile + laptop matrix and scaled CSS viewports; all writes isolated.`,
     );
   } finally {
     await browser.close();

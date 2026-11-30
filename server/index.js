@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { formatCatalogPrice } from '../src/utils/catalogPrice.js';
+import { getOrderEmailRecipient } from './orderEmailRouting.js';
 import { 
   createExportWorkbook, 
   parseAndValidateExcelBuffer, 
@@ -1881,11 +1882,13 @@ function formatManagerEmailText(order) {
 }
 
 async function dispatchManagerEmailIfConfigured(order) {
-  const recipient = order.routing?.managerEmail;
-  if (!recipient || order.routing?.status !== 'assigned') {
+  let recipient;
+  try {
+    recipient = await getOrderEmailRecipient(order.customer?.region || 'siberia');
+  } catch {
     return {
       sent: false,
-      status: 'awaiting_territory_assignment',
+      status: 'recipient_unavailable',
       recipientEmail: null,
       dispatchedAt: null
     };

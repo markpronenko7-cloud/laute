@@ -1510,7 +1510,7 @@ const AdminPageInner = () => {
     { id: 'catalog', label: 'Товары', icon: Package, count: catalogList.length },
     { id: 'stock', label: 'Склады', icon: Boxes },
     { id: 'buttons', label: 'Кнопки сайта', icon: Sliders },
-    { id: 'inquiry-emails', label: 'Email заявок', icon: Mail },
+    { id: 'inquiry-emails', label: 'Контакты и заявки', icon: Mail },
     { id: 'categories', label: 'Категории', icon: FolderTree },
     { id: 'excel', label: 'Excel', icon: FileSpreadsheet },
     { id: 'media', label: 'Фотографии', icon: ImageIcon },
@@ -1792,7 +1792,7 @@ const AdminPageInner = () => {
 
           {activeTab === 'where-to-buy' && <WhereToBuyAdmin />}
           {activeTab === 'partner-accounts' && <PartnerManagement admin />}
-          {activeTab === 'inquiry-emails' && <InquirySettings content={draftContent} onChange={setDraftContent} />}
+          {activeTab === 'inquiry-emails' && <InquirySettings content={draftContent} onChange={setDraftContent} onOpen={setActiveTab} />}
           {activeTab === 'buttons' && <ButtonSettings content={draftContent} onChange={setDraftContent} />}
 
           {/* TAB 2: РЕДАКТОР САЙТА (ВИЗУАЛЬНЫЙ РЕДАКТОР БЛОКОВ) */}
@@ -5400,7 +5400,7 @@ const AdminPageInner = () => {
                 <div>
                   <h2 className="view-title">Заявки</h2>
                   <p className="view-subtitle">
-                    Территории определяют ответственного менеджера. Получатели писем настраиваются в разделе «Email заявок».
+                    Территории определяют ответственного менеджера. Получатели писем настраиваются в разделе «Контакты и заявки».
                   </p>
                 </div>
                 <div className="view-actions">

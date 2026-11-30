@@ -99,7 +99,7 @@ function ConsultantPanel({ app }) {
         remoteHistory.current.push({ role: 'assistant', content: answer.text.slice(0, 2500) });
         if (answer.articles.length) context.current = { selection: { articles: answer.articles, region: answer.region } };
       } else {
-        answer = catalog.respond(text, context.current) || getConsultantHelp(text, { region, lang, baseUrl });
+        answer = catalog.respond(text, context.current) || getConsultantHelp(text, { region, lang, baseUrl, siteContent: app.siteContent });
         if (answer?.newContext) context.current = answer.newContext;
       }
     } catch {

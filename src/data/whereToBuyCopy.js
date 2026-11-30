@@ -63,7 +63,7 @@ export const whereToBuyCopy = {
     product: "Товар",
     policyTitle: "Обработка данных обращения",
     policyText:
-      "LAUTE использует указанный телефон или email, город, сведения о товаре и комментарий, чтобы рассмотреть обращение и ответить выбранным способом. Обращение доступно уполномоченным сотрудникам, которые ведут соответствующую территорию. Контакт клиента не публикуется. Для уточнения, изменения или удаления данных обратись по адресу nsk@laute.ltd и укажи номер обращения.",
+      "LAUTE использует указанный телефон или email, город, сведения о товаре и комментарий, чтобы рассмотреть обращение и ответить выбранным способом. Обращение доступно уполномоченным сотрудникам, которые ведут соответствующую территорию. Контакт клиента не публикуется. Для уточнения, изменения или удаления данных обратись по адресу {contactEmail} и укажи номер обращения.",
     close: "Закрыть",
     allContacts: "Контакты LAUTE",
     unavailable:
@@ -133,7 +133,7 @@ export const whereToBuyCopy = {
     product: "Тауар",
     policyTitle: "Өтініш деректерін өңдеу",
     policyText:
-      "LAUTE телефонды немесе email, қала, тауар мәліметтері мен пікірді өтінішті қарау және таңдалған арнамен жауап беру үшін пайдаланады. Өтініш тиісті аумаққа жауапты уәкілетті қызметкерлерге қолжетімді. Клиенттің байланыс деректері жарияланбайды. Деректерді нақтылау, өзгерту немесе жою үшін өтініш нөмірін көрсетіп, nsk@laute.ltd мекенжайына хабарласыңыз.",
+      "LAUTE телефонды немесе email, қала, тауар мәліметтері мен пікірді өтінішті қарау және таңдалған арнамен жауап беру үшін пайдаланады. Өтініш тиісті аумаққа жауапты уәкілетті қызметкерлерге қолжетімді. Клиенттің байланыс деректері жарияланбайды. Деректерді нақтылау, өзгерту немесе жою үшін өтініш нөмірін көрсетіп, {contactEmail} мекенжайына хабарласыңыз.",
     close: "Жабу",
     allContacts: "LAUTE байланыстары",
     unavailable:
@@ -202,7 +202,7 @@ export const whereToBuyCopy = {
     product: "Product",
     policyTitle: "Enquiry data processing",
     policyText:
-      "LAUTE uses your phone or email, city, product details and comment to handle your enquiry and reply through your selected channel. Authorised staff responsible for your area can access the enquiry. Customer contact details are not published. To clarify, change or delete your data, contact nsk@laute.ltd and quote your enquiry number.",
+      "LAUTE uses your phone or email, city, product details and comment to handle your enquiry and reply through your selected channel. Authorised staff responsible for your area can access the enquiry. Customer contact details are not published. To clarify, change or delete your data, contact {contactEmail} and quote your enquiry number.",
     close: "Close",
     allContacts: "LAUTE contacts",
     unavailable:

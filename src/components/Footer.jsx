@@ -77,6 +77,7 @@ export const Footer = () => {
                     <button
                       key={item.code}
                       type="button"
+                      aria-pressed={lang === item.code}
                       onClick={() => setLang(item.code)}
                       className={`footer-pill-btn ${lang === item.code ? 'active' : ''}`}
                     >
