@@ -32,7 +32,7 @@ export function sniffType(bytes) {
   return '';
 }
 
-export function validateSubmission(config, brands, input, files, now = new Date()) {
+export function validateSubmission(config, brands, input, files) {
   if (!languages.includes(input.lang)) throw new ServiceError('language');
   if (!types.includes(input.type)) throw new ServiceError('type');
   const country = config.countries.find(c => c.active && c.id === input.country);
@@ -70,7 +70,7 @@ export function validateSubmission(config, brands, input, files, now = new Date(
   if (fields.date) {
     const date = new Date(fields.date + 'T00:00:00Z');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date) || !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== fields.date || fields.date > now.toISOString().slice(0, 10)) throw new ServiceError('date', 'date');
+      date.toISOString().slice(0, 10) !== fields.date) throw new ServiceError('date', 'date');
   }
   const brand = fields.brand && fields.brand !== 'other' && brands.find(b => b.id === fields.brand);
   if (fields.brand && fields.brand !== 'other' && !brand) throw new ServiceError('brand', 'brand');
