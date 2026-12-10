@@ -1,0 +1,59 @@
+
+.service-center {
+  --service-panel: #111f2a;
+  --service-line: #344756;
+  --service-muted: #b6c6d3;
+  --service-accent: #8bdaf0;
+  background: #0a141e;
+  color: #f2f7fa;
+  min-height: 65vh;
+}
+.service-hero {background: linear-gradient(118deg, #102637, #0d3445 63%, #133b4b); border-bottom: 1px solid var(--service-line); padding: clamp(42px, 8vw, 100px) 0}
+.service-center .service-hero h1,.service-center .service-panel h2 {color: #f2f7fa}
+.service-hero h1 {font-size: clamp(2.05rem, 5vw, 4.5rem); line-height: 1.08; letter-spacing: -.035em; max-width: 20ch; margin: 0}
+.service-content {padding-top: clamp(26px, 5vw, 55px); padding-bottom: 70px; max-width: 1080px}
+.service-center fieldset {border: 0; min-width: 0; padding: 0}
+.service-step {margin: 0 0 27px}
+.service-step legend {margin-bottom: 14px; font-size: clamp(1.05rem, 2vw, 1.35rem); font-weight: 650}
+.service-country-grid,.service-product-grid,.service-form-fields {display: grid; gap: 12px}
+.service-country-grid {grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr))}
+.service-product-grid,.service-form-fields {grid-template-columns: repeat(2,minmax(0,1fr))}
+.service-choice {min-height: 48px; border: 1px solid var(--service-line); background: var(--service-panel); color: inherit; border-radius: 12px; cursor: pointer; font: inherit; text-align: left; padding: 12px 16px}
+.service-choice:hover,.service-choice[aria-pressed=true] {border-color: var(--service-accent)}
+.service-choice[aria-pressed=true] {background: #183c4c; box-shadow: inset 0 0 0 1px var(--service-accent)}
+.service-product {display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; min-height: 80px; font-weight: 650}
+.service-product svg {color: var(--service-accent)}
+.service-panel {background: var(--service-panel); border: 1px solid var(--service-line); border-radius: 18px; padding: clamp(20px,4vw,40px)}
+.service-panel h2 {margin-top: 0}
+.service-panel p {max-width: 68ch; margin: 11px 0; color: var(--service-muted)}
+.service-link,.service-warranty summary {background: transparent; padding: 0; border: 0; color: var(--service-accent); text-decoration: underline; text-underline-offset: .2em; text-align: left; cursor: pointer; font: inherit}
+.service-warranty {margin-block: 12px}
+.service-form {margin-top: 26px}
+.service-form-fields {margin: 0 0 18px; gap: 16px}
+.service-field,.service-files,.service-secondary-field {display: grid; align-content: start; gap: 5px}
+.service-form small {color: var(--service-muted); font-size: .86rem}
+.service-span,.service-files {grid-column: 1 / -1}
+.service-form input:not([type=checkbox]),.service-form textarea,.service-form select {
+  min-width: 0; width: 100%; padding: 10px 12px; min-height: 42px; border: 1px solid var(--service-line);
+  border-radius: 8px; background: #091722; color-scheme: dark; color: inherit; font: inherit
+}
+.service-form [aria-invalid=true] {border-color: #ffbf9b}
+.service-unknown {display: flex; gap: 8px; align-items: center; min-height: 30px}
+.service-secondary-field {margin-top: 8px}
+.service-files {border-top: 1px solid var(--service-line); padding-top: 15px}
+.service-files ul {padding: 0; margin: 4px 0; list-style: none; display: grid; gap: 8px}
+.service-files li {display: flex; align-items: center; gap: 8px; flex-wrap: wrap}
+.service-files li select {width: auto; max-width: 100%}
+.service-file-name {display: flex; align-items: center; gap: 7px; flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere}
+.service-file-name svg {flex: none}
+.service-remove {display: grid; place-items: center; background: transparent; color: inherit; border: 1px solid var(--service-line); border-radius: 8px; cursor: pointer; width: 44px; height: 44px}
+.service-center :focus-visible {outline: 2px solid var(--service-accent); outline-offset: 3px}
+.service-center .service-warning {color: #ffd3b7; margin-block: 13px}
+.service-success {display: grid; gap: 8px; max-width: 660px; margin-top: 22px; background: #15362f; border: 1px solid #42766b; border-radius: 12px; padding: 18px}
+.service-success p {color: inherit; margin: 0}
+.service-success svg {color: #84e6bb}
+.service-center button:disabled {opacity: .65; cursor: default}
+@media (max-width: 580px) {
+  .service-product-grid,.service-form-fields {grid-template-columns: 1fr}
+  .service-product {min-height: 60px}
+}

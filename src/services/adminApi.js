@@ -1,11 +1,12 @@
 /**
  * LAUTE Master Administration & CMS API Service
  * Подключение к постоянной серверной инфраструктуре Supabase PostgreSQL
- * Безопасная авторизация по единому паролю (bcrypt / pgcrypto на сервере), 
+ * Авторизация по одному полю пароля (scrypt на сервере),
  * Row Level Security (RLS), живой каталог, складские остатки и контент без ручного GitHub-деплоя.
  */
 
 import * as XLSX from 'xlsx';
+import { serviceApi } from './serviceApi.js';
 import { DEFAULT_INQUIRY_EMAIL, resolveInquiryRecipient } from '../utils/inquiryRouting.js';
 import { validateSiteContacts } from '../utils/siteContacts.js';
 import { 
@@ -165,9 +166,10 @@ export const loginWithPassword = async (password) => {
   }
 
   try {
-    const result = await callSupabaseRpc('laute_buy_login', {
-      p_password: password.trim()
-    });
+    const trimmed = password.trim();
+    const result = /^svc-[a-f0-9]{16}-[a-f0-9]{32}$/.test(trimmed)
+      ? { ...(await serviceApi('login', { password: trimmed })), success: true }
+      : await serviceApi('cms_login', { password: trimmed });
 
     if (!result || !result.success) {
       const err = new Error(result?.error || 'Неверный пароль доступа');
@@ -177,7 +179,9 @@ export const loginWithPassword = async (password) => {
     setAuthToken(result.token);
     return result;
   } catch (err) {
-    throw new Error(err.message || 'Ошибка авторизации в Supabase');
+    const message = err.code === 'credentials' ? 'Неверный пароль доступа'
+      : err.code === 'rate' ? 'Слишком много попыток. Попробуй через 15 минут.' : err.message;
+    throw new Error(message || 'Ошибка авторизации в Supabase');
   }
 };
 
@@ -191,6 +195,7 @@ export const getCurrentAdminSession = async () => {
   if (!token) return null;
 
   try {
+    if (token.startsWith('svc-session-')) return (await serviceApi('session', {}, token)).session;
     const result = await callSupabaseRpc('laute_buy', { p_action: 'session', p_token: token });
     if (result && result.valid && result.session) {
       return result.session;
@@ -206,8 +211,11 @@ export const logoutAdmin = async () => {
   const token = getAuthToken();
   if (token) {
     try {
-      await callSupabaseRpc('laute_buy', { p_action: 'logout', p_token: token });
-      await callSupabaseRpc('laute_logout', { p_token: token });
+      if (token.startsWith('svc-session-')) await serviceApi('logout', {}, token);
+      else {
+        await callSupabaseRpc('laute_buy', { p_action: 'logout', p_token: token });
+        await callSupabaseRpc('laute_logout', { p_token: token });
+      }
     } catch {
       // ignore
     }
@@ -219,16 +227,13 @@ export const changeAdminPassword = async (oldPassword, newPassword) => {
   const token = getAuthToken();
   if (!token) throw new Error('Требуется авторизация');
 
-  const result = await callSupabaseRpc('laute_change_password', {
-    p_token: token,
-    p_old_password: oldPassword,
-    p_new_password: newPassword
-  });
-
-  if (!result || !result.success) {
-    throw new Error(result?.error || 'Ошибка смены пароля');
+  try {
+    return await serviceApi('cms_change', { previous: oldPassword, next: newPassword }, token);
+  } catch (error) {
+    const message = { credentials: 'Текущий пароль указан неверно', auth: 'Сессия недействительна',
+      password_format: 'Введи новый пароль от 6 до 200 символов без пробелов по краям', rate: 'Слишком много попыток. Попробуй через 15 минут.' };
+    throw new Error(message[error.code] || 'Ошибка смены пароля');
   }
-  return result;
 };
 
 // ==========================================
@@ -616,6 +621,7 @@ function normalizeProduct(p) {
     subcategory: p.subcategory || raw.subcategory || '',
     collection: p.collection || raw.collection || '',
     brand: p.brand || raw.brand || 'LAUTE',
+    brandId: p.brand_id || null,
     description: p.description || raw.description || '',
     price: Number(p.price !== undefined ? p.price : raw.price) || 0,
     currency: p.currency || raw.currency || '₸',
@@ -705,7 +711,7 @@ export const addProduct = async (productData) => {
   }
 
   const saved = (await fetchProducts(true, true)).find(p => p.article === productData.article);
-  if (!saved || !containsSavedFields(saved, productData)) throw new Error('Создание товара не подтверждено повторным чтением');
+  if (!saved || !containsSavedFields(saved, Object.fromEntries(Object.entries(productData).filter(([key]) => key !== 'brand' || !saved.brandId)))) throw new Error('Создание товара не подтверждено повторным чтением');
   return saved;
 };
 
@@ -732,7 +738,7 @@ export const updateProduct = async (sku, updates) => {
   }
 
   const saved = (await fetchProducts(true, true)).find(p => p.article === sku);
-  if (!saved || !containsSavedFields(saved, Object.fromEntries(Object.entries(updates).filter(([key]) => !['updatedAt', 'raw_data', 'additionalPhotos', 'drawingPhotos', 'allPhotos', 'imageSlotsExplicit'].includes(key))))) throw new Error('Сохранение товара не подтверждено. Обнови каталог и проверь изменения.');
+  if (!saved || !containsSavedFields(saved, Object.fromEntries(Object.entries(updates).filter(([key]) => !['updatedAt', 'raw_data', 'additionalPhotos', 'drawingPhotos', 'allPhotos', 'imageSlotsExplicit'].includes(key) && (key !== 'brand' || !saved.brandId))))) throw new Error('Сохранение товара не подтверждено. Обнови каталог и проверь изменения.');
   return saved;
 };
 

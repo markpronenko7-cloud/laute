@@ -42,7 +42,7 @@ export const BlockRenderer = ({
   onAddBelow,
   onInlineUpdate
 }) => {
-  const { lang, region, navigateTo, openPartnerModal, openServiceModal, catalogList = [], products = [] } = useApp();
+  const { lang, region, navigateTo, openPartnerModal, catalogList = [], products = [] } = useApp();
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const sendingRef = useRef(false);
@@ -384,7 +384,13 @@ export const BlockRenderer = ({
 
       // 9. FORM BLOCK
       case 'form_lead': {
-        const formAnchorId = block.anchorId || (block.formType === 'service' ? 'service-form' : block.formType === 'contact' ? 'feedback-form' : 'lead-form');
+        if (block.formType === 'service') {
+          const label = { ru: 'Открыть сервисный центр LAUTE', kz: 'LAUTE сервис орталығын ашу', en: 'Open the LAUTE Service Center' };
+          return <div id={block.anchorId || 'service-form'} className="builder-form-block">
+            <button type="button" className="btn btn-primary" onClick={() => navigateTo('service')}>{label[lang] || label.ru}</button>
+          </div>;
+        }
+        const formAnchorId = block.anchorId || (block.formType === 'contact' ? 'feedback-form' : 'lead-form');
         return (
           <div className="builder-form-block" id="lead-form" style={{ maxWidth: 640, margin: '0 auto', background: 'rgba(255,255,255,0.02)', padding: '36px 30px', borderRadius: 16, border: '1px solid rgba(255,255,255,0.08)' }}>
             {formAnchorId !== 'lead-form' && <div id={formAnchorId} style={{ position: 'relative', top: -80 }} />}

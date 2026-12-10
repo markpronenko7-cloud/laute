@@ -11,7 +11,6 @@ import {
   HardHat,
   Wrench,
   CheckCircle2,
-  Clock,
   Headphones,
   Sparkles
 } from 'lucide-react';
@@ -424,7 +423,7 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
         <div className="container">
           <div className="service-editorial-card reveal-on-scroll">
             <div className="service-editorial-grid">
-              {/* Left Column: Service Details & SLA */}
+              {/* Service overview */}
               <div className="service-text-column">
                 <EditableNode as="span" editKey={"homepage-53"} kind="text" className="section-badge badge-refined">
                   {h.serviceOverline || 'СЕРВИС ОТ ПРОИЗВОДИТЕЛЯ'}
@@ -433,21 +432,10 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
                   {withBrandWord(h.serviceTitle || 'Первый цифровой сервисный центр LAUTE')}
                 </EditableNode>
                 <EditableNode as="p" editKey={"homepage-55"} kind="text" className="service-editorial-desc">
-                  {withBrandWord(h.serviceDesc || 'Поддержка LAUTE начинается с вашего обращения. Ознакомьтесь с гарантийными обязательствами и опишите вопрос в онлайн-форме. Ответ будет дан в течение 36 часов в рабочие дни.')}
+                  {withBrandWord(h.serviceDesc || 'Поддержка LAUTE начинается с вашего обращения. Ознакомьтесь с гарантийными обязательствами и опишите вопрос в онлайн-форме.')}
                 </EditableNode>
 
-                {/* Service SLA & Online Support Badges */}
                 <div className="service-stats-editorial-row">
-                  <div className="service-stat-glass-pill">
-                    <div className="stat-glass-icon-wrap">
-                      <Clock size={20} />
-                    </div>
-                    <div>
-                      <div className="stat-pill-num">{h.stat1Num || '36 часов'}</div>
-                      <div className="stat-pill-label">{h.stat1Label || 'срок ответа в рабочие дни'}</div>
-                    </div>
-                  </div>
-
                   <div className="service-stat-glass-pill">
                     <div className="stat-glass-icon-wrap">
                       <Headphones size={20} />

@@ -1,0 +1,22 @@
+
+.service-admin {display: grid; align-content: start; gap: 16px}
+.service-admin-standalone {min-height: 100vh; padding: clamp(16px,5vw,55px); background: #101a25; color: #edf4fa}
+.service-admin h2,.service-admin h3,.service-admin h4,.service-admin p {margin-block: 4px 8px}
+.service-admin :is(h2,h3,h4),.service-admin-standalone label {color: #edf4fa}
+.service-admin :is(input:not([type=checkbox]),textarea,select) {border: 1px solid #53677b; background: #142638; color: #f0f7fc; padding: 8px 10px; min-height: 38px; border-radius: 7px; width: 100%; font: inherit}
+.service-admin :is(input,textarea,select,button,summary):focus-visible {outline: 2px solid #96dcff; outline-offset: 3px}
+.service-admin fieldset {border: 0; padding: 0; min-width: 0}
+.service-admin-grid {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)); gap: 14px}
+.service-admin-row {display: flex; flex-wrap: wrap; align-items: end; gap: 9px 13px}
+.service-admin-card {background: #102135; border: 1px solid #405672; border-radius: 10px; padding: 14px; min-width: 0; overflow-wrap: anywhere}
+.service-admin-editor,.service-admin-card:not(.service-admin-row),.service-admin-field {display: grid; align-content: start; gap: 8px}
+.service-admin .service-admin-card {padding: 14px}
+.service-admin-field {min-width: 0}
+.service-admin-check {display: inline-flex; gap: 8px; align-items: center; padding: 5px 12px 5px 0}
+.service-admin-list {list-style: none; padding: 0; margin: 0; display: grid; gap: 7px}
+.service-admin-detail dl {display: grid; grid-template-columns: minmax(100px, 180px) minmax(0, 1fr); gap: 6px 12px}
+.service-admin-detail dd {margin: 0; white-space: pre-wrap}
+.service-admin-detail dt,.service-admin .service-admin-field > span {color: #c1d5e8}
+.service-admin pre {max-height: 270px; overflow: auto; font-size: .8rem; white-space: pre-wrap}
+.service-admin-error {color: #ffceac}
+.service-highlight {outline: 2px solid #96dcff; outline-offset: 3px; border-radius: 4px; padding: 4px}

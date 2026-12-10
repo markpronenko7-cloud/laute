@@ -1,254 +1,260 @@
-import { InquiryFeedback } from '../components/InquiryFeedback';
-import { REGIONS_CONFIG } from '../data/regionsData';
-import { resolveInquiryRecipient } from '../utils/inquiryRouting';
-import { getPublicContacts, phoneHref } from '../utils/siteContacts';
-import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
-import { PageText } from '../components/PageText';
-import { SiteAction } from '../components/SiteAction';
-import React, { useState, useRef } from 'react';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Bath, CheckCircle2, Droplets, Paperclip, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Clock, CheckCircle2, Phone, Mail } from 'lucide-react';
-import { submitLeadInquiry } from '../services/adminApi';
+import { serviceCopy as copy } from '../data/serviceCopy';
+import { serviceApi, submitService } from '../services/serviceApi';
+import { defaults, fileTypes, local, maxBytes, publicSettings } from '../../supabase/functions/laute-service/settings.js';
+import { fieldLimits, format } from '../../supabase/functions/laute-service/validation.js';
+import './service.css';
 
-export const ServicePage = () => {
-  const { region, lang, t, siteContent } = useApp();
-  const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState('');
-  const sendingRef = useRef(false);
-  const sp = t.servicePage || {};
-  const publicContacts = getPublicContacts(siteContent);
+const blank = () => ({ channel: '', contact: '', fields: {}, files: [], key: '' });
+const provisional = publicSettings(defaults, []);
+const errorCopy = { contact: 'contactError', country: 'countryError', settings: 'stale', upload: 'unavailable', language: 'unavailable', type: 'unavailable' };
+const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && parts);
 
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    hasWhatsapp: 'yes',
-    regionInquiry: region || 'siberia',
-    storeName: '',
-    purchaseDate: '',
-    brand: 'LAUTE',
-    modelArticle: '',
-    defectType: 'body-leak',
-    description: '',
-    filesAttached: false
-  });
+export function ServicePage() {
+  const { lang } = useApp();
+  const t = key => local(copy[key], lang);
+  const [config, setConfig] = useState(provisional);
+  const [country, setCountry] = useState('');
+  const [type, setType] = useState('');
+  const [parts, setParts] = useState(false);
+  const [drafts, setDrafts] = useState({ mixer: blank(), cabin: blank() });
+  const [pending, setPending] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
+  const busy = useRef(false);
+  const request = useRef(0);
+  const feedback = useRef(null);
+  const selected = config.countries.find(row => row.id === country);
+  const draft = drafts[type];
+  const form = config.forms[type];
 
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (sendingRef.current) return;
-    sendingRef.current = true;
-    setIsSending(true);
-    setSendError('');
+  async function load() {
+    const attempt = ++request.current;
+    setPending(true);
+    setLoadError(false);
     try {
-      await submitLeadInquiry({
-        source: 'service_page',
-        ...formData
-      });
-    } catch (err) {
-      setSendError(err.message || 'Не удалось отправить обращение. Попробуйте ещё раз.');
-      return;
+      const current = await serviceApi('config_public');
+      if (attempt !== request.current) return;
+      setConfig(current);
+      setDrafts(old => Object.fromEntries(Object.entries(old).map(([id, value]) => {
+        if (!value.channel || current.countries.find(c => c.id === country)?.channels.includes(value.channel)) return [id, value];
+        return [id, { ...value, channel: '', contact: '' }];
+      })));
+    } catch {
+      if (attempt === request.current) setLoadError(true);
     } finally {
-      sendingRef.current = false;
-      setIsSending(false);
+      if (attempt === request.current) setPending(false);
     }
-    setIsSubmitted(true);
-  };
+  }
 
-  const getTargetEmail = () => {
-    try { return resolveInquiryRecipient(siteContent?.inquiryRouting, 'service', formData.regionInquiry); }
-    catch { return 'Свяжитесь с LAUTE по телефону'; }
-  };
+  useEffect(() => {
+    load();
+    return () => { request.current++; };
+  }, []);
 
-  const rulesData = [
-    {
-      num: '1',
-      title: lang === 'kz' ? 'Ақауларды тегін жою құқығы' : lang === 'en' ? 'Free Defect Rectification' : 'Право на бесплатное устранение дефектов',
-      desc: lang === 'kz' ? 'Бұйыммен бірге кепілдік талоны беріледі, ол кепілдік мерзімі ішінде өндірістік ақауларды тегін жоюға және істен шыққан тораптарды ауыстыруға құқық береді.' : lang === 'en' ? 'The product comes with a warranty certificate granting the right to free repair of manufacturing defects and component replacement throughout the warranty period.' : 'В комплекте с изделием поставляется гарантийный талон, дающий право на бесплатное устранение производственных дефектов и замену вышедших из строя узлов в течение гарантийного периода.'
-    },
-    {
-      num: '2',
-      title: lang === 'kz' ? 'Цифрлық сауалнама арқылы ыңғайлы өтінім беру' : lang === 'en' ? 'Digital Claim Submission' : 'Удобная подача через цифровую анкету',
-      desc: lang === 'kz' ? 'Өтініш беру үшін төмендегі пішінді мәселені сипаттай отырып толтыру және ақаудың, чектің және бұйымның жалпы көрінісінің фото/бейнесін тіркеу жеткілікті.' : lang === 'en' ? 'Simply fill out the form below with problem description and attach defect photos/videos, receipt, and overview photos.' : 'Для обращения достаточно заполнить форму ниже с описанием проблемы и прикрепить фото/видео дефекта, чека и общего вида изделия.'
-    },
-    {
-      num: '3',
-      title: lang === 'kz' ? 'Инженермен тікелей байланыс' : lang === 'en' ? 'Direct Engineer Follow-up' : 'Прямой контакт с инженером',
-      desc: lang === 'kz' ? 'Сервистік маман егжей-тегжейлерді нақтылау үшін сізбен хабарласады. Шағымды қарау нәтижелері бойынша жауап электрондық поштаға немесе WhatsApp-қа келеді.' : lang === 'en' ? 'A service specialist will contact you for specifics. Claim resolution will be communicated via email or WhatsApp.' : 'Сервисный специалист свяжется с вами для уточнения деталей. Ответ по результатам рассмотрения претензии поступает на электронную почту или в WhatsApp.'
-    },
-    {
-      num: '4',
-      title: lang === 'kz' ? 'Кепілдіктен ерекшеліктер' : lang === 'en' ? 'Warranty Exclusions' : 'Исключения из гарантии',
-      desc: lang === 'kz' ? 'Кепілдік біліксіз монтаждау кезіндегі механикалық зақымдануларға, сондай-ақ агрессивті абразивті немесе қышқылды-сілтілі химиялық заттарды қолданудан туындаған ақауларға таралмайды.' : lang === 'en' ? 'Warranty does not cover mechanical damage from improper installation, or defects caused by abrasive, acid, or harsh chemical cleaners.' : 'Гарантия не распространяется на механические повреждения при неквалифицированном монтаже, а также на дефекты, вызванные применением агрессивных абразивных или кислотно-щелочных химических средств.'
+  useEffect(() => {
+    if (error || confirmation) feedback.current?.focus();
+  }, [error, confirmation]);
+
+  const update = patch => setDrafts(old => ({ ...old, [type]: { ...old[type], ...patch } }));
+  const setField = (id, value) => update({ fields: { ...draft.fields, [id]: value } });
+
+  function selectCountry(next) {
+    if (busy.current) return;
+    if (next === country) return;
+    setCountry(next);
+    setError(null);
+    setConfirmation(null);
+    const allowed = config.countries.find(c => c.id === next)?.channels || [];
+    setDrafts(old => Object.fromEntries(Object.entries(old).map(([id, row]) =>
+      [id, allowed.includes(row.channel) ? row : { ...row, channel: '', contact: '' }])));
+  }
+
+  function selectType(next) {
+    setType(next);
+    setError(null);
+    setConfirmation(null);
+  }
+
+  function add(event) {
+    const incoming = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!incoming.length) return;
+    const entries = incoming.map(file => ({ id: crypto.randomUUID(), file, kind: type === 'cabin' ? 'part' : draft.fields.unknownModel ? 'product' : 'issue' }));
+    const next = [...draft.files, ...entries];
+    if (next.length > form.files.count) return setError({ code: 'files_count', field: 'files' });
+    if (next.some(({ file }) => file.size > form.files.mb * 1048576) || next.reduce((sum, { file }) => sum + file.size, 0) > maxBytes)
+      return setError({ code: 'files_size', field: 'files' });
+    if (incoming.some(file => file.type && file.type !== 'application/octet-stream' &&
+      !form.files.types.includes(file.type === 'image/heif' ? 'image/heic' : file.type))) return setError({ code: 'files_type', field: 'files' });
+    setError(null);
+    update({ files: next });
+  }
+
+  function reset() {
+    update(blank());
+    setError(null);
+    setConfirmation(null);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy.current || !config.accepting || pending || loadError) return;
+    if (!selected?.channels.includes(draft.channel)) return setError({ code: 'channel', field: 'channel' });
+    const key = draft.key || crypto.randomUUID();
+    update({ key });
+    setError(null);
+    busy.current = true;
+    setSending(true);
+    try {
+      const result = await submitService({ country, type, lang, channel: draft.channel, contact: draft.contact, key, fields: draft.fields }, draft.files);
+      if (!result.number || !result.confirmation) throw new Error('Missing receipt');
+      setConfirmation(result);
+      update(blank());
+    } catch (e) {
+      setError({ code: e.code || 'unavailable', field: e.field });
+      if (['stale', 'channel', 'country', 'brand', 'reason', 'closed'].includes(e.code)) await load();
+    } finally {
+      busy.current = false;
+      setSending(false);
     }
-  ];
+  }
 
-  return (
-    <div className="page-wrapper service-page">
-      {/* Header */}
-      <EditableSection sectionKey="service-1" className="page-header">
-        <div className="container">
-          <div className="page-header-content">
-            <EditableNode as="span" editKey={"servicepage-1"} kind="text" className="section-badge">{sp.badge || 'Официальная гарантийная поддержка'}</EditableNode>
-            <EditableNode as="h1" editKey={"servicepage-2"} kind="text"  introRoute="service" introField="h1" className="page-title">{sp.title || 'Первый цифровой сервисный центр завода LAUTE'}</EditableNode>
-            <EditableNode as="p" editKey={"servicepage-3"} kind="text" introRoute="service" introField="description" className="page-subtitle">
-              {sp.subtitle || 'Официальная гарантия, оперативная обработка обращений и прямая сервисная поддержка покупателей сантехники LAUTE.'}
-            </EditableNode>
+  function control(field) {
+    const { id, required, hint } = field;
+    const values = draft.fields;
+    const name = local(field.label, lang);
+    const attributes = {
+      id: 'service-' + id, name: id, value: values[id] || '',
+      onChange: e => setField(id, e.target.value), required,
+      'aria-invalid': error?.field === id || undefined
+    };
+    const label = <label htmlFor={'service-' + id}>{name}{required ? ' *' : ''}</label>;
+    const options = id === 'brand'
+      ? [...config.brands.map(b => ({ id: b.id, label: b.name })), { id: 'other', label: t('other') }]
+      : id === 'reason' ? form.reasons?.map(r => ({ id: r.id, label: local(r.label, lang) })) : null;
+    if (id === 'files') return <div key={id} className="service-files">
+      {label}
+      <small>{t('fileLimits').replace('{count}', form.files.count).replace('{mb}', form.files.mb)
+        .replace('{types}', form.files.types.map(mime => fileTypes[mime]).join(', '))}</small>
+      {local(hint, lang) && <small>{local(hint, lang)}</small>}
+      <input id="service-files" type="file" multiple accept={form.files.types.map(mime => mime === 'image/heic' ? 'image/heic,image/heif,.heic,.heif' : mime).join(',')} onChange={add} aria-label={t('addFiles')} />
+      {draft.files.length > 0 && <ul>
+        {draft.files.map(({ id: fileId, file, kind }) => <li key={fileId}>
+          <div className="service-file-name"><Paperclip size={16} aria-hidden="true" /><span>{file.name}</span></div>
+          {type === 'mixer' && <select aria-label={t('filePurpose') + ' ' + file.name} value={kind} onChange={event => {
+            const next = event.target.value;
+            update({ files: draft.files.map(f => f.id === fileId ? { ...f, kind: next } : f) });
+          }}>
+            <option value="issue">{t('issue')}</option><option value="product">{t('overview')}</option><option value="receipt">{t('receipt')}</option>
+          </select>}
+          <button type="button" className="service-remove" aria-label={t('remove') + ' ' + file.name} onClick={() => update({ files: draft.files.filter(f => f.id !== fileId) })}>
+            <Trash2 size={17} aria-hidden="true" />
+          </button>
+        </li>)}
+      </ul>}
+    </div>;
 
-            <div className="service-sla-banner">
-              <Clock size={20} className="sla-icon" />
-              <EditableNode as="span" editKey={"servicepage-4"} kind="text" className="sla-phrase">«{sp.slaTitle || 'Ответ будет дан в течение 36 часов в рабочие дни'}»</EditableNode>
-            </div>
-          </div>
+    return <div key={id} className={'service-field ' + (id === 'description' ? 'service-span' : '')}>
+      {label}
+      {id === 'description' ? <textarea {...attributes} maxLength={fieldLimits[id]} rows={4} /> :
+        options ? <select {...attributes}>
+          <option value="">{t('select')}</option>
+          {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select> :
+        <input {...attributes} type={id === 'date' ? 'date' : 'text'} maxLength={fieldLimits[id]}
+          autoComplete={id === 'name' ? 'name' : undefined}
+          disabled={id === 'model' && type === 'mixer' && values.unknownModel} />}
+      {local(hint, lang) && <small>{local(hint, lang)}</small>}
+      {id === 'brand' && values.brand === 'other' && <label className="service-secondary-field">{t('otherBrand')}
+        <input value={values.otherBrand || ''} maxLength={120} onChange={e => setField('otherBrand', e.target.value)} />
+      </label>}
+      {id === 'model' && type === 'mixer' && form.fields.some(f => f.id === 'files' && f.enabled) &&
+        <label className="service-unknown"><input type="checkbox" checked={Boolean(values.unknownModel)}
+          onChange={e => setField('unknownModel', e.target.checked)} />{t('unknown')}</label>}
+    </div>;
+  }
+
+  const channel = selected && config.channels.find(ch => ch.id === draft?.channel && selected.channels.includes(ch.id));
+  const channels = selected?.channels.map(id => config.channels.find(ch => ch.id === id)).filter(Boolean);
+  const statusText = error && t(errorCopy[error.code] || (copy[error.code] ? error.code : 'unavailable'));
+  const conf = confirmation?.confirmation;
+
+  return <div className="service-center page-wrapper">
+    <header className="service-hero"><div className="container"><h1>{t('title')}</h1></div></header>
+    <div className="container service-content" id="service-form">
+      <fieldset className="service-step" disabled={sending}>
+        <legend>{t('country')}</legend>
+        <div className="service-country-grid">
+          {config.countries.map(row => <button key={row.id} type="button" className="service-choice" aria-pressed={country === row.id}
+            onClick={() => selectCountry(row.id)}>{local(row.name, lang)}</button>)}
         </div>
-      </EditableSection>
-
-      {/* Warranty Terms */}
-      <EditableSection sectionKey="service-2" className="section bg-light-section">
-        <div className="container">
-          <div className="section-title-wrap">
-            <EditableNode as="span" editKey={"servicepage-5"} kind="text" className="section-badge">{lang === 'kz' ? 'Қызмет көрсету регламенті' : lang === 'en' ? 'Service Regulations' : 'Регламент обслуживания'}</EditableNode>
-            <EditableNode as="h2" editKey={"servicepage-6"} kind="text" className="section-title">{lang === 'kz' ? 'Өндірушінің кепілдік міндеттемелері' : lang === 'en' ? 'Manufacturer Warranty Commitments' : 'Гарантийные обязательства производителя'}</EditableNode>
-            <EditableNode as="p" editKey={"servicepage-7"} kind="text" className="section-desc">{sp.slaDesc || 'Основные правила гарантийного обслуживания сантехники LAUTE, Oute и Rainsberg.'}</EditableNode>
-          </div>
-
-          <div className="warranty-rules-grid">
-            {rulesData.map((rule) => (
-              <div key={rule.num} className="rule-card">
-                <div className="rule-num">{rule.num}</div>
-                <EditableNode as="h4" editKey={"servicepage-8" + ':' + String(rule.id ?? rule.num ?? rule.title ?? rule)} kind="text">{rule.title}</EditableNode>
-                <EditableNode as="p" editKey={"servicepage-9" + ':' + String(rule.id ?? rule.num ?? rule.title ?? rule)} kind="text">{rule.desc}</EditableNode>
-              </div>
-            ))}
-          </div>
+      </fieldset>
+      {pending && !selected && <p role="status">{t('loading')}</p>}
+      {loadError && <p className="service-warning" role="status">{t('loadError')}{' '}
+        <button type="button" className="service-link" onClick={load}>{t('tryAgain')}</button>
+      </p>}
+      {selected && <fieldset className="service-step" disabled={sending}>
+        <legend>{t('product')}</legend>
+        <div className="service-product-grid">
+          {[['mixer', Droplets], ['cabin', Bath]].map(([id, Icon]) =>
+            <button type="button" key={id} className="service-choice service-product" aria-pressed={type === id} onClick={() => selectType(id)}>
+              <Icon size={28} aria-hidden="true" /><span>{t(id)}</span><ArrowRight size={20} aria-hidden="true" />
+            </button>
+          )}
         </div>
-      </EditableSection>
-
-      {/* Claim Form */}
-      <EditableSection sectionKey="service-3" className="section service-form-section">
-        <div className="container">
-          <div className="form-layout-box">
-            <div className="form-info-col">
-              <EditableNode as="span" editKey={"servicepage-10"} kind="text" className="section-badge">{lang === 'kz' ? 'Электрондық өтінім' : lang === 'en' ? 'Online Submission' : 'Электронная заявка'}</EditableNode>
-              <EditableNode as="h2" editKey={"servicepage-11"} kind="text">{sp.formTitle || 'Форма онлайн-обращения в сервис'}</EditableNode>
-              <EditableNode as="p" editKey={"servicepage-12"} kind="text">
-                {sp.formDesc || 'Заполните форму с описанием дефекта. Сервисный специалист свяжется с вами с готовым решением.'}
-              </EditableNode>
-
-              <div className="routing-preview-box">
-                <EditableNode as="span" editKey={"servicepage-13"} kind="text" className="routing-label">{lang === 'kz' ? 'Шағымның өңірлік бағытталуы:' : lang === 'en' ? 'Regional Claim Routing:' : 'Региональная маршрутизация претензии:'}</EditableNode>
-                <span className="routing-target">{getTargetEmail()}</span>
+      </fieldset>}
+      {selected && form && <section className="service-panel" aria-label={t(type)}>
+        <h2>{t(type)}</h2>
+        {type === 'cabin' && <>
+          <p>{local(form.intro, lang)}</p>
+          {!parts && <button className="service-link" type="button" onClick={() => setParts(true)}>{t('parts')}</button>}
+        </>}
+        {type === 'mixer' && <>
+          <p>{format(local(form.intro, lang), { hours: config.hours })}</p>
+          {selected.warranty ?
+            <a className="service-link" href={selected.warranty} target="_blank" rel="noopener noreferrer">{t('warranty')}</a> :
+            <details className="service-warranty"><summary>{t('warranty')}</summary><p>{t('warrantyText')}</p></details>}
+        </>}
+        {formIsOpen(type, parts) && (conf ?
+          <div ref={feedback} tabIndex={-1} className="service-success" role="status">
+            <CheckCircle2 size={24} aria-hidden="true" />
+            <p>{format(local(conf.success, lang), { hours: conf.hours, channel: local(conf.channel, lang) })}</p>
+            <strong>{t('number')} {confirmation.number}</strong>
+            <button type="button" className="service-link" onClick={reset}>{t('another')}</button>
+          </div> :
+          <form onSubmit={submit} noValidate className="service-form" aria-busy={sending}>
+            <fieldset disabled={sending} className="service-form-fields">
+              <div className="service-field">
+                <label htmlFor="service-channel">{t('reply')} *</label>
+                <select id="service-channel" value={channel?.id || ''} aria-invalid={error?.field === 'channel' || undefined}
+                  required onChange={e => { update({ channel: e.target.value, contact: '' }); setError(null); }}>
+                  <option value="">{t('select')}</option>
+                  {channels.map(ch => <option value={ch.id} key={ch.id}>{local(ch.title, lang)}</option>)}
+                </select>
               </div>
-
-              <div className="service-contacts-hint">
-                <EditableNode as="p" editKey={"servicepage-15"} kind="text">{lang === 'kz' ? 'Кеңес алу үшін бэк-офистің тікелей телефоны:' : lang === 'en' ? 'Direct line for consultations:' : 'Прямой телефон бэк-офиса для консультаций:'}</EditableNode>
-                {publicContacts.phones.filter(row => row.number).map((row, index) => <a key={'phone-' + index} href={phoneHref(row.number)} className="clickable-contact"><Phone size={14} /> {row.number}</a>)}
-                {publicContacts.emails.filter(row => row.email).map((row, index) => <a key={'email-' + index} href={'mailto:' + row.email.trim()} className="clickable-contact"><Mail size={14} /> {row.email}</a>)}
-              </div>
-            </div>
-
-            <div className="form-body-col">
-              {isSubmitted ? (
-                <div className="form-success-box" style={{ background: 'rgba(14,165,233,0.08)', border: '1px solid rgba(56,189,248,0.3)', padding: '24px', borderRadius: '8px', textAlign: 'center' }}>
-                  <CheckCircle2 size={44} color="#0EA5E9" style={{ margin: '0 auto 12px' }} />
-                  <EditableNode as="h3" editKey={"servicepage-18"} kind="text" style={{ color: '#F8FAFC', marginBottom: '8px' }}>{sp.successTitle || 'Обращение зарегистрировано!'}</EditableNode>
-                  <EditableNode as="p" editKey={"servicepage-19"} kind="text" style={{ color: '#94A3B8', fontSize: '0.9rem', marginBottom: '16px' }}>
-                    {sp.successDesc || 'Номер вашей заявки сформирован. Сервисный инженер свяжется с вами в течение 36 рабочих часов.'}
-                  </EditableNode>
-                  <EditableNode as="button" editKey={"servicepage-20"} kind="button" type="button" className="btn btn-outline btn-sm" onClick={() => setIsSubmitted(false)}>
-                    {lang === 'kz' ? 'Жаңа өтініш беру' : lang === 'en' ? 'Submit new claim' : 'Подать новое обращение'}
-                  </EditableNode>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="b2b-form">
-            <InquiryFeedback sending={isSending} error={sendError} />
-                  <label className="form-group">{lang === 'en' ? 'Request region' : lang === 'kz' ? 'Өтініш өңірі' : 'Регион обращения'}
-                    <select className="form-select" value={formData.regionInquiry} onChange={e => setFormData({ ...formData, regionInquiry: e.target.value })}>
-                      {REGIONS_CONFIG.map(r => <option key={r.id} value={r.id}>{r.names[lang] || r.names.ru}</option>)}
-                    </select>
-                  </label>
-                  <div className="form-group">
-                    <EditableNode as="label" editKey={"servicepage-21"} kind="text">{sp.nameLabel || 'ФИО заявителя'} *</EditableNode>
-                    <input
-                      type="text"
-                      required
-                      placeholder={lang === 'kz' ? 'Аты-жөніңіз' : lang === 'en' ? 'Your full name' : 'Иван Иванов'}
-                      value={formData.fullName}
-                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <EditableNode as="label" editKey={"servicepage-22"} kind="text">{sp.phoneLabel || 'Телефон для связи'} *</EditableNode>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="+7 (___) ___-__-__"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <EditableNode as="label" editKey={"servicepage-23"} kind="text">{sp.emailLabel || 'Email для ответа'} *</EditableNode>
-                      <input
-                        type="email"
-                        required
-                        placeholder="service@client.com"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <EditableNode as="label" editKey={"servicepage-24"} kind="text">{sp.modelLabel || 'Артикул или модель изделия'} *</EditableNode>
-                      <input
-                        type="text"
-                        required
-                        placeholder="LT-1021 / LAUTE Kitchen Pro"
-                        value={formData.modelArticle}
-                        onChange={(e) => setFormData({ ...formData, modelArticle: e.target.value })}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <EditableNode as="label" editKey={"servicepage-25"} kind="text">{sp.defectLabel || 'Характер обращения'}:</EditableNode>
-                      <select
-                        value={formData.defectType}
-                        onChange={(e) => setFormData({ ...formData, defectType: e.target.value })}
-                        className="form-select"
-                      >
-                        <option value="body-leak">{lang === 'kz' ? 'Корпустан немесе қосылыстан ағу' : lang === 'en' ? 'Body/connection leak' : 'Течь корпуса или соединений'}</option>
-                        <option value="cartridge">{lang === 'kz' ? 'Картридж немесе реттеу ақауы' : lang === 'en' ? 'Cartridge or regulation defect' : 'Неисправность картриджа / регулировки'}</option>
-                        <option value="coating">{lang === 'kz' ? 'Жабынның зақымдануы' : lang === 'en' ? 'Coating issue' : 'Претензия к покрытию'}</option>
-                        <option value="parts">{lang === 'kz' ? 'Қосалқы бөлшек қажет' : lang === 'en' ? 'Spare part required' : 'Требуется комплектующая деталь'}</option>
-                        <option value="other">{lang === 'kz' ? 'Басқа' : lang === 'en' ? 'Other' : 'Другой гарантийный случай'}</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="form-group">
-                    <EditableNode as="label" editKey={"servicepage-26"} kind="text">{sp.descLabel || 'Подробное описание проблемы'} *</EditableNode>
-                    <textarea
-                      rows={3}
-                      required
-                      placeholder={lang === 'kz' ? 'Ақаудың белгілерін және пайда болу жағдайларын сипаттаңыз...' : lang === 'en' ? 'Describe the issue symptoms and conditions...' : 'Опишите признаки дефекта, условия эксплуатации или повреждения...'}
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    />
-                  </div>
-
-                  <EditableNode as={SiteAction} editKey={"servicepage-27"} kind="submit" controlId="service-1" type="submit" disabled={isSending} aria-busy={isSending} className="btn btn-primary btn-full">
-                    <span>{isSending ? (lang === 'en' ? 'Sending…' : lang === 'kz' ? 'Жіберілуде…' : 'Отправляем…') : (sp.submitBtn || 'Отправить обращение в сервис')}</span>
-                  </EditableNode>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-      </EditableSection>
+              {channel && <div className="service-field"><label htmlFor="service-contact">{t('contact')} *</label>
+                <input id="service-contact" type={channel.input} required value={draft.contact} maxLength={254} aria-invalid={error?.field === 'contact' || undefined}
+                  autoComplete={channel.input === 'text' ? 'off' : channel.input} onChange={e => update({ contact: e.target.value })} />
+                <small>{local(channel.hint, lang)}</small>
+              </div>}
+              {form.fields.filter(f => f.enabled).map(control)}
+            </fieldset>
+            {!pending && !config.accepting && !loadError && <p className="service-warning" role="status">{t('closed')}</p>}
+            {statusText && <p className="service-warning" role="alert" ref={feedback} tabIndex={-1}>{statusText}
+              {error.code === 'duplicate_conflict' && <button type="button" className="service-link" onClick={reset}>{t('draft')}</button>}
+            </p>}
+            <button type="submit" className="btn btn-primary" disabled={sending || pending || loadError || !config.accepting}>
+              {sending ? t('sending') : local(form.submit, lang)}
+            </button>
+          </form>
+        )}
+      </section>}
     </div>
-  );
-};
+  </div>;
+}

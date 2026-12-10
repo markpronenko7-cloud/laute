@@ -50,7 +50,11 @@ async function runMigration() {
   // 1. Login to get token
   console.log('🔑 Авторизация в Supabase...');
   const password = process.env.LAUTE_ADMIN_PASSWORD || process.argv[2] || '';
-  const loginRes = await callRpc('laute_login', { p_password: password });
+  const loginResponse = await fetch(SUPABASE_URL + '/functions/v1/laute-service', {
+    method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'cms_login', data: { password } })
+  });
+  const loginRes = await loginResponse.json();
   if (!loginRes.success || !loginRes.token) {
     throw new Error(`Ошибка авторизации: ${loginRes.error}`);
   }

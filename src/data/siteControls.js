@@ -31,12 +31,6 @@ export const SITE_CONTROLS = [
     "submit": true
   },
   {
-    "id": "service-1",
-    "page": "Сервис",
-    "label": "Отправить обращение в сервис",
-    "submit": true
-  },
-  {
     "id": "wheretobuy-1",
     "page": "Где купить",
     "label": "Найти магазины",

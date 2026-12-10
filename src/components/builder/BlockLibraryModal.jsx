@@ -156,7 +156,7 @@ export const BLOCK_TEMPLATES = [
         },
         {
           title: 'Гарантия завода 5 лет',
-          desc: 'Первый цифровой сервис: решение сервисных вопросов за 36 часов',
+          desc: 'Первый цифровой сервисный центр LAUTE',
           imageUrl: 'images/sus304_steel_macro.jpg'
         }
       ]

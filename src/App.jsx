@@ -10,7 +10,6 @@ import { WhereToBuyPage } from './pages/WhereToBuyPage';
 import { ServicePage } from './pages/ServicePage';
 import { ContactsPage } from './pages/ContactsPage';
 import { PartnerModal } from './components/modals/PartnerModal';
-import { ServiceModal } from './components/modals/ServiceModal';
 import { AIConsultant } from './components/AIConsultant';
 import { AuthModal } from './components/modals/AuthModal';
 import { ProductDetailModal } from './components/modals/ProductDetailModal';
@@ -38,7 +37,7 @@ export const AppContent = () => {
     if (currentRoute === 'account') return <Suspense fallback={<div className="partner-page">Загрузка кабинета…</div>}><AccountPage /></Suspense>;
     const publishedPage = pagesList.map(p => getPublishedPage(p)).filter(Boolean)
       .find(p => p.slug === currentRoute || p.route === `/${currentRoute}` || (currentRoute === 'home' && p.route === '/'));
-    if (publishedPage && !['company', 'partners', 'where-to-buy', 'contacts'].includes(currentRoute)) return <CustomPageRenderer page={publishedPage} />;
+    if (publishedPage && !['company', 'partners', 'where-to-buy', 'contacts', 'service'].includes(currentRoute)) return <CustomPageRenderer page={publishedPage} />;
     switch (currentRoute) {
       case 'catalog':
         return <CatalogPage />;
@@ -75,7 +74,6 @@ export const AppContent = () => {
 
       {/* Global B2B Modals */}
       <PartnerModal />
-      <ServiceModal />
       <AIConsultant />
       <AuthModal />
       <ProductDetailModal />

@@ -43,8 +43,8 @@ test('Контакты: новые значения управляют ссыл�
   assert.throws(() => validateInquiryRouting({ regions: { other: { order: 'invalid' } } }));
 });
 
-test('Сервис и партнёрская форма отображают опубликованные контакты даже при старых правках конструктора', async () => {
-  const compiled = await build({ stdin: { contents: "export { ServicePage } from './src/pages/ServicePage.jsx'; export { PartnerModal } from './src/components/modals/PartnerModal.jsx'; export { NativeContentScope } from './src/components/builder/NativeContent.jsx';", resolveDir: process.cwd() }, bundle: true, packages: 'external', write: false, format: 'cjs', platform: 'node', logLevel: 'silent', define: { 'import.meta.env.BASE_URL': '"/laute/"' }, plugins: [{ name: 'contact-context', setup(b) {
+test('Партнёрская форма использует опубликованные контакты, сервис начинает с выбора страны', async () => {
+  const compiled = await build({ stdin: { contents: "export { ServicePage } from './src/pages/ServicePage.jsx'; export { PartnerModal } from './src/components/modals/PartnerModal.jsx'; export { NativeContentScope } from './src/components/builder/NativeContent.jsx';", resolveDir: process.cwd() }, bundle: true, packages: 'external', write: false, format: 'cjs', platform: 'node', loader: { '.css': 'empty' }, logLevel: 'silent', define: { 'import.meta.env.BASE_URL': '"/laute/"' }, plugins: [{ name: 'contact-context', setup(b) {
     b.onResolve({ filter: /context\/AppContext$/ }, () => ({ path: 'contact-context', namespace: 'test' }));
     b.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export const useApp = () => globalThis.__contactApp;', loader: 'js' }));
   } }] });
@@ -53,11 +53,15 @@ test('Сервис и партнёрская форма отображают о�
   globalThis.__contactApp = { lang: 'ru', region: 'siberia', t: { modals: { partnerModal: {}, close: 'Закрыть' } }, isPartnerModalOpen: true,
     siteContent: { footer: { phones: [{ number: '+7 (999) 123-45-67', tel: '+70000000000' }], emails: [{ email: 'new@example.com' }] }, inquiryRouting: { defaults: { service: 'service@example.com' } } } };
   try {
-    for (const Component of [ServicePage, PartnerModal]) {
+    for (const Component of [PartnerModal]) {
       const html = renderToStaticMarkup(React.createElement(NativeContentScope.Provider, { value: { edits: { 'servicepage-16': { ru: { text: 'Old phone', link: 'tel:+70000000000' } }, 'servicepage-17': { ru: { text: 'old@example.com', link: 'mailto:old@example.com' } } } } }, React.createElement(Component)));
       assert.match(html, /href="tel:\+79991234567"/); assert.match(html, /href="mailto:new@example.com"/);
       assert.doesNotMatch(html, /href="tel:\+70000000000"|mailto:old@example.com|mailto:opt@laute.ltd/);
     }
+    const service = renderToStaticMarkup(React.createElement(ServicePage));
+    assert.match(service, /В какой стране вы обращаетесь в сервис/);
+    assert.equal((service.match(/aria-pressed="false"/g) || []).length, 5);
+    assert.doesNotMatch(service, /service@example.com|<form|36 часов/);
   } finally { delete globalThis.__contactApp; }
 });
 

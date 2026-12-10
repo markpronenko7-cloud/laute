@@ -5,7 +5,7 @@ export const isSafeActionLink = value => !value || /^(https?:\/\/|mailto:|tel:|\
 
 // Keep the existing action unless the employee explicitly chooses a destination.
 export function SiteAction({ controlId, children, onClick, className, ...props }) {
-  const { siteContent, navigateTo, openPartnerModal, openServiceModal, openCartModal } = useApp();
+  const { siteContent, navigateTo, openPartnerModal, openCartModal } = useApp();
   const setting = siteContent?.buttons?.[controlId] || {};
   if (setting.isVisible === false) return null;
   let replaced = false;
@@ -20,7 +20,7 @@ export function SiteAction({ controlId, children, onClick, className, ...props }
     if (props.type === 'submit' || !setting.action || setting.action === 'original') return onClick?.(e);
     e.preventDefault();
     if (setting.action === 'partner') return openPartnerModal();
-    if (setting.action === 'service') return openServiceModal();
+    if (setting.action === 'service') return navigateTo('service');
     if (setting.action === 'cart') return openCartModal();
     const link = setting.link?.trim();
     if (!link || !isSafeActionLink(link)) return;

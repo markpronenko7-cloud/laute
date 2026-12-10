@@ -298,7 +298,6 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   const [isPartnerModalOpen, setIsPartnerModalOpen] = useState(false);
-  const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
@@ -727,9 +726,6 @@ export const AppProvider = ({ children }) => {
     isPartnerModalOpen,
     openPartnerModal: () => setIsPartnerModalOpen(true),
     closePartnerModal: () => setIsPartnerModalOpen(false),
-    isServiceModalOpen,
-    openServiceModal: () => setIsServiceModalOpen(true),
-    closeServiceModal: () => setIsServiceModalOpen(false),
     isAIModalOpen,
     openAIModal: () => setIsAIModalOpen(true),
     closeAIModal: () => setIsAIModalOpen(false),

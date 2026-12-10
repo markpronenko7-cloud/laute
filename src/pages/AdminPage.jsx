@@ -1,6 +1,8 @@
 import { AdminTable } from '../components/AdminTable';
 import { InquirySettings } from '../components/builder/InquirySettings';
 import { WhereToBuyAdmin } from '../components/WhereToBuyAdmin';
+import { CatalogBrands, ServiceAdmin } from '../components/ServiceAdmin';
+import { serviceApi } from '../services/serviceApi';
 import { ButtonSettings } from '../components/builder/ButtonSettings';
 import { PartnerManagement } from '../components/partners/PartnerManagement';
 import { getEditableBlocks } from '../utils/pagePublication';
@@ -244,6 +246,7 @@ const ImageFieldEditor = ({ value, onChange, label = 'Изображение' })
 
 export const AdminPage = () => {
   const { adminSession } = useApp();
+  if (adminSession?.role === 'service_staff') return <ServiceAdmin standalone />;
   return adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />;
 };
 
@@ -272,7 +275,8 @@ const AdminPageInner = () => {
   const [initialPasswordConfirm, setInitialPasswordConfirm] = useState('');
 
   // Active Tab: 1 to 13
-  const [activeTab, setActiveTab] = useState(new URLSearchParams(location.search).has('buy_request') ? 'where-to-buy' : 'dashboard');
+  const [activeTab, setActiveTab] = useState(new URLSearchParams(location.search).has('service_request') ? 'service' :
+    new URLSearchParams(location.search).has('buy_request') ? 'where-to-buy' : 'dashboard');
   const [navSearch, setNavSearch] = useState('');
   const [dockOpen, setDockOpen] = useState(false);
   const dockRef = useRef(null);
@@ -392,6 +396,7 @@ const AdminPageInner = () => {
 
   // Excel State
   const [excelFile, setExcelFile] = useState(null);
+  const [sheetLink, setSheetLink] = useState('');
   const [isValidatingExcel, setIsValidatingExcel] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
   const [isCommittingExcel, setIsCommittingExcel] = useState(false);
@@ -1496,6 +1501,8 @@ const AdminPageInner = () => {
   // Navigation Items (15 Sections)
   const navItems = [
     { id: 'where-to-buy', label: 'Где купить', icon: MapPin },
+    { id: 'service', label: 'Сервис', icon: Shield },
+    { id: 'catalog-brands', label: 'Бренды', icon: Boxes },
     { id: 'partner-accounts', label: 'Кабинеты', icon: Shield },
     { id: 'dashboard', label: 'Обзор', icon: LayoutDashboard },
     {
@@ -1745,7 +1752,7 @@ const AdminPageInner = () => {
             <label className="studio-dock-search"><Search size={17}/><input autoFocus aria-label="Найти раздел" placeholder="Найти раздел…" value={navSearch} onChange={e => setNavSearch(e.target.value)}/></label>
             <div className="studio-dock-groups">{[
               {label:'Сайт и контент',ids:['pages','media','menu','buttons','languages','seo','editor']},
-              {label:'Товары и продажи',ids:['catalog','categories','stock','excel','where-to-buy','orders','partner-accounts','inquiry-emails']},
+              {label:'Товары и продажи',ids:['catalog','catalog-brands','categories','stock','excel','where-to-buy','service','orders','partner-accounts','inquiry-emails']},
               {label:'Публикация и система',ids:['dashboard','drafts','history','settings']},
             ].map(group => {
               const items=group.ids.map(id=>navItems.find(item=>item.id===id)).filter(item=>item.label.toLowerCase().includes(navSearch.toLowerCase()));
@@ -1791,6 +1798,8 @@ const AdminPageInner = () => {
           </div>}
 
           {activeTab === 'where-to-buy' && <WhereToBuyAdmin />}
+          {activeTab === 'service' && <ServiceAdmin />}
+          {activeTab === 'catalog-brands' && <CatalogBrands />}
           {activeTab === 'partner-accounts' && <PartnerManagement admin />}
           {activeTab === 'inquiry-emails' && <InquirySettings content={draftContent} onChange={setDraftContent} onOpen={setActiveTab} />}
           {activeTab === 'buttons' && <ButtonSettings content={draftContent} onChange={setDraftContent} />}
@@ -1823,7 +1832,7 @@ const AdminPageInner = () => {
                       key={p.id}
                       type="button"
                       className={`selector-tab-btn ${selectedPageForEditor === p.id ? 'active' : ''}`}
-                      onClick={() => setSelectedPageForEditor(p.id)}
+                      onClick={() => p.id === 'service' ? setActiveTab('service') : setSelectedPageForEditor(p.id)}
                     >
                       {p.title}
                     </button>
@@ -1864,7 +1873,6 @@ const AdminPageInner = () => {
                         selectedPageForEditor === 'contacts' ? 'Контакты' :
                         selectedPageForEditor === 'company' ? 'О компании' :
                         selectedPageForEditor === 'partners' ? 'Партнёрам' :
-                        selectedPageForEditor === 'service' ? 'Сервис' :
                         selectedPageForEditor === 'catalog' ? 'Каталог' :
                         selectedPageForEditor
                       }»
@@ -2643,6 +2651,7 @@ const AdminPageInner = () => {
                   <p className="view-subtitle">Управление позициями номенклатуры, ценами, описаниями, фотографиями и статусами</p>
                 </div>
                 <div className="header-actions">
+                  <button type="button" className="admin-btn admin-btn-outline admin-btn-sm" onClick={() => setActiveTab('catalog-brands')}>Бренды</button>
                   {selectedCatalogSkus.size > 0 && (
                     <button 
                       type="button" 
@@ -4147,6 +4156,25 @@ const AdminPageInner = () => {
                     <Upload size={26} />
                   </div>
                   <h3>Импорт каталога</h3>
+                  <form onSubmit={async event => {
+                    event.preventDefault();
+                    setIsValidatingExcel(true);
+                    setValidationResult(null);
+                    setExcelCommitStats(null);
+                    try {
+                      const blob = await serviceApi('import_sheet', { url: sheetLink.trim() }, getAuthToken(), true);
+                      const file = new File([blob], 'Google Sheets.xlsx', { type: blob.type });
+                      setExcelFile(file);
+                      setValidationResult(await validateExcelFile(file));
+                    } catch (err) {
+                      showNotice(err.code === 'sheet' ? 'Не удалось прочитать таблицу. Проверь доступ по ссылке или загрузи файл Excel.' : err.message, 'error');
+                    } finally { setIsValidatingExcel(false); }
+                  }}>
+                    <label className="service-admin-field">Ссылка на Google Таблицу с доступом на чтение по ссылке
+                      <input className="admin-input" type="url" value={sheetLink} onChange={event => setSheetLink(event.target.value)} required />
+                    </label>
+                    <button className="admin-btn admin-btn-outline admin-btn-sm" type="submit" disabled={isValidatingExcel || !sheetLink.trim()}>Проверить Google Таблицу</button>
+                  </form>
                   <p>Загрузи Excel или ZIP с одной таблицей и папкой фотографий и чертежей. Пути к файлам берутся из таблицы.</p>
                   <p>После подтверждения товары появятся на сайте. Чтобы скрыть товар, укажи «СКРЫТЬ» в столбце «Статус действия».</p>
                   <input

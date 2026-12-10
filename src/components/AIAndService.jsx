@@ -1,9 +1,9 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Sparkles, Clock, Check, ArrowRight, ShieldAlert, Cpu, Wrench } from 'lucide-react';
+import { Sparkles, Check, ArrowRight, ShieldAlert, Cpu, Wrench } from 'lucide-react';
 
 export const AIAndService = () => {
-  const { t, openAIModal, openServiceModal } = useApp();
+  const { t, openAIModal, navigateTo } = useApp();
 
   return (
     <section id="service" className="section section-alt">
@@ -55,16 +55,6 @@ export const AIAndService = () => {
                 {t.service.subtitle}
               </p>
 
-              <div className="sla-badge">
-                <div className="sla-badge-icon">
-                  <Clock size={20} />
-                </div>
-                <div>
-                  <div className="sla-title">{t.service.slaTitle}</div>
-                  <div className="sla-text">{t.service.slaDesc}</div>
-                </div>
-              </div>
-
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '24px' }}>
                 {t.service.steps.map((st, idx) => (
                   <div key={idx} style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -77,7 +67,7 @@ export const AIAndService = () => {
             </div>
 
             <div>
-              <button className="btn btn-primary" onClick={openServiceModal} style={{ width: '100%' }}>
+              <button className="btn btn-primary" onClick={() => navigateTo('service')} style={{ width: '100%' }}>
                 <span>{t.service.submitBtn}</span>
                 <ArrowRight size={16} />
               </button>
