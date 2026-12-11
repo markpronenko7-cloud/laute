@@ -102,6 +102,7 @@
 .buy-geography {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
   gap: 24px;
   padding-bottom: 28px;
   border-bottom: 1px solid var(--buy-line);
@@ -233,11 +234,11 @@
   .buy-links { padding-top: 16px; margin-top: 24px; gap: 8px 24px; }
   .buy-policy > div { padding: 24px; }
 }
-.buy-city-field { position: relative; min-width: 0; display: grid; align-content: start; gap: 8px; }
+.buy-city-field { min-width: 0; display: grid; align-content: start; gap: 8px; }
 .buy-city-control { position: relative; }
 .buy-page .buy-city-control input { padding-right: 48px; }
 .buy-city-control > button { position: absolute; inset: 1px 1px 1px auto; width: 45px; background: transparent; color: #34596b; border: 0; border-radius: 0 12px 12px 0; display: grid; place-items: center; cursor: pointer; }
-.buy-city-options { position: absolute; top: calc(100% + 6px); right: 0; left: 0; max-height: 260px; overflow: auto; margin: 0; padding: 6px; background: #fff; border: 1px solid #cddfe8; box-shadow: 0 18px 40px #15394a26; border-radius: 14px; list-style: none; }
+.buy-city-options { max-height: 260px; overflow: auto; margin: 0; padding: 6px; background: #fff; border: 1px solid #cddfe8; box-shadow: 0 12px 30px #15394a1a; border-radius: 14px; list-style: none; }
 .buy-city-options li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 12px; font-size: 1rem; line-height: 1.45; cursor: pointer; border-radius: 9px; }
 .buy-city-options li:is(:hover, .is-active), .buy-city-options li[aria-selected="true"] { background: #e7f3f8; color: #0a526f; }
 .buy-page :is(.buy-store, .buy-result-card, .buy-form, .buy-success) { border: 1px solid #e1e6eb; box-shadow: none; background: #fff; }
@@ -249,7 +250,6 @@
 
 @media (max-width: 600px) {
   .buy-geography { padding: 12px; gap: 10px; border-radius: 18px; }
-  .buy-city-options { min-width: min(230px, calc(100vw - 64px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .buy-page *, .buy-page *::before, .buy-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

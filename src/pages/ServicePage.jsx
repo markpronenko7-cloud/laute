@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bath, CheckCircle2, Droplets, Paperclip, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, Bath, Check, CheckCircle2, Droplets, Info, MapPin, Paperclip, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { serviceCopy as copy } from '../data/serviceCopy';
 import { serviceApi, submitService } from '../services/serviceApi';
@@ -12,6 +12,7 @@ const blank = () => ({ channel: '', contact: '', fields: {}, files: [], key: '' 
 const provisional = publicSettings(defaults, []);
 const errorCopy = { contact: 'contactError', country: 'countryError', settings: 'stale', upload: 'unavailable', language: 'unavailable', type: 'unavailable' };
 const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && parts);
+const products = [['mixer', Droplets], ['cabin', Bath]];
 
 export function ServicePage() {
   const { lang } = useApp();
@@ -29,6 +30,8 @@ export function ServicePage() {
   const busy = useRef(false);
   const request = useRef(0);
   const feedback = useRef(null);
+  const panelTitle = useRef(null);
+  const partsForm = useRef(null);
   const selected = config.countries.find(row => row.id === country);
   const draft = drafts[type];
   const form = config.forms[type];
@@ -61,6 +64,14 @@ export function ServicePage() {
     if (error || confirmation) feedback.current?.focus();
   }, [error, confirmation]);
 
+  useEffect(() => {
+    if (type) panelTitle.current?.focus();
+  }, [type]);
+
+  useEffect(() => {
+    if (parts) partsForm.current?.focus();
+  }, [parts]);
+
   const update = patch => setDrafts(old => ({ ...old, [type]: { ...old[type], ...patch } }));
   const setField = (id, value) => update({ fields: { ...draft.fields, [id]: value } });
 
@@ -76,6 +87,10 @@ export function ServicePage() {
   }
 
   function selectType(next) {
+    if (next === type) {
+      panelTitle.current?.focus();
+      return;
+    }
     setType(next);
     setError(null);
     setConfirmation(null);
@@ -126,12 +141,18 @@ export function ServicePage() {
   }
 
   function control(field) {
-    const { id, required, hint } = field;
+    const { id, hint } = field;
     const values = draft.fields;
     const name = local(field.label, lang);
+    const tip = local(hint, lang);
+    const hintId = 'service-hint-' + id;
+    const canUsePhoto = id === 'model' && form.fields.some(f => f.id === 'files' && f.enabled);
+    const unknownModel = canUsePhoto && type === 'mixer' && values.unknownModel;
+    const required = field.required && !unknownModel && !(canUsePhoto && type === 'cabin');
     const attributes = {
       id: 'service-' + id, name: id, value: values[id] || '',
       onChange: e => setField(id, e.target.value), required,
+      'aria-describedby': tip ? hintId : undefined,
       'aria-invalid': error?.field === id || undefined
     };
     const label = <label htmlFor={'service-' + id}>{name}{required ? ' *' : ''}</label>;
@@ -139,11 +160,19 @@ export function ServicePage() {
       ? [...config.brands.map(b => ({ id: b.id, label: b.name })), { id: 'other', label: t('other') }]
       : id === 'reason' ? form.reasons?.map(r => ({ id: r.id, label: local(r.label, lang) })) : null;
     if (id === 'files') return <div key={id} className="service-files">
-      {label}
-      <small>{t('fileLimits').replace('{count}', form.files.count).replace('{mb}', form.files.mb)
+      <label id="service-files-label" htmlFor="service-files">{name}{required ? ' *' : ''}</label>
+      <small id="service-file-limits">{t('fileLimits').replace('{count}', form.files.count).replace('{mb}', form.files.mb)
         .replace('{types}', form.files.types.map(mime => fileTypes[mime]).join(', '))}</small>
-      {local(hint, lang) && <small>{local(hint, lang)}</small>}
-      <input id="service-files" type="file" multiple accept={form.files.types.map(mime => mime === 'image/heic' ? 'image/heic,image/heif,.heic,.heif' : mime).join(',')} onChange={add} aria-label={t('addFiles')} />
+      {tip && <small id={hintId}>{tip}</small>}
+      <label className="service-upload">
+        <Paperclip size={18} aria-hidden="true" />
+        <span id="service-upload-action">{t('addFiles')}</span>
+        <input id="service-files" type="file" multiple onChange={add}
+          accept={form.files.types.map(mime => mime === 'image/heic' ? 'image/heic,image/heif,.heic,.heif' : mime).join(',')}
+          aria-labelledby="service-upload-action service-files-label"
+          aria-describedby={tip ? 'service-file-limits ' + hintId : 'service-file-limits'}
+          aria-invalid={error?.field === id || undefined} />
+      </label>
       {draft.files.length > 0 && <ul>
         {draft.files.map(({ id: fileId, file, kind }) => <li key={fileId}>
           <div className="service-file-name"><Paperclip size={16} aria-hidden="true" /><span>{file.name}</span></div>
@@ -169,12 +198,12 @@ export function ServicePage() {
         </select> :
         <input {...attributes} type={id === 'date' ? 'date' : 'text'} maxLength={fieldLimits[id]}
           autoComplete={id === 'name' ? 'name' : undefined}
-          disabled={id === 'model' && type === 'mixer' && values.unknownModel} />}
-      {local(hint, lang) && <small>{local(hint, lang)}</small>}
+          disabled={Boolean(unknownModel)} />}
+      {tip && <small id={hintId}>{tip}</small>}
       {id === 'brand' && values.brand === 'other' && <label className="service-secondary-field">{t('otherBrand')}
         <input value={values.otherBrand || ''} maxLength={120} onChange={e => setField('otherBrand', e.target.value)} />
       </label>}
-      {id === 'model' && type === 'mixer' && form.fields.some(f => f.id === 'files' && f.enabled) &&
+      {canUsePhoto && type === 'mixer' &&
         <label className="service-unknown"><input type="checkbox" checked={Boolean(values.unknownModel)}
           onChange={e => setField('unknownModel', e.target.checked)} />{t('unknown')}</label>}
     </div>;
@@ -183,43 +212,76 @@ export function ServicePage() {
   const channel = selected && config.channels.find(ch => ch.id === draft?.channel && selected.channels.includes(ch.id));
   const channels = selected?.channels.map(id => config.channels.find(ch => ch.id === id)).filter(Boolean);
   const statusText = error && t(errorCopy[error.code] || (copy[error.code] ? error.code : 'unavailable'));
+  const errorLabel = error?.field === 'contact' ? t('contact') : error?.field === 'channel' ? t('reply') :
+    local(form?.fields.find(field => field.id === error?.field)?.label, lang);
   const conf = confirmation?.confirmation;
 
   return <div className="service-center page-wrapper">
-    <header className="service-hero"><div className="container"><h1>{t('title')}</h1></div></header>
+    <header className="service-hero">
+      <div className="container service-hero-inner">
+        <div>
+          <h1>{t('title')}</h1>
+          <p>{t('intro')}</p>
+        </div>
+        <img src={import.meta.env.BASE_URL + 'images/campaign/service-support.webp'} alt="" width="1008" height="1260" />
+      </div>
+    </header>
     <div className="container service-content" id="service-form">
       <fieldset className="service-step" disabled={sending}>
         <legend>{t('country')}</legend>
         <div className="service-country-grid">
-          {config.countries.map(row => <button key={row.id} type="button" className="service-choice" aria-pressed={country === row.id}
-            onClick={() => selectCountry(row.id)}>{local(row.name, lang)}</button>)}
+          {config.countries.map(row => {
+            const Icon = country === row.id ? Check : MapPin;
+            return <button key={row.id} type="button" className="service-choice service-country" aria-pressed={country === row.id}
+              onClick={() => selectCountry(row.id)}>
+              <Icon size={16} aria-hidden="true" />{local(row.name, lang)}
+            </button>;
+          })}
         </div>
       </fieldset>
-      {pending && !selected && <p role="status">{t('loading')}</p>}
-      {loadError && <p className="service-warning" role="status">{t('loadError')}{' '}
-        <button type="button" className="service-link" onClick={load}>{t('tryAgain')}</button>
+      {pending && <p className="service-status" role="status">{t('loading')}</p>}
+      {loadError && <div className="service-status" role="status">
+        <Info size={20} aria-hidden="true" /><span>{t('loadError')}{' '}
+          <button type="button" className="service-link" onClick={load}>{t('tryAgain')}</button>
+        </span>
+      </div>}
+      {!pending && !loadError && !config.accepting && <p className="service-status" role="status">
+        <Info size={20} aria-hidden="true" />{t('closed')}
       </p>}
       {selected && <fieldset className="service-step" disabled={sending}>
         <legend>{t('product')}</legend>
         <div className="service-product-grid">
-          {[['mixer', Droplets], ['cabin', Bath]].map(([id, Icon]) =>
-            <button type="button" key={id} className="service-choice service-product" aria-pressed={type === id} onClick={() => selectType(id)}>
-              <Icon size={28} aria-hidden="true" /><span>{t(id)}</span><ArrowRight size={20} aria-hidden="true" />
+          {products.map(([id, Icon]) =>
+            <button type="button" key={id} className="service-choice service-product" aria-pressed={type === id}
+              aria-labelledby={'service-product-' + id} aria-describedby={'service-summary-' + id} onClick={() => selectType(id)}>
+              <span className="service-product-icon"><Icon size={23} aria-hidden="true" /></span>
+              <span>
+                <strong id={'service-product-' + id}>{t(id)}</strong>
+                <small id={'service-summary-' + id}>{t(id + 'Summary')}</small>
+              </span>
+              <ArrowDown className="service-product-arrow" size={18} aria-hidden="true" />
             </button>
           )}
         </div>
       </fieldset>}
-      {selected && form && <section className="service-panel" aria-label={t(type)}>
-        <h2>{t(type)}</h2>
+      {selected && form && <section className="service-panel" aria-labelledby="service-panel-title">
+        <div className="service-panel-country"><MapPin size={16} aria-hidden="true" />{local(selected.name, lang)}</div>
+        <h2 id="service-panel-title" tabIndex={-1} ref={panelTitle}>{t(type)}</h2>
         {type === 'cabin' && <>
           <p>{local(form.intro, lang)}</p>
-          {!parts && <button className="service-link" type="button" onClick={() => setParts(true)}>{t('parts')}</button>}
+          {!parts && <button className="service-link service-next" type="button" onClick={() => setParts(true)}>
+            {t('parts')}<ArrowDown size={16} aria-hidden="true" />
+          </button>}
         </>}
         {type === 'mixer' && <>
           <p>{format(local(form.intro, lang), { hours: config.hours })}</p>
           {selected.warranty ?
             <a className="service-link" href={selected.warranty} target="_blank" rel="noopener noreferrer">{t('warranty')}</a> :
-            <details className="service-warranty"><summary>{t('warranty')}</summary><p>{t('warrantyText')}</p></details>}
+            <details className="service-warranty">
+              <summary>{t('warranty')}</summary>
+              <p>{t('warrantyPending')}</p>
+              <p>{t('warrantyText')}</p>
+            </details>}
         </>}
         {formIsOpen(type, parts) && (conf ?
           <div ref={feedback} tabIndex={-1} className="service-success" role="status">
@@ -228,29 +290,34 @@ export function ServicePage() {
             <strong>{t('number')} {confirmation.number}</strong>
             <button type="button" className="service-link" onClick={reset}>{t('another')}</button>
           </div> :
-          <form onSubmit={submit} noValidate className="service-form" aria-busy={sending}>
+          <form onSubmit={submit} noValidate className="service-form" aria-busy={sending}
+            tabIndex={-1} ref={partsForm} aria-labelledby="service-panel-title">
             <fieldset disabled={sending} className="service-form-fields">
-              <div className="service-field">
-                <label htmlFor="service-channel">{t('reply')} *</label>
-                <select id="service-channel" value={channel?.id || ''} aria-invalid={error?.field === 'channel' || undefined}
-                  required onChange={e => { update({ channel: e.target.value, contact: '' }); setError(null); }}>
-                  <option value="">{t('select')}</option>
-                  {channels.map(ch => <option value={ch.id} key={ch.id}>{local(ch.title, lang)}</option>)}
-                </select>
+              <div className="service-form-fields service-reply-fields">
+                <div className="service-field">
+                  <label htmlFor="service-channel">{t('reply')} *</label>
+                  <select id="service-channel" value={channel?.id || ''} aria-invalid={error?.field === 'channel' || undefined}
+                    required onChange={e => { update({ channel: e.target.value, contact: '' }); setError(null); }}>
+                    <option value="">{t('select')}</option>
+                    {channels.map(ch => <option value={ch.id} key={ch.id}>{local(ch.title, lang)}</option>)}
+                  </select>
+                </div>
+                {channel && <div className="service-field"><label htmlFor="service-contact">{t('contact')} *</label>
+                  <input id="service-contact" type={channel.input} required value={draft.contact} maxLength={254} aria-invalid={error?.field === 'contact' || undefined}
+                    aria-describedby="service-contact-hint"
+                    autoComplete={channel.input === 'text' ? 'off' : channel.input} onChange={e => update({ contact: e.target.value })} />
+                  <small id="service-contact-hint">{local(channel.hint, lang)}</small>
+                </div>}
               </div>
-              {channel && <div className="service-field"><label htmlFor="service-contact">{t('contact')} *</label>
-                <input id="service-contact" type={channel.input} required value={draft.contact} maxLength={254} aria-invalid={error?.field === 'contact' || undefined}
-                  autoComplete={channel.input === 'text' ? 'off' : channel.input} onChange={e => update({ contact: e.target.value })} />
-                <small>{local(channel.hint, lang)}</small>
-              </div>}
               {form.fields.filter(f => f.enabled).map(control)}
             </fieldset>
-            {!pending && !config.accepting && !loadError && <p className="service-warning" role="status">{t('closed')}</p>}
-            {statusText && <p className="service-warning" role="alert" ref={feedback} tabIndex={-1}>{statusText}
+            {statusText && <div className="service-warning" role="alert" ref={feedback} tabIndex={-1}>
+              {errorLabel && <strong>{errorLabel}</strong>}
+              <span>{statusText}</span>
               {error.code === 'duplicate_conflict' && <button type="button" className="service-link" onClick={reset}>{t('draft')}</button>}
-            </p>}
+            </div>}
             <button type="submit" className="btn btn-primary" disabled={sending || pending || loadError || !config.accepting}>
-              {sending ? t('sending') : local(form.submit, lang)}
+              {sending ? t('sending') : local(form.submit, lang)}<ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
         )}

@@ -109,7 +109,10 @@ export async function setup() {
   const config = structuredClone(defaults);
   config.accepting = true;
   config.fallback = 'fallback@example.invalid';
-  for (const c of config.countries) c.email = c.id.toLowerCase() + '@example.invalid';
+  for (const c of config.countries) {
+    c.email = c.id.toLowerCase() + '@example.invalid';
+    c.warranty = 'https://example.invalid/warranty/' + c.id.toLowerCase();
+  }
   return { db, rpc, handler, call, json, submit, publish, config, mail, outcomes, objects,
     worker: () => handler(new Request(origin, { method:'POST',headers:{ 'x-laute-service-worker':workerProof },body:'{}' })),
     setProvider: value => { provider = value; }, setSend: method => { send = method; }, setWorkbook: value => { googleWorkbook = value; },
@@ -139,6 +142,11 @@ async function verify() {
     invalid.fallback = config.fallback;
     invalid.countries[0].channels = [];
     assert.equal((await publish(invalid)).field, 'country:RU');
+    invalid.countries[0].channels = config.countries[0].channels;
+    invalid.countries[0].warranty = '';
+    assert.equal((await publish(invalid)).field, 'warranty:RU');
+    invalid.accepting = false;
+    assert.equal(settingsError(invalid, true), '');
     f.setProvider(false);
     assert.equal((await publish(config)).error, 'provider');
     f.setProvider(true);

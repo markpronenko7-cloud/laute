@@ -124,6 +124,7 @@ export function settingsError(config, publishing = false) {
       !Array.isArray(c.channels) || new Set(c.channels).size !== c.channels.length ||
       c.channels.some(id => !config.channels.some(ch => ch.id === id)) ||
       (publishing && c.active && !c.channels.length)) return 'country:' + c.id;
+    if (publishing && config.accepting && c.active && !c.warranty) return 'warranty:' + c.id;
   }
   for (const type of types) {
     const form = config.forms?.[type];

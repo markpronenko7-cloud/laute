@@ -51,7 +51,8 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       ['США',['whatsapp','email']]
     ];
     await open();
-    assert.equal(await center.locator('h1').evaluate(node => getComputedStyle(node).color),'rgb(242, 247, 250)');
+    assert.equal(await center.locator('h1').evaluate(node => getComputedStyle(node).color),'rgb(32, 42, 50)');
+    await center.locator('.service-hero img').evaluate(image => image.decode());
     assert.equal(await form.count(),0);
     assert.deepEqual(await center.locator('.service-country-grid [aria-pressed=true]').count(),0);
     for (const [name,channels] of matrix) {
@@ -59,6 +60,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       await country('Смеситель').click();
       await form.waitFor();
       assert.deepEqual(await options(),channels);
+      assert.match(await center.getByRole('link',{name:'Условия гарантии на смесители'}).getAttribute('href'), /example\.invalid\/warranty\/[a-z]{2}$/);
       await country('Душевая кабина').click();
       if (name === 'РФ') {
         assert.equal(await form.count(),0);
@@ -67,6 +69,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       assert.deepEqual(await options(),channels);
       assert.doesNotMatch(await center.locator('.service-panel').innerText(),/36 час/);
       assert.equal(await form.locator('#service-brand').count(),0);
+      assert.equal(await form.locator('#service-model').getAttribute('required'),null);
     }
 
     await country('РФ').click();
@@ -74,7 +77,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await page.locator('#service-channel').selectOption('max');
     await page.locator('#service-contact').fill('+79995555555');
     await page.locator('#service-description').fill('Из телефона. Течёт корпус.');
-    await page.locator('#service-files').setInputFiles(['public/images/brass_eccentric_macro.jpg','public/media/digital-mixer-demo.mp4']);
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.locator('.service-upload').click()
+    ]);
+    await chooser.setFiles(['public/images/brass_eccentric_macro.jpg','public/media/digital-mixer-demo.mp4']);
     assert.equal(await center.locator('.service-files li').count(),2);
     await country('Китай').click();
     assert.deepEqual(await options(),['whatsapp','wechat','email']);
@@ -97,6 +104,9 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await switchLang('ENG');
     assert.equal(await country('China').getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#service-description').inputValue(),'Из телефона. Течёт корпус.');
+    await fs.mkdir('.temp/service-center-qa',{ recursive:true });
+    await page.evaluate(() => window.scrollTo(0,0));
+    await page.screenshot({path:'.temp/service-center-qa/mixer-mobile.png',fullPage:true,animations:'disabled'});
     await page.locator('#service-channel').selectOption('wechat');
     await page.locator('#service-contact').fill('wrong');
     await form.getByRole('button',{ name:'Submit service request' }).click();
@@ -126,6 +136,9 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
 
     await switchLang('КАЗ');
     assert.match(await center.locator('.service-success').innerText(),/Өтініш қабылданды/);
+    await switchLang('ENG');
+    assert.match(await center.locator('.service-success').innerText(),/Request received.*36 hours.*WeChat/s);
+    await switchLang('КАЗ');
     await country('Душ кабинасы').click();
     await page.locator('#service-channel').selectOption('email');
     await page.locator('#service-contact').fill('qa@example.invalid');
@@ -136,16 +149,36 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     assert.match(await center.locator('.service-success').innerText(),/Сұрау қабылданды/);
     assert.doesNotMatch(await center.locator('.service-success').innerText(),/36/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
-    await fs.mkdir('.temp/service-center-qa',{ recursive:true });
     await page.evaluate(() => window.scrollTo(0,0));
     await page.screenshot({path:'.temp/service-center-qa/mobile.png', fullPage:true, animations:'disabled'});
 
     const desktop = await browser.newPage({ viewport:{ width:1440,height:1000 } });
     await intercept(desktop);
+    await desktop.goto(base + 'service',{waitUntil:'domcontentloaded'});
+    const wide = desktop.locator('.service-center');
+    await wide.getByRole('button',{name:'РФ',exact:true}).click();
+    await wide.getByRole('button',{name:'Смеситель',exact:true}).click();
+    await desktop.locator('#service-channel').selectOption('email');
+    await desktop.locator('#service-contact').fill('qa-wide@example.invalid');
+    await wide.getByRole('button',{name:'Казахстан',exact:true}).click();
+    assert.equal(await desktop.locator('#service-channel').inputValue(),'email');
+    assert.equal(await desktop.locator('#service-contact').inputValue(),'qa-wide@example.invalid');
+    await desktop.evaluate(() => window.scrollTo(0,0));
+    await desktop.screenshot({path:'.temp/service-center-qa/mixer-wide.png',fullPage:true,animations:'disabled'});
+    await wide.getByRole('button',{name:'Душевая кабина',exact:true}).click();
+    assert.equal(await wide.locator('form').count(),0);
+    await wide.getByRole('button',{name:'Нужна запчасть? Уточнить наличие и цену'}).click();
+    await wide.locator('form').waitFor();
+    await desktop.evaluate(() => window.scrollTo(0,0));
+    await desktop.screenshot({path:'.temp/service-center-qa/cabin-wide.png',fullPage:true,animations:'disabled'});
+
     await desktop.addInitScript(() => localStorage.setItem('laute_admin_token','qa-admin'));
-    await desktop.route('**/rest/v1/rpc/laute_buy', route => route.fulfill({
-      json:{ valid:true,success:true,session:{ id:'qa',role:'admin',title:'Администратор LAUTE' } }
-    }));
+    await desktop.route('**/rest/v1/rpc/laute_buy', route => {
+      const { p_action } = route.request().postDataJSON();
+      if (p_action === 'directory') return route.fulfill({ json:{ territories:[] } });
+      if (p_action !== 'session') return route.fulfill({ status:400, json:{ error:'test_route' } });
+      return route.fulfill({ json:{ valid:true,success:true,session:{ id:'qa',role:'admin',title:'Администратор LAUTE' } } });
+    });
     await desktop.goto(base + 'admin?service_request=' + saved.id,{waitUntil:'domcontentloaded'});
     await desktop.getByRole('heading',{ name:new RegExp(saved.number) }).waitFor();
     assert.match(await desktop.locator('.service-admin-detail').innerText(),/wechat_123/);
@@ -153,7 +186,15 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await desktop.getByRole('button',{ name:'Предпросмотр публикации' }).click();
     assert.match(await desktop.getByRole('heading',{name:'Маршруты после публикации'}).locator('..').innerText(),/ru@example.invalid/);
     await desktop.getByRole('button',{ name:'Формы',exact:true }).click();
+    await desktop.getByRole('button',{ name:'Добавить вариант',exact:true }).first().click();
+    const newReason = desktop.locator('label').filter({ hasText:/^o-[a-f0-9-]{36}$/ }).locator('input');
+    await newReason.fill('Тестовая причина');
+    for (const [locale, title] of [['kz','Тест себебі'],['en','Test reason']]) {
+      await desktop.getByLabel('Язык редактирования').selectOption(locale);
+      await newReason.fill(title);
+    }
     await desktop.getByLabel('Часы до первого ответа в рабочие дни').fill('48');
+    await desktop.getByLabel('Максимум МБ на файл').fill('1');
     await desktop.getByRole('button',{ name:'Сохранить черновик' }).click();
     await desktop.getByText('Черновик сохранён.').waitFor();
     assert.equal((await f.json('config_public')).hours,36);
@@ -161,6 +202,31 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await desktop.getByRole('button',{ name:'Опубликовать настройки' }).click();
     await desktop.getByText('Настройки опубликованы.').waitFor();
     assert.equal((await f.json('config_public')).hours,48);
+    assert.equal((await f.json('config_public')).forms.mixer.reasons.at(-1).label.en,'Test reason');
+
+    await desktop.setViewportSize({width:320,height:740});
+    await desktop.goto(base + 'service',{waitUntil:'domcontentloaded'});
+    await wide.getByRole('button',{name:'РФ',exact:true}).click();
+    await wide.getByRole('button',{name:'Смеситель',exact:true}).click();
+    await wide.getByText(/48 часов/).waitFor();
+    assert.match(await wide.locator('.service-panel > p').innerText(),/48 часов/);
+    assert.match(await wide.locator('#service-file-limits').innerText(),/по 1 МБ/);
+    assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await desktop.locator('#service-files').setInputFiles({name:'too-big.jpg',mimeType:'image/jpeg',buffer:Buffer.alloc(1048577)});
+    await wide.getByText('Размер файла или общий объём превышает лимит.').waitFor();
+    assert.equal(await wide.locator('.service-files li').count(),0);
+    await desktop.locator('#service-channel').selectOption('email');
+    await desktop.locator('#service-contact').fill('qa-wide@example.invalid');
+    await desktop.locator('#service-name').fill('QA browser');
+    await desktop.locator('#service-store').fill('Online seller');
+    await desktop.locator('#service-date').fill('2025-01-11');
+    await desktop.locator('#service-brand').selectOption({label:'LAUTE'});
+    await desktop.locator('#service-model').fill('SKU-123');
+    await desktop.locator('#service-reason').selectOption({label:'Тестовая причина'});
+    await desktop.locator('#service-description').fill('Новое обращение для проверки срока.');
+    await wide.getByRole('button',{name:'Отправить обращение'}).click();
+    await wide.locator('.service-success').waitFor();
+    assert.match(await wide.locator('.service-success').innerText(),/48 часов/);
     assert.deepEqual(errors,[]);
     console.log('Browser acceptance passed: mobile five-country matrix, three languages, actual JPEG and MP4, retry, CMS draft and publication.');
   } finally { await browser.close(); await new Promise(resolve => relay.close(resolve)); await f.db.close(); }

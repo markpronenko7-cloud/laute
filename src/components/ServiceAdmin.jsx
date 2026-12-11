@@ -38,7 +38,7 @@ function useOperation() {
       await task();
       if (success) setNotice({ text: success });
     } catch (e) {
-      const field = e.field && (configFields[e.field] || e.field.replace('country:', 'страна '));
+      const field = e.field && (configFields[e.field] || e.field.replace('country:', 'страна ').replace('warranty:', 'ссылка на гарантию для '));
       setNotice({ text: (messages[e.code] || 'Не удалось выполнить операцию.') + (field ? ' — ' + field : ''), failure: true });
     } finally { setBusy(false); }
   }
@@ -143,7 +143,7 @@ function OptionEditor({ title, options, lang, onChange }) {
         <Check label="Включено" checked={o.active} onChange={e => update({ active: e.target.checked })} />
       </div>;
     })}
-    <Button onClick={() => onChange([...options, { id: crypto.randomUUID(), label: tr('', '', ''), active: true }])} disabled={options.length >= 60}>Добавить вариант</Button>
+    <Button onClick={() => onChange([...options, { id: 'o-' + crypto.randomUUID(), label: tr('', '', ''), active: true }])} disabled={options.length >= 60}>Добавить вариант</Button>
   </section>;
 }
 

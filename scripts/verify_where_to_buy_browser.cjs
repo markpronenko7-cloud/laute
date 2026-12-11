@@ -133,6 +133,26 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       await page.locator(".buy-empty button").click();
       await requestButton.waitFor();
       check(await requestButton.isVisible(), `${lang}: search recovers after retry`);
+
+      await page.locator(".buy-geography select").selectOption("RU");
+      const picker = page.locator(".buy-city-control > button");
+      const cityField = page.locator("#buy-city");
+      const list = page.getByRole("listbox");
+      const cityOptions = list.getByRole("option");
+      await picker.click();
+      const noStoreCity = (await cityOptions.first().innerText()).trim();
+      await cityField.press("ArrowDown");
+      await cityField.press("Enter");
+      check(await cityField.inputValue() === noStoreCity, `${lang} ${width}: select a city by keyboard after switching country`);
+      await requestButton.waitFor();
+      await picker.click();
+      check(await list.evaluate(el => el.getBoundingClientRect().bottom <=
+        document.querySelector(".buy-result-card").getBoundingClientRect().top),
+        `${lang} ${width}: delivery message sits below the full city list`);
+      const nextOption = cityOptions.last();
+      const nextCity = (await nextOption.innerText()).trim();
+      await nextOption.click();
+      check(await cityField.inputValue() === nextCity, `${lang} ${width}: last city is clickable over empty results`);
       await page.close();
       check(errors.length === 0, `${lang}: no runtime errors: ${errors}`);
     }

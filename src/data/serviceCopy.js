@@ -3,16 +3,28 @@ import { tr } from '../../supabase/functions/laute-service/settings.js';
 
 export const serviceCopy = {
   title: tr('Первый цифровой сервисный центр LAUTE', 'LAUTE алғашқы цифрлық сервис орталығы', 'LAUTE First Digital Service Center'),
+  intro: tr(
+    'Здесь можно обратиться в сервис по смесителю или уточнить наличие и цену запчасти для душевой кабины.',
+    'Мұнда араластырғыш бойынша сервиске жүгінуге немесе душ кабинасы бөлшегінің бағасы мен бар-жоғын білуге болады.',
+    'Request service for a faucet or check the price and availability of a shower enclosure part.'
+  ),
   country: tr('В какой стране вы обращаетесь в сервис?', 'Сервиске қай елде жүгінесіз?', 'Which country are you requesting service in?'),
   product: tr('Выберите изделие', 'Бұйымды таңдаңыз', 'Select your product'),
   mixer: tr('Смеситель', 'Араластырғыш', 'Faucet'),
   cabin: tr('Душевая кабина', 'Душ кабинасы', 'Shower enclosure'),
+  mixerSummary: tr('Гарантия и обращение в сервис', 'Кепілдік және сервистік өтініш', 'Warranty and service requests'),
+  cabinSummary: tr('Вопросы монтажа и запчастей', 'Орнату және қосалқы бөлшектер', 'Installation guidance and spare parts'),
   parts: tr('Нужна запчасть? Уточнить наличие и цену', 'Қосалқы бөлшек керек пе? Бағасы мен бар-жоғын біліңіз', 'Need a spare part? Check price and availability'),
   warranty: tr('Условия гарантии на смесители', 'Араластырғыштардың кепілдік шарттары', 'Faucet warranty terms'),
+  warrantyPending: tr(
+    'Условия для этой страны ещё не опубликованы. Проверьте гарантийный талон вашей модели.',
+    'Бұл елдің кепілдік шарттары әлі жарияланбаған. Моделіңіздің кепілдік талонын қараңыз.',
+    'Warranty terms for this country have yet to be published. Check the warranty card for your model.'
+  ),
   warrantyText: tr(
-    'Срок и условия гарантии указаны в талоне вашей модели. Гарантия покрывает производственные дефекты и дефекты материалов в пределах указанного срока. Сохраните чек, талон и по возможности упаковку. Механические повреждения при неправильном монтаже и повреждения от агрессивных чистящих средств исключены.',
-    'Кепілдік мерзімі мен шарттары модельдің кепілдік талонында көрсетілген. Кепілдік көрсетілген мерзімде өндірістік және материал ақауларына қолданылады. Түбіртекті, талонды және мүмкін болса қаптаманы сақтаңыз. Қате орнатудан немесе агрессивті тазартқыштардан болған зақым кепілдікке кірмейді.',
-    'See your model’s warranty card for its terms and duration. The warranty covers manufacturing and material defects during that period. Keep your receipt, warranty card and packaging where possible. Damage caused by improper installation or harsh cleaning products is excluded.'
+    'Гарантия покрывает производственные дефекты и дефекты материалов в пределах срока, указанного в талоне. Сохраните чек, талон и по возможности упаковку. Механические повреждения при неправильном монтаже и повреждения от агрессивных чистящих средств исключены.',
+    'Кепілдік талонда көрсетілген мерзімде өндірістік және материал ақауларына қолданылады. Түбіртекті, талонды және мүмкін болса қаптаманы сақтаңыз. Қате орнатудан немесе агрессивті тазартқыштардан болған зақым кепілдікке кірмейді.',
+    'The warranty covers manufacturing and material defects during the period stated on the warranty card. Keep your receipt, warranty card and packaging where possible. Damage caused by improper installation or harsh cleaning products is excluded.'
   ),
   reply: tr('Куда вам ответить?', 'Сізге қайда жауап берейік?', 'Where should we reply?'),
   contact: tr('Контакт для ответа', 'Жауап алуға арналған байланыс дерегі', 'Contact for reply'),
