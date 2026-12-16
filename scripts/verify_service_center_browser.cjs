@@ -51,7 +51,9 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       ['США',['whatsapp','email']]
     ];
     await open();
-    assert.equal(await center.locator('h1').evaluate(node => getComputedStyle(node).color),'rgb(32, 42, 50)');
+    assert.equal(await center.locator('h1').evaluate(node => getComputedStyle(node).color),'rgb(255, 255, 255)');
+    assert.equal(await center.locator('.service-product:disabled').count(), 2);
+    await center.locator('.service-product img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     await center.locator('.service-hero img').evaluate(image => image.decode());
     assert.equal(await form.count(),0);
     assert.deepEqual(await center.locator('.service-country-grid [aria-pressed=true]').count(),0);
@@ -156,7 +158,14 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await intercept(desktop);
     await desktop.goto(base + 'service',{waitUntil:'domcontentloaded'});
     const wide = desktop.locator('.service-center');
+    await wide.waitFor();
+    await desktop.setViewportSize({width:1440,height:2200});
+    const footerGap = () => desktop.locator('footer.footer').evaluate(footer =>
+      document.documentElement.scrollHeight - (footer.getBoundingClientRect().bottom + scrollY));
+    assert.ok(Math.abs(await footerGap()) <= 1, 'Footer reaches the bottom on tall screens');
     await wide.getByRole('button',{name:'РФ',exact:true}).click();
+    assert.ok(Math.abs(await footerGap()) <= 1, 'No gap after selecting a country');
+    await desktop.setViewportSize({width:1440,height:1000});
     await wide.getByRole('button',{name:'Смеситель',exact:true}).click();
     await desktop.locator('#service-channel').selectOption('email');
     await desktop.locator('#service-contact').fill('qa-wide@example.invalid');

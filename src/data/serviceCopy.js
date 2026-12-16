@@ -9,6 +9,17 @@ export const serviceCopy = {
     'Request service for a faucet or check the price and availability of a shower enclosure part.'
   ),
   country: tr('В какой стране вы обращаетесь в сервис?', 'Сервиске қай елде жүгінесіз?', 'Which country are you requesting service in?'),
+  prepare: tr('Что подготовить для обращения', 'Өтініш беру үшін не дайындау керек', 'What to have ready'),
+  mixerTip: tr(
+    'Сфотографируйте смеситель целиком. Если есть протечка, покажите на фото, где появляется вода.',
+    'Араластырғышты толық суретке түсіріңіз. Су ақса, суретте қай жерден ағатынын көрсетіңіз.',
+    'Take a photo of the whole faucet. If it leaks, show where the water appears.'
+  ),
+  cabinTip: tr(
+    'Снимите деталь крупным планом и покажите, где она крепится. Если знаете модель кабины, запишите её.',
+    'Бөлшекті жақыннан суретке түсіріп, бекітілетін жерін көрсетіңіз. Кабина моделін білсеңіз, жазып алыңыз.',
+    'Take a close-up of the part and show where it fits. Note the enclosure model if you know it.'
+  ),
   product: tr('Выберите изделие', 'Бұйымды таңдаңыз', 'Select your product'),
   mixer: tr('Смеситель', 'Араластырғыш', 'Faucet'),
   cabin: tr('Душевая кабина', 'Душ кабинасы', 'Shower enclosure'),

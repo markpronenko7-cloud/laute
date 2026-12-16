@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Bath, Check, CheckCircle2, Droplets, Info, MapPin, Paperclip, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, CheckCircle2, Info, MapPin, Paperclip, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { serviceCopy as copy } from '../data/serviceCopy';
 import { serviceApi, submitService } from '../services/serviceApi';
@@ -12,7 +12,7 @@ const blank = () => ({ channel: '', contact: '', fields: {}, files: [], key: '' 
 const provisional = publicSettings(defaults, []);
 const errorCopy = { contact: 'contactError', country: 'countryError', settings: 'stale', upload: 'unavailable', language: 'unavailable', type: 'unavailable' };
 const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && parts);
-const products = [['mixer', Droplets], ['cabin', Bath]];
+const products = [['mixer', 'partnership/ethereum-interior-v2'], ['cabin', 'campaign/arbitrum']];
 
 export function ServicePage() {
   const { lang } = useApp();
@@ -223,20 +223,19 @@ export function ServicePage() {
           <h1>{t('title')}</h1>
           <p>{t('intro')}</p>
         </div>
-        <img src={import.meta.env.BASE_URL + 'images/campaign/service-support.webp'} alt="" width="1008" height="1260" />
+        <img src={import.meta.env.BASE_URL + 'images/campaign/hero-six.webp'} alt="" />
       </div>
     </header>
     <div className="container service-content" id="service-form">
       <fieldset className="service-step" disabled={sending}>
         <legend>{t('country')}</legend>
         <div className="service-country-grid">
-          {config.countries.map(row => {
-            const Icon = country === row.id ? Check : MapPin;
-            return <button key={row.id} type="button" className="service-choice service-country" aria-pressed={country === row.id}
+          {config.countries.map(row => (
+            <button key={row.id} type="button" className="service-choice service-country" aria-pressed={country === row.id}
               onClick={() => selectCountry(row.id)}>
-              <Icon size={16} aria-hidden="true" />{local(row.name, lang)}
-            </button>;
-          })}
+              {country === row.id && <Check size={16} aria-hidden="true" />}{local(row.name, lang)}
+            </button>
+          ))}
         </div>
       </fieldset>
       {pending && <p className="service-status" role="status">{t('loading')}</p>}
@@ -248,22 +247,23 @@ export function ServicePage() {
       {!pending && !loadError && !config.accepting && <p className="service-status" role="status">
         <Info size={20} aria-hidden="true" />{t('closed')}
       </p>}
-      {selected && <fieldset className="service-step" disabled={sending}>
-        <legend>{t('product')}</legend>
+      <fieldset className="service-step" disabled={sending}>
+        <legend>{t(selected ? 'product' : 'prepare')}</legend>
         <div className="service-product-grid">
-          {products.map(([id, Icon]) =>
-            <button type="button" key={id} className="service-choice service-product" aria-pressed={type === id}
-              aria-labelledby={'service-product-' + id} aria-describedby={'service-summary-' + id} onClick={() => selectType(id)}>
-              <span className="service-product-icon"><Icon size={23} aria-hidden="true" /></span>
-              <span>
+          {products.map(([id, photo]) =>
+            <button type="button" key={id} disabled={!selected} className="service-choice service-product" aria-pressed={type === id}
+              aria-labelledby={'service-product-' + id} aria-describedby={`service-summary-${id} service-tip-${id}`} onClick={() => selectType(id)}>
+              <img src={import.meta.env.BASE_URL + 'images/' + photo + '.webp'} alt="" />
+              <span className="service-description">
                 <strong id={'service-product-' + id}>{t(id)}</strong>
-                <small id={'service-summary-' + id}>{t(id + 'Summary')}</small>
+                <span id={'service-summary-' + id}>{t(id + 'Summary')}</span>
+                <small id={'service-tip-' + id}>{t(id + 'Tip')}</small>
               </span>
-              <ArrowDown className="service-product-arrow" size={18} aria-hidden="true" />
+              {selected && <ArrowDown className="service-product-arrow" size={22} aria-hidden="true" />}
             </button>
           )}
         </div>
-      </fieldset>}
+      </fieldset>
       {selected && form && <section className="service-panel" aria-labelledby="service-panel-title">
         <div className="service-panel-country"><MapPin size={16} aria-hidden="true" />{local(selected.name, lang)}</div>
         <h2 id="service-panel-title" tabIndex={-1} ref={panelTitle}>{t(type)}</h2>

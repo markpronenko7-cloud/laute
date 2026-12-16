@@ -235,33 +235,12 @@ export const WhereToBuyPage = () => {
   // Manufacturing contacts belong on Contacts unless sales are explicitly listed.
   const localContacts = (result?.contacts || []).filter(point => point.kind !== "factory"
     || point.data.functions?.some(service => ["retail", "wholesale"].includes(service)));
-  const focusSearch = (event) => {
-    event.preventDefault();
-    document.getElementById("buy-city")?.focus({ preventScroll: true });
-    document.getElementById("buy-search")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
-    });
-  };
   return (
     <div className="page-wrapper buy-page">
       <header className="buy-heading">
         <div className="container buy-hero">
-          <div>
-            <h1>{c.title}</h1>
-          </div>
-          <div className="buy-hero-intro">
-            <p>{c.subtitle}</p>
-            <a
-              className="btn buy-search-link"
-              href="#buy-search"
-              onClick={focusSearch}
-            >
-              {c.findStore}
-            </a>
-          </div>
+          <h1>{c.title}</h1>
+          <p>{c.subtitle}</p>
         </div>
       </header>
       <section

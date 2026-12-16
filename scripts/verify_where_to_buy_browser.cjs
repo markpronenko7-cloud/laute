@@ -73,7 +73,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         localStorage.setItem("laute_region", "kz");
       }, lang);
       await page.goto(base + "where-to-buy");
-      check(await page.locator('.buy-heading').evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)'), `${lang}: clean white heading`);
+      check(await page.locator('.buy-heading').evaluate(el => getComputedStyle(el).backgroundImage.includes('laute-showroom.webp')), `${lang}: showroom photo behind heading`);
       check(await page.locator('.buy-water').count() === 0, `${lang}: no decorative water banner`);
       check(await page.locator('.buy-admin-add').count() === 0, `${lang}: public page has no administrative create action`);
       await page
@@ -124,9 +124,9 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         const r = el.getBoundingClientRect();
         return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       }), `${lang}: enquiry button is not covered by the consultant`);
-      await page.locator(".buy-search-link").click();
+      await page.locator("#buy-city").click();
       check(await page.locator("#buy-city").evaluate(el => el === document.activeElement),
-        `${lang}: hero link focuses city input`);
+        `${lang}: city input receives focus directly`);
       failSearch = true;
       await page.locator("#buy-city").fill("QA нет точек retry");
       await page.locator(".buy-empty button").waitFor();

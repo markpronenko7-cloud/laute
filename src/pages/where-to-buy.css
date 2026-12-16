@@ -19,42 +19,45 @@
   padding-inline: max(clamp(20px, 4.5vw, 64px), var(--sal), var(--sar));
 }
 .buy-heading {
-  background: #fff;
-  color: var(--buy-ink);
-  padding: calc(var(--header-height) + var(--sat, 0px) + 36px) 0 36px;
-  border-bottom: 1px solid #e4e8ec;
-}
-.buy-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(32px, 7vw, 96px);
-  align-items: end;
-}
-.buy-kicker {
-  display: block;
-  color: #c0c9ce;
-  font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  margin-bottom: 22px;
+  background: linear-gradient(90deg, #231d18cf, #261e1680 54%, transparent 88%),
+    #44392f url('/images/partnership/laute-showroom.webp') center 53% / cover;
+  padding: calc(var(--header-height) + var(--sat, 0px) + clamp(32px, 5vw, 82px)) 0 clamp(80px, 9vw, 140px);
 }
 .buy-heading h1 {
-  color: var(--buy-ink);
-  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  color: white;
+  font-size: clamp(2.3rem, 5.4vw, 5.6rem);
   font-weight: 500;
-  letter-spacing: -0.055em;
+  letter-spacing: -.055em;
   line-height: 1.06;
-  max-width: none;
   margin: 0;
-  text-wrap: balance;
 }
-.buy-heading p {
-  color: var(--buy-muted);
-  font-size: 1rem;
-  line-height: 1.65;
-  max-width: 430px;
-  margin: 0 0 12px;
+.buy-heading p { color: white; font-size: 1.08rem; line-height: 1.5; max-width: 43ch; margin: 14px 0 0; }
+.buy-body > .buy-search-top, .buy-body > .buy-geography {
+  background: white;
+  padding: 24px clamp(22px, 3vw, 40px);
+  border: none;
+  border-radius: 24px 24px 0 0;
+  margin: -60px 0 0;
+}
+.buy-body > .buy-geography { margin: 0 0 22px; border-radius: 0 0 24px 24px; padding-top: 0; }
+@media (max-width: 768px) {
+  .buy-heading { padding-top: calc(var(--header-height-mobile) + var(--sat, 0px) + 36px); background-position: 70% center; }
+}
+@media (max-width: 600px) {
+  .buy-heading { padding-bottom: 60px; background-image: linear-gradient(90deg, #201913cf, #211b1555), url('/images/partnership/laute-showroom.webp'); }
+  .buy-heading h1 { font-size: clamp(1.75rem, 9vw, 2.6rem); }
+  .buy-heading p { font-size: .94rem; max-width: 94%; margin-top: 10px; }
+  .buy-body > .buy-search-top { margin-top: -36px; padding: 12px 12px 16px; }
+  .buy-body > .buy-geography { padding: 0 12px 18px; margin-bottom: 16px; }
+}
+@media (max-width: 360px) {
+  .buy-heading { padding-block: calc(var(--header-height-mobile) + var(--sat, 0px) + 22px) 52px; }
+  .buy-page .buy-result-card { padding: 16px; }
+}
+@media (min-width: 769px) and (max-height: 800px) {
+  .buy-heading { padding-block: calc(var(--header-height) + 30px) 80px; }
+  .buy-heading h1 { font-size: 3.5rem; }
+  .buy-body > .buy-search-top { padding-block: 14px; }
 }
 .buy-page .btn {
   min-height: 48px;
@@ -68,16 +71,13 @@
   border-radius: 999px;
   transition: background 160ms ease, color 160ms ease;
 }
-.buy-page .buy-search-link { background: #eef2f6; color: #284d6c; border: 0; }
-.buy-page .buy-search-link:hover { background: #e4e9ed; }
 .buy-page .btn-primary { background: var(--button-blue); color: #fff; border: 1px solid transparent; }
 .buy-page .btn-primary:hover { background: var(--button-blue-hover); color: #fff; transform: none; box-shadow: none; }
 .buy-page .buy-secondary { background: #eef2f5; color: var(--buy-ink); border: 1px solid transparent; }
 .buy-page .buy-secondary:hover { background: #e1e7eb; }
 .buy-page :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #426889; outline-offset: 4px; }
-.buy-heading :is(a, button):focus-visible { outline-color: #426889; }
 .buy-body {
-  padding-top: 32px;
+  padding-top: 0;
   padding-bottom: 48px;
   scroll-margin-top: calc(var(--header-height) + var(--sat, 0px) + 16px);
 }
@@ -188,8 +188,6 @@
 .buy-policy h2 { font-size: 1.5rem; margin-top: 0; }
 
 @media (max-width: 900px) {
-  .buy-hero { gap: 32px; }
-  .buy-heading { padding-top: calc(var(--header-height-mobile) + var(--sat, 0px) + 32px); }
   .buy-result-card { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .buy-result-card > .btn { justify-self: start; max-width: 100%; }
   .buy-search-top { align-items: start; }
@@ -197,13 +195,7 @@
 }
 @media (max-width: 600px) {
   .contacts-page-wrap .buy-store { padding: 20px; }
-  .buy-heading { padding: calc(var(--header-height-mobile) + var(--sat, 0px) + 20px) 0 20px; }
-  .buy-hero { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .buy-kicker { display: none; }
-  .buy-heading h1 { max-width: none; font-size: clamp(1.75rem, 8.5vw, 2.25rem); line-height: 1.1; letter-spacing: -0.05em; text-wrap: initial; }
-  .buy-heading p { display: block; margin: 0 0 8px; font-size: .9375rem; }
-  .buy-page .buy-search-link { padding: 8px 16px; min-height: 44px; }
-  .buy-body { padding-top: 20px; padding-bottom: 28px; }
+  .buy-body { padding-bottom: 28px; }
   .buy-search-top { display: block; margin-bottom: 16px; }
   .buy-page .buy-search-top h2 { display: none; }
   .buy-tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 22px; }
@@ -242,14 +234,16 @@
 .buy-city-options li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 12px; font-size: 1rem; line-height: 1.45; cursor: pointer; border-radius: 9px; }
 .buy-city-options li:is(:hover, .is-active), .buy-city-options li[aria-selected="true"] { background: #e7f3f8; color: #0a526f; }
 .buy-page :is(.buy-store, .buy-result-card, .buy-form, .buy-success) { border: 1px solid #e1e6eb; box-shadow: none; background: #fff; }
-.buy-page .buy-result-card { position: relative; overflow: hidden; border-left: 3px solid #1b8bb1; }
+.buy-page .buy-result-card { position: relative; overflow: hidden; background: linear-gradient(115deg, #e0edf3, #f1f5f7); border: none; }
 .buy-page .buy-point-kind { color: #146380; font-size: .875rem; line-height: 1.6; }
 .buy-local-contacts { margin-top: 24px; display: grid; gap: 16px; }
 .buy-local-contacts > h2 { margin-bottom: 0; }
 .buy-page .buy-phone { color: #075b7e; }
 
 @media (max-width: 600px) {
-  .buy-geography { padding: 12px; gap: 10px; border-radius: 18px; }
+  .buy-geography { gap: 10px; }
+  .buy-page .buy-city-control input { padding-inline: 9px 42px; }
+  .buy-page .buy-geography select { padding-inline: 8px 24px; background-position: right 4px center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .buy-page *, .buy-page *::before, .buy-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
