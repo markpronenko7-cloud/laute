@@ -9358,3 +9358,37 @@ a.collection-gallery-item { cursor: pointer; color: inherit; }
   .cart-item-confirmation { animation: laute-cart-confirmation 440ms ease-out; }
   .product-detail-modal { animation: laute-product-details-in 200ms ease-out both; }
 }
+
+@keyframes laute-photo-reveal {
+  from { transform: scale(1.075); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buy-heading::before, .service-hero img {
+    animation: laute-photo-reveal 4.8s cubic-bezier(.22,.55,.35,1);
+  }
+}
+
+/* Shared frosted controls retain dark lettering even over bright photography. */
+body .header .header-container .header-right :is(.select-trigger, .cabinet-btn),
+.header .mobile-actions .btn-outline,
+.header .mobile-selectors :is(.lang-btn, .region-chip):not(.active) {
+  color: #142a40;
+  background: linear-gradient(125deg, #ffffffdc, #dceef6aa 57%, #f6fcffd1);
+  border-color: #ffffffa6;
+  box-shadow: inset 0 1px 1px #ffffffdf, inset 0 -1px 1px #829cb345, 0 3px 12px #112c4219;
+  text-shadow: none;
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+body .header .header-container .header-right .select-trigger :is(.select-icon, .arrow-icon) { color: inherit; }
+body .header .header-container .header-right :is(.select-trigger, .cabinet-btn):is(:hover, :focus-visible, [aria-expanded=true]),
+.header .mobile-actions .btn-outline:hover {
+  background: linear-gradient(130deg, #fff, #d6ebfbef);
+  border-color: #94bed8;
+  color: #0c3254;
+}
+.header .header-right :is(.select-trigger, .cabinet-btn):focus-visible {
+  outline: 2px solid #2781bb;
+  outline-offset: 2px;
+}

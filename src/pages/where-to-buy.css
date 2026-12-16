@@ -19,9 +19,19 @@
   padding-inline: max(clamp(20px, 4.5vw, 64px), var(--sal), var(--sar));
 }
 .buy-heading {
-  background: linear-gradient(90deg, #231d18cf, #261e1680 54%, transparent 88%),
-    #44392f url('/images/partnership/laute-showroom.webp') center 53% / cover;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #44392f;
   padding: calc(var(--header-height) + var(--sat, 0px) + clamp(32px, 5vw, 82px)) 0 clamp(80px, 9vw, 140px);
+}
+.buy-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #231d18cf, #261e1680 54%, transparent 88%),
+    url('/images/partnership/laute-showroom.webp') center 53% / cover;
 }
 .buy-heading h1 {
   color: white;
@@ -41,10 +51,12 @@
 }
 .buy-body > .buy-geography { margin: 0 0 22px; border-radius: 0 0 24px 24px; padding-top: 0; }
 @media (max-width: 768px) {
-  .buy-heading { padding-top: calc(var(--header-height-mobile) + var(--sat, 0px) + 36px); background-position: 70% center; }
+  .buy-heading { padding-top: calc(var(--header-height-mobile) + var(--sat, 0px) + 36px); }
+  .buy-heading::before { background-position: 70% center; }
 }
 @media (max-width: 600px) {
-  .buy-heading { padding-bottom: 60px; background-image: linear-gradient(90deg, #201913cf, #211b1555), url('/images/partnership/laute-showroom.webp'); }
+  .buy-heading { padding-bottom: 60px; }
+  .buy-heading::before { background-image: linear-gradient(90deg, #201913cf, #211b1555), url('/images/partnership/laute-showroom.webp'); }
   .buy-heading h1 { font-size: clamp(1.75rem, 9vw, 2.6rem); }
   .buy-heading p { font-size: .94rem; max-width: 94%; margin-top: 10px; }
   .buy-body > .buy-search-top { margin-top: -36px; padding: 12px 12px 16px; }
@@ -77,6 +89,7 @@
 .buy-page .buy-secondary:hover { background: #e1e7eb; }
 .buy-page :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #426889; outline-offset: 4px; }
 .buy-body {
+  position: relative;
   padding-top: 0;
   padding-bottom: 48px;
   scroll-margin-top: calc(var(--header-height) + var(--sat, 0px) + 16px);

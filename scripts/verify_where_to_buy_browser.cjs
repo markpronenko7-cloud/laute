@@ -73,7 +73,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
         localStorage.setItem("laute_region", "kz");
       }, lang);
       await page.goto(base + "where-to-buy");
-      check(await page.locator('.buy-heading').evaluate(el => getComputedStyle(el).backgroundImage.includes('laute-showroom.webp')), `${lang}: showroom photo behind heading`);
+      check(await page.locator('.buy-heading').evaluate(el => getComputedStyle(el, '::before').backgroundImage.includes('laute-showroom.webp')), `${lang}: showroom photo behind heading`);
       check(await page.locator('.buy-water').count() === 0, `${lang}: no decorative water banner`);
       check(await page.locator('.buy-admin-add').count() === 0, `${lang}: public page has no administrative create action`);
       await page

@@ -20,3 +20,42 @@
 .service-admin pre {max-height: 270px; overflow: auto; font-size: .8rem; white-space: pre-wrap}
 .service-admin-error {color: #ffceac}
 .service-highlight {outline: 2px solid #96dcff; outline-offset: 3px; border-radius: 4px; padding: 4px}
+
+.service-admin { grid-template-columns: minmax(0, 1fr); }
+.admin-layout .service-admin > .service-admin-row h2,
+.admin-layout .service-admin .service-intake h3 { color: #172f46; }
+.service-intake {
+  padding: clamp(16px, 2.5vw, 32px);
+  background: #ffffffbd;
+  color: #23384a;
+  border-radius: 20px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.service-intake ul { padding-inline-start: 22px; margin-block: 14px; list-style: disc; }
+.service-intake .service-admin-row { margin-top: 20px; }
+.service-admin .service-intake-status {
+  width: fit-content;
+  border-radius: 16px;
+  background: #fff0d9;
+  color: #74420f;
+  padding: 10px 16px;
+  font-weight: 600;
+  margin: 0;
+}
+.service-admin .service-intake-status[data-open=true] { background: #dcf4ea; color: #15563c; }
+.service-admin .admin-btn { white-space: normal; max-width: 100%; }
+
+.admin-layout .service-admin .service-admin-card {
+  background: #f9fcffcc;
+  border-color: #b7c9d7;
+  color: #23384a;
+  border-radius: 18px;
+}
+.admin-layout .service-admin :is(.service-admin-field > span, dt) { color: #31485b; }
+.admin-layout .service-admin .service-admin-error { color: #932a14; }
+.admin-layout .service-admin :is(input:not([type=checkbox]), select, textarea) {
+  color: #162d43;
+  border-color: #a4bacc;
+  background: #ffffffcf;
+}

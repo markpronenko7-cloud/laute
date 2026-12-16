@@ -1501,7 +1501,7 @@ const AdminPageInner = () => {
   // Navigation Items (15 Sections)
   const navItems = [
     { id: 'where-to-buy', label: 'Где купить', icon: MapPin },
-    { id: 'service', label: 'Сервис', icon: Shield },
+    { id: 'service', label: 'Первый цифровой сервис', icon: Shield },
     { id: 'catalog-brands', label: 'Бренды', icon: Boxes },
     { id: 'partner-accounts', label: 'Кабинеты', icon: Shield },
     { id: 'dashboard', label: 'Обзор', icon: LayoutDashboard },
@@ -1740,10 +1740,10 @@ const AdminPageInner = () => {
         <nav className="studio-dock" aria-label="Разделы CMS" ref={dockRef}>
           <div className="studio-dock-water" aria-hidden="true"><i/><i/></div>
           <div className="studio-dock-primary">
-            {['dashboard','pages','catalog','where-to-buy','orders'].map(id => {
+            {['dashboard','catalog','service','pages','where-to-buy','orders'].map(id => {
               const item = navItems.find(item => item.id === id);
               return <button type="button" key={id} className={'admin-nav-item studio-dock-item ' + (activeTab === id ? 'active' : '')}
-                aria-current={activeTab === id ? 'page' : undefined} onClick={() => {setActiveTab(id);setDockOpen(false);}}>{item.label}</button>;
+                aria-current={activeTab === id ? 'page' : undefined} onClick={() => {setActiveTab(id);setDockOpen(false);}}>{id === 'service' ? 'Сервис' : item.label}</button>;
             })}
             <button type="button" className={'studio-dock-more ' + (dockOpen ? 'active' : '')} aria-label="Все разделы" aria-expanded={dockOpen} aria-controls="studio-dock-panel" ref={dockButtonRef} onClick={() => {setDockOpen(!dockOpen);setNavSearch('');}}>Ещё <ChevronDown size={15}/></button>
           </div>
@@ -1765,7 +1765,7 @@ const AdminPageInner = () => {
         {/* Content Viewport */}
         <main className="admin-main-viewport">
           <div className="workspace-location"><span>LAUTE</span><ChevronRight size={13}/><strong>{navItems.find(item=>item.id===activeTab)?.label}</strong></div>
-          {activeTab !== 'dashboard' && <p className="studio-work-hint">{({
+          {activeTab !== 'dashboard' && activeTab !== 'service' && <p className="studio-work-hint">{({
             pages: 'Открой страницу, внеси изменения и проверь макет перед публикацией.',
             catalog: 'Найди товар поиском или фильтрами. Сохранение карточки сразу обновляет каталог на сайте.',
             stock: 'Выбери режим работы и склад. Проверь количество перед сохранением остатков.',

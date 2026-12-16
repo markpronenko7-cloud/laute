@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getAuthToken, logoutAdmin } from '../services/adminApi';
 import { serviceApi } from '../services/serviceApi';
-import { defaults, fileTypes, languages, local, rules, tr } from '../../supabase/functions/laute-service/settings.js';
+import { defaults, fileTypes, languages, local, rules, settingsError, tr } from '../../supabase/functions/laute-service/settings.js';
 import './service-admin.css';
 
 const requestTypes = { mixer: 'Смеситель', cabin: 'Запчасть для кабины' };
@@ -75,7 +75,7 @@ function Countries({ config, change, staff, lang, provider }) {
       <Text label="Резервный email" type="email" value={config.fallback} onChange={e => change({ fallback: e.target.value.trim() })} maxLength={254} />
       <Check label="Принимать онлайн-заявки" checked={config.accepting} onChange={e => change({ accepting: e.target.checked })} disabled={!provider && !config.accepting} />
     </div>
-    {!provider && <p>Почтовый сервис не настроен. Приём заявок отключён.</p>}
+    {!provider && <p>Для включения приёма администратор сервера должен подключить почтовый сервис.</p>}
     <div className="service-admin-grid">
       {config.countries.map((c, i) => {
         const update = patch => modify(i, { ...c, ...patch });
@@ -211,12 +211,59 @@ function Staff({ rows, onUpdate }) {
   </>;
 }
 
-function Config({ section }) {
+function IntakeGuide({ state, navigate }) {
+  const { draft, providerConfigured, staff } = state;
+  const active = draft.countries.filter(row => row.active);
+  const names = test => active.filter(test).map(row => local(row.name, 'ru') || row.id).join(', ');
+  const fallback = names(row => !row.email);
+  const unassigned = names(row => !row.staff_id);
+  const warranty = names(row => !row.warranty);
+  const channels = names(row => !row.channels.length);
+  const reason = settingsError({ ...draft, accepting: true }, true);
+  const checks = [
+    !providerConfigured && 'Попросите администратора сервера подключить отправку почты.',
+    reason === 'fallback' && 'Укажите действующий резервный email.',
+    warranty && 'Добавьте ссылки HTTPS на условия гарантии для стран — ' + warranty + '.',
+    channels && 'Выберите каналы ответа для стран — ' + channels + '.',
+    draft.countries.some(row => row.staff_id && !staff.some(s => s.active && s.id === row.staff_id)) &&
+      'Замените отключённых ответственных или снимите назначение.',
+    reason && reason !== 'fallback' && !reason.startsWith('warranty:') && !channels &&
+      'Проверьте настройки — ' + (configFields[reason] || reason.replace('country:', 'страна ')) + '.'
+  ].filter(Boolean);
+  return <section className="service-intake">
+    <h3>{state.published.accepting ? 'Настройки приёма' : 'Как открыть приём заявок'}</h3>
+    {!state.published.accepting && <p>В опубликованных настройках выключен пункт «Принимать онлайн-заявки».</p>}
+    <p>В черновике приём {draft.accepting ? 'включён' : 'выключен'}. Изменения появятся на сайте только после публикации.</p>
+    {checks.length > 0 && <ul>{checks.map(item => <li key={item}>{item}</li>)}</ul>}
+    {!active.length && <p>Нет видимых стран. Выберите страны, в которых работает сервис.</p>}
+    {fallback && <p>Резервный email используется для стран без своего адреса — {fallback}.</p>}
+    {unassigned && <p>Доступ к заявкам стран можно назначить сотрудникам. Пока без ответственного — {unassigned}.</p>}
+    <p>В разделе «Приём и страны» проверьте адреса и каналы ответа. {draft.accepting ? '' : 'Для открытия отметьте «Принимать онлайн-заявки». '}Перед публикацией выберите «Предпросмотр публикации», сверьте маршруты и нажмите «Опубликовать настройки».</p>
+    <div className="service-admin-row">
+      <Button primary onClick={() => navigate('countries')}>Настроить приём и маршруты</Button>
+      <Button onClick={() => navigate('staff')}>Управление сотрудниками</Button>
+      <Button onClick={() => navigate('registry')}>Открыть заявки</Button>
+    </div>
+  </section>;
+}
+
+function IntakeStatus({ accepting }) {
+  return <p className="service-intake-status" role="status" data-open={accepting}>
+    {accepting ? 'На сайте приём онлайн-заявок открыт' : 'На сайте приём онлайн-заявок закрыт'}
+  </p>;
+}
+
+function Config({ section, navigate, standalone }) {
   const { busy, run, notice } = useOperation();
   const [state, setState] = useState(null);
   const [lang, setLang] = useState('ru');
   const [preview, setPreview] = useState(false);
-  const load = () => run(async () => setState(await api('config')));
+  const load = () => run(async () => {
+    const next = standalone ? { published: await serviceApi('config_public') } : await api('config');
+    if (typeof next.published?.accepting !== 'boolean') throw new Error('status');
+    setState(next);
+    setPreview(false);
+  });
   useEffect(() => { load(); }, []);
   const config = state?.draft;
   const change = patch => { setState({ ...state, draft: { ...config, ...patch } }); setPreview(false); };
@@ -227,14 +274,21 @@ function Config({ section }) {
       if (action === 'publish') setPreview(false);
     }, action === 'publish' ? 'Настройки опубликованы.' : 'Черновик сохранён.');
   }
-  if (!state) return <><Notice notice={notice} /><Button disabled={busy} onClick={load}>Загрузить настройки</Button></>;
-  if (section === 'staff') return <Staff rows={state.staff} onUpdate={row => setState(old => ({
+  const status = !state ? notice?.failure ?
+    <div role="alert">Не удалось узнать статус приёма. <Button onClick={load}>Повторить загрузку</Button></div> :
+    <p role="status">Проверяем статус приёма…</p> :
+    <IntakeStatus accepting={state.published.accepting} />;
+  if (standalone || section === 'registry') return <>{status}<Registry admin={!standalone} /></>;
+  if (section === 'history') return <>{status}<History /></>;
+  if (!state) return status;
+  if (section === 'overview') return <>{status}<IntakeGuide state={state} navigate={navigate} /></>;
+  if (section === 'staff') return <>{status}<Staff rows={state.staff} onUpdate={row => setState(old => ({
     ...old, staff: [...old.staff.filter(s => s.id !== row.id),row].sort((a,b) => a.name.localeCompare(b.name,'ru'))
-  }))} />;
+  }))} /></>;
   return <>
     <div className="service-admin-row">
+      {status}
       <Select label="Язык редактирования" values={Object.entries(langNames)} value={lang} onChange={e => setLang(e.target.value)} />
-      <span>{state.published.accepting ? 'Приём заявок открыт' : 'Приём заявок закрыт'}</span>
     </div>
     <fieldset disabled={busy} className="service-admin-editor">
       {section === 'countries' && <Countries config={config} change={change} staff={state.staff} lang={lang} provider={state.providerConfigured} />}
@@ -420,15 +474,19 @@ export function CatalogBrands() {
 
 export function ServiceAdmin({ standalone = false }) {
   const { adminSession, setAdminSession } = useApp();
-  const [section, setSection] = useState('registry');
-  const tabs = { registry: 'Заявки', countries: 'Страны', channels: 'Каналы', forms: 'Формы', staff: 'Сотрудники', history: 'История' };
+  const [section, setSection] = useState(() => standalone || new URLSearchParams(location.search).has('service_request') ? 'registry' : 'overview');
+  function navigate(id) {
+    setSection(id);
+    document.querySelector('.admin-main-viewport')?.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  const tabs = { overview: 'Статус приёма', registry: 'Заявки', countries: 'Приём и страны', channels: 'Каналы', forms: 'Формы', staff: 'Сотрудники', history: 'История' };
   return <div className={'admin-view service-admin' + (standalone ? ' service-admin-standalone' : '')}>
-    <div className="service-admin-row"><h2>Сервис LAUTE</h2>{standalone && <>
+    <div className="service-admin-row"><h2>Первый цифровой сервис</h2>{standalone && <>
       <span>{adminSession?.title}</span>
       <Button onClick={async () => { await logoutAdmin(); setAdminSession(null); }}>Выйти</Button>
     </>}</div>
     {!standalone && <nav aria-label="Разделы сервиса" className="service-admin-row">{Object.entries(tabs).map(([id, label]) =>
-      <Button key={id} primary={section === id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</Button>)}</nav>}
-    {section === 'registry' ? <Registry admin={!standalone} /> : section === 'history' ? <History /> : <Config section={section} />}
+      <Button key={id} primary={section === id} aria-pressed={section === id} onClick={() => navigate(id)}>{label}</Button>)}</nav>}
+    <Config section={section} navigate={navigate} standalone={standalone} />
   </div>;
 }
