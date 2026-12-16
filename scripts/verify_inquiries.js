@@ -60,7 +60,9 @@ test('Партнёрская форма использует опубликов�
     }
     const service = renderToStaticMarkup(React.createElement(ServicePage));
     assert.match(service, /В какой стране вы обращаетесь в сервис/);
-    assert.equal((service.match(/aria-pressed="false"/g) || []).length, 5);
+    const choices = service.match(/<button\b[^>]*aria-pressed="false"[^>]*>/g) || [];
+    assert.equal(choices.filter(tag => tag.includes('service-country') && !tag.includes('disabled')).length, 5);
+    assert.equal(choices.filter(tag => tag.includes('service-product') && tag.includes('disabled')).length, 2);
     assert.doesNotMatch(service, /service@example.com|<form|36 часов/);
   } finally { delete globalThis.__contactApp; }
 });
