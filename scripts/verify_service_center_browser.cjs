@@ -57,6 +57,26 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await center.locator('.service-hero img').evaluate(image => image.decode());
     assert.equal(await form.count(),0);
     assert.deepEqual(await center.locator('.service-country-grid [aria-pressed=true]').count(),0);
+    const guide = center.locator('.service-diagnostics');
+    const toggle = guide.locator('summary');
+    const groups = guide.getByRole('group');
+    assert.equal(await guide.getAttribute('open'),null);
+    await toggle.press('Enter');
+    for (const product of ['Смеситель','Душевая кабина']) {
+      await groups.first().getByRole('button',{name:product}).press('Space');
+      assert.equal(await guide.locator('dl').count(),0);
+      const symptoms = groups.nth(1).getByRole('button');
+      assert.equal(await symptoms.count(),3);
+      for (const button of await symptoms.all()) {
+        await button.press('Enter');
+        const text = await guide.locator('dd').allTextContents();
+        assert.equal(text.length,3);
+        assert.ok(text.every(value => value.trim()));
+      }
+    }
+    assert.equal(await center.locator('.service-product:disabled').count(),2);
+    assert.equal(await form.count(),0);
+    await toggle.press('Space');
     for (const [name,channels] of matrix) {
       await country(name).click();
       await country('Смеситель').click();
@@ -84,6 +104,12 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       page.locator('.service-upload').click()
     ]);
     await chooser.setFiles(['public/images/brass_eccentric_macro.jpg','public/media/digital-mixer-demo.mp4']);
+    await toggle.click();
+    await groups.first().getByRole('button',{name:'Душевая кабина'}).click();
+    await guide.getByRole('button',{name:'Вода на полу'}).click();
+    assert.equal(await page.locator('#service-contact').inputValue(),'+79995555555');
+    assert.equal(await page.locator('#service-description').inputValue(),'Из телефона. Течёт корпус.');
+    await toggle.click();
     assert.equal(await center.locator('.service-files li').count(),2);
     await country('Китай').click();
     assert.deepEqual(await options(),['whatsapp','wechat','email']);
@@ -99,11 +125,13 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       await page.locator('#mobile-navigation .lang-buttons').getByRole('button',{ name,exact:true }).click();
     }
     await switchLang('КАЗ');
+    assert.match(await guide.locator('dd').first().textContent(),/Су есіктер/);
     assert.equal(await country('Қытай').getAttribute('aria-pressed'),'true');
     assert.equal(await center.locator('.service-files li').count(),2);
     await form.getByRole('button',{ name:'Өтініш жіберу' }).click();
     assert.match(await center.getByRole('alert').innerText(),/Қолжетімді жауап арнасын/);
     await switchLang('ENG');
+    assert.match(await guide.locator('dd').first().textContent(),/Water may escape/);
     assert.equal(await country('China').getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#service-description').inputValue(),'Из телефона. Течёт корпус.');
     await fs.mkdir('.temp/service-center-qa',{ recursive:true });

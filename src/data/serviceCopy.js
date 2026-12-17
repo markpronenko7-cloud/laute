@@ -2,6 +2,15 @@
 import { tr } from '../../supabase/functions/laute-service/settings.js';
 
 export const serviceCopy = {
+  diagnose: tr('Что случилось?', 'Не болды?', 'What happened?'),
+  selfCheck: tr('Самодиагностика без заявки', 'Өтінішсіз өзіңіз тексеріңіз', 'Quick checks without a request'),
+  symptom: tr('Что вы заметили?', 'Нені байқадыңыз?', 'What did you notice?'),
+  cause: tr('Возможная причина', 'Ықтимал себеп', 'Possible cause'),
+  check: tr('Что проверить', 'Нені тексеру керек', 'What to check'),
+  help: tr('Когда нужен мастер', 'Маман қашан қажет', 'When to get help'),
+  glass: tr('Если на стекле есть скол или трещина, не трогайте двери и не пользуйтесь кабиной. Вызовите монтажника.',
+    'Әйнек шытынаса немесе шеті кетілсе, есіктерге тимеңіз және кабинаны қолданбаңыз. Орнатушыны шақырыңыз.',
+    'If the glass is chipped or cracked, leave the doors untouched and stop using the enclosure. Call the installer.'),
   title: tr('Первый цифровой сервисный центр LAUTE', 'LAUTE алғашқы цифрлық сервис орталығы', 'LAUTE First Digital Service Center'),
   intro: tr(
     'Здесь можно обратиться в сервис по смесителю или уточнить наличие и цену запчасти для душевой кабины.',

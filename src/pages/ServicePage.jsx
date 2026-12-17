@@ -1,8 +1,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Check, CheckCircle2, Info, MapPin, Paperclip, Trash2 } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { serviceCopy as copy } from '../data/serviceCopy';
+import { diagnostics } from '../data/serviceDiagnostics';
 import { serviceApi, submitService } from '../services/serviceApi';
 import { defaults, fileTypes, local, maxBytes, publicSettings } from '../../supabase/functions/laute-service/settings.js';
 import { fieldLimits, format } from '../../supabase/functions/laute-service/validation.js';
@@ -12,7 +13,48 @@ const blank = () => ({ channel: '', contact: '', fields: {}, files: [], key: '' 
 const provisional = publicSettings(defaults, []);
 const errorCopy = { contact: 'contactError', country: 'countryError', settings: 'stale', upload: 'unavailable', language: 'unavailable', type: 'unavailable' };
 const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && parts);
-const products = [['mixer', 'partnership/ethereum-interior-v2'], ['cabin', 'campaign/arbitrum']];
+const products = [['mixer', 'trump123gq'], ['cabin', 'model-3']];
+const guidance = [['cause', Search], ['check', Eye], ['help', Wrench]];
+
+function ServiceDiagnostics({ lang }) {
+  const t = key => local(copy[key], lang);
+  const [product, setProduct] = useState('');
+  const [symptom, setSymptom] = useState('');
+  const result = diagnostics[product]?.[symptom];
+
+  return <details className="service-diagnostics">
+    <summary>
+      <Activity size={24} aria-hidden="true" />
+      <span><strong>{t('diagnose')}</strong> {t('selfCheck')}</span>
+      <ChevronDown size={20} aria-hidden="true" />
+    </summary>
+    <div className="service-guide">
+      <div className="service-options" role="group" aria-label={t('product')}>
+        {products.map(([id]) => <button key={id} type="button" className="service-choice service-pill"
+          aria-pressed={product === id} onClick={() => {
+            if (product !== id) {
+              setProduct(id);
+              setSymptom('');
+            }
+          }}>{t(id)}</button>)}
+      </div>
+      {product && <div className="service-options" role="group" aria-label={t('symptom')}>
+        {Object.entries(diagnostics[product]).map(([id, item]) =>
+          <button key={id} type="button" className="service-choice service-pill"
+            aria-pressed={symptom === id} onClick={() => setSymptom(id)}>{local(item.label, lang)}</button>)}
+      </div>}
+      <div role="status" aria-atomic="true">
+        {product === 'cabin' && <p className="service-glass"><Info size={18} aria-hidden="true" />{t('glass')}</p>}
+        {result && <dl className="service-guidance">
+          {guidance.map(([id, Icon]) => <div key={id}>
+            <dt><Icon size={18} aria-hidden="true" />{t(id)}</dt>
+            <dd>{local(result[id], lang)}</dd>
+          </div>)}
+        </dl>}
+      </div>
+    </div>
+  </details>;
+}
 
 export function ServicePage() {
   const { lang } = useApp();
@@ -227,6 +269,7 @@ export function ServicePage() {
       </div>
     </header>
     <div className="container service-content" id="service-form">
+      <ServiceDiagnostics lang={lang} />
       <fieldset className="service-step" disabled={sending}>
         <legend>{t('country')}</legend>
         <div className="service-country-grid">
@@ -253,12 +296,14 @@ export function ServicePage() {
           {products.map(([id, photo]) =>
             <button type="button" key={id} disabled={!selected} className="service-choice service-product" aria-pressed={type === id}
               aria-labelledby={'service-product-' + id} aria-describedby={`service-summary-${id} service-tip-${id}`} onClick={() => selectType(id)}>
-              <img src={import.meta.env.BASE_URL + 'images/' + photo + '.webp'} alt="" />
+              <span className={'service-photo service-photo-' + id}>
+                <img src={import.meta.env.BASE_URL + 'images/products/' + photo + '.webp'} alt="" />
+              </span>
               <span className="service-description">
                 <strong id={'service-product-' + id}>{t(id)}</strong>
                 <span id={'service-summary-' + id}>{t(id + 'Summary')}</span>
-                <small id={'service-tip-' + id}>{t(id + 'Tip')}</small>
               </span>
+              <small id={'service-tip-' + id}>{t(id + 'Tip')}</small>
               {selected && <ArrowDown className="service-product-arrow" size={22} aria-hidden="true" />}
             </button>
           )}
