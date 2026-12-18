@@ -1,3 +1,4 @@
+import { usePagePhoto } from '../components/usePagePhoto';
 import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
 import { PageText } from '../components/PageText';
 import { SiteAction } from '../components/SiteAction';
@@ -26,7 +27,7 @@ import { getStudioProductPhoto } from '../data/studioProductPhotos';
 import { catalogRoute, collectionKey, collectionName, searchCatalog } from '../utils/catalogSearch';
 import { CatalogSearchBar } from '../components/CatalogSearchBar';
 
-const normalizeCategory = value => String(value || '').trim().replace(/\s+/g, ' ');
+import { categoryPhotos, normalizeCategory } from '../utils/categoryPhotos';
 
 const catalogShowcase = [
   { id: 'kitchen-mixers', labels: { ru: 'Смесители для кухни', kz: 'Асүй араластырғыштары', en: 'Kitchen mixers' } },
@@ -37,19 +38,13 @@ const catalogShowcase = [
   { id: 'bidet-hygiene', labels: { ru: 'Гигиена', kz: 'Гигиена', en: 'Hygiene' } },
   { id: 'sinks', labels: { ru: 'Кухонные мойки', kz: 'Асүй жуғыштары', en: 'Kitchen sinks' } }
 ];
-const featuredCategoryArticles = {
-  'kitchen-mixers': 'BTC103SGQ',
-  'basin-mixers': 'LEO101Q',
-  'bath-mixers': 'LEO123Q',
-  'shower-systems': 'LEO194H'
-};
-
 const defaultCatalogTitles = new Set([
   'Каталог продукции LAUTE', 'Каталог продукции', 'Номенклатура продукции LAUTE',
   'LAUTE өнім номенклатурасы', 'LAUTE Product Catalog', 'LAUTE Product Nomenclature'
 ]);
 
 export const CatalogPage = () => {
+  const pagePhoto = usePagePhoto('catalog');
   const { 
     lang, 
     t, 
@@ -61,7 +56,7 @@ export const CatalogPage = () => {
     getProductPrice,
     getProductCurrency,
     partnerAccount,
-    openProductModal, 
+    lastArticle, openProductModal,
     startComparison,
     addToCart,
     updateCartQuantity,
@@ -83,7 +78,7 @@ export const CatalogPage = () => {
   const [selectedCategory, setCategory] = useState('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchMode, setSearchMode] = useState('standard');
+  const [searchMode, setSearchMode] = useState('smart');
   const [selectedCollection, setSelectedCollection] = useState('');
   const [selectedMounting, setSelectedMounting] = useState('all');
   const catalogToolbar = useRef(null);
@@ -398,7 +393,8 @@ export const CatalogPage = () => {
 
   const activeProducts = useMemo(() => products.filter(p => p.status !== 'СКРЫТ' &&
     !categorySettings.some(c => c.name === p.category && c.isVisible === false)), [products, categorySettings]);
-  const productCategories = Array.from(new Set(activeProducts.map(p => normalizeCategory(p.category)).filter(Boolean)));
+  const photos = categoryPhotos(activeProducts,categorySettings,pagePhoto);
+  const productCategories = photos.map(entry=>entry.name);
 
   // Show only categories that actually contain products in the current catalog.
   const categoryDefinitions = [
@@ -417,14 +413,10 @@ export const CatalogPage = () => {
     { id: 'diverters-fittings', mounting: 'internal' },
     { id: 'shower-cabins', mounting: 'cabin' }
   ];
-  const categories = productCategories.map((sourceCategory) => {
+  const categories = photos.map(({name:sourceCategory,items:categoryProducts,src:image}) => {
     const item = categoryDefinitions.find((candidate) => categoryTranslations[candidate.id]?.name?.ru === sourceCategory);
-    const categoryProducts = activeProducts.filter(p => normalizeCategory(p.category) === sourceCategory);
+
     const subcategories = [...new Set(categoryProducts.map(p => normalizeCategory(p.subcategory)).filter(Boolean))];
-    const sourceProduct = categoryProducts.find(p => p.article === featuredCategoryArticles[item?.id] && p.photo1)
-      || categoryProducts.find(p => p.photo1);
-    const studioPhoto = sourceProduct ? getStudioProductPhoto(sourceProduct, baseUrl) : '';
-    const image = sourceProduct?.photo1 ? studioPhoto || classifyProductImages(sourceProduct, baseUrl).mainPhoto : null;
     if (!item) {
       return {
         id: sourceCategory,
@@ -453,7 +445,7 @@ export const CatalogPage = () => {
 
   const orderedCategories = categories.map(c => {
     const saved = categorySettings.find(item => item.name === c.sourceCategory);
-    return saved ? { ...c, name: saved.name, desc: saved.description || c.desc, image: c.id === 'shower-cabins' && c.image ? c.image : saved.image || c.image, order: saved.order ?? 999 } : { ...c, order: 999 };
+    return saved ? { ...c, name: saved.name, desc: saved.description || c.desc, order: saved.order ?? 999 } : { ...c, order: 999 };
   }).sort((a,b) => a.order - b.order);
   const subcategoryOptions = orderedCategories.find(c => c.sourceCategory === selectedCategory)?.subcategories || [];
   const collectionOptions = [...new Map(activeProducts.filter(p => collectionKey(p.collection))
@@ -477,7 +469,7 @@ export const CatalogPage = () => {
     setSelectedSubcategory(params.get('subcategory') || '');
     setSelectedCollection(collection);
     setSearchQuery(query);
-    setSearchMode(params.get('mode') === 'smart' ? 'smart' : 'standard');
+    setSearchMode(params.get('mode') === 'standard' ? 'standard' : 'smart');
     if (hasFilter) {
       const frame = requestAnimationFrame(() => catalogToolbar.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
       return () => cancelAnimationFrame(frame);
@@ -495,13 +487,14 @@ export const CatalogPage = () => {
   });
 
   // Filter Live Products
-  const searchResults = useMemo(() => searchCatalog(activeProducts, searchQuery, searchMode), [activeProducts, searchQuery, searchMode]);
-  const filteredProducts = searchResults.filter(p => {
+  const candidates = useMemo(() => activeProducts.filter(p => {
     const matchesCat = selectedCategory === 'all' || normalizeCategory(p.category) === selectedCategory;
     const matchesSubcategory = !selectedSubcategory || normalizeCategory(p.subcategory) === selectedSubcategory;
     const matchesCollection = !selectedCollection || collectionKey(p.collection) === selectedCollection;
     return matchesCat && matchesSubcategory && matchesCollection;
-  });
+  }), [activeProducts, selectedCategory, selectedSubcategory, selectedCollection]);
+  const filteredProducts = useMemo(() => searchCatalog(candidates, searchQuery, searchMode, lastArticle),
+    [candidates, searchQuery, searchMode, lastArticle]);
 
   return (
     <div className="page-wrapper catalog-page">
@@ -539,12 +532,12 @@ export const CatalogPage = () => {
               )}
             </div>
           </div>
-          <CatalogSearchBar query={searchQuery} mode={searchMode} onQuery={updateSearchQuery} onMode={setSearchMode}
+          <CatalogSearchBar candidates={candidates} query={searchQuery} mode={searchMode} onQuery={updateSearchQuery} onMode={setSearchMode}
             onSearch={() => {
               setCatalogView('products');
               navigateTo(catalogRoute({
                 q: searchQuery.trim(),
-                mode: searchMode === 'smart' ? 'smart' : '',
+                mode: searchMode,
                 collection: selectedCollection,
                 category: selectedCategory === 'all' ? '' : selectedCategory,
                 subcategory: selectedSubcategory,
@@ -560,7 +553,7 @@ export const CatalogPage = () => {
                 navigateTo(catalogRoute({ collection: 'sky' }));
                 focusResults();
               }}>
-                <img src={baseUrl + 'images/campaign/sky.webp'} alt="" width="1536" height="1024" fetchPriority="high" />
+                <img src={pagePhoto('sky')} alt="" width="1536" height="1024" fetchPriority="high" />
                 <span className="catalog-feature-link"><span>SKY <small>{collectionLabel}</small></span><ArrowRight size={18} aria-hidden="true" /></span>
               </a>
             </figure>
@@ -1008,7 +1001,7 @@ export const CatalogPage = () => {
               {filteredCategories.map(cItem => (
                 <article key={cItem.id} className="catalog-card">
                   <div className={`card-media ${cItem.image ? '' : 'card-media-empty'}`}>
-                    {cItem.image && <img src={cItem.image} alt="" className="card-product-img" loading="lazy" />}
+                    {cItem.image && <img data-photo={'category:' + cItem.sourceCategory} src={cItem.image} alt="" className="card-product-img" loading="lazy" />}
                     <span className="card-badge">
                       {cItem.count} {lang === 'en' ? 'models' : lang === 'kz' ? 'модель' : 'мод.'}
                     </span>

@@ -1,0 +1,113 @@
+/* Optical surfaces are confined to public controls, outside the studio. */
+.app-layout {
+  --glass-frost:linear-gradient(140deg,#ffffffdb,#edf3f7a8 62%,#ffffffbd);
+  --glass-rim:inset 0 1px 1px #fff6,inset 0 -1px 1px #0e233415,0 4px 14px #0d24351c;
+}
+.app-layout .header { background:linear-gradient(110deg,#0c131ce8,#111b27cb); }
+.app-layout .header.header-scrolled { background:#0d1620ed; }
+.app-layout .header .header-right :is(.select-trigger,.cabinet-btn,.mobile-toggle,.btn-partner-cta) {
+  min-height:44px; min-width:44px; border-radius:32px;
+}
+.app-layout .header :is(.select-trigger,.cabinet-btn) { font-size:clamp(.875rem,.97vw,1.05rem); }
+.app-layout .header .header-right .select-icon { width:19px; height:19px; }
+.app-layout .header .header-right .arrow-icon { width:15px; height:15px; }
+@media (max-width:1450px) {
+  .header .header-right { gap:7px; }
+  .header .header-right :is(.select-trigger,.cabinet-btn) { padding-inline:9px; gap:4px; }
+  .header .nav-links { gap:5px; }
+}
+@media (max-width:1379px) {
+  .header .header-region-dropdown .select-val { display:none; }
+  .header .header-left { gap:13px; }
+  .header .nav-links { gap:3px; }
+  .header .nav-link { padding-inline:3px; }
+}
+@media (max-width:768px) {
+  .app-layout .header .brand-logo-img { height:clamp(35px,10.6vw,43px); max-width:42vw; }
+  .app-layout .header .header-lang-dropdown .select-trigger { min-height:42px; font-size:.84rem; }
+}
+.app-layout :is(.header .header-right .select-trigger,.header .header-right .cabinet-btn,.header .mobile-toggle,
+  .btn,.sku-card-detail-btn,.sku-card-cart-btn,.catalog-view-btn,.catalog-showcase-link,.catalog-search-modes button,
+  .partnership-jump,.buy-tabs button,.buy-secondary,.service-country,.service-pill,.company-milestone-nav button,
+  .hero-arrow-btn,.hero-indicators-list,.ai-consultant-floating-trigger) {
+  box-shadow:var(--glass-rim);
+  border:1px solid #ffffff59;
+  transition:background-color .2s,box-shadow .2s,transform .2s,border-color .2s;
+}
+.app-layout :is(.header .select-trigger,.header .cabinet-btn,.header .mobile-toggle,.btn,.hero-arrow-btn,
+  .hero-indicators-list,.ai-consultant-floating-trigger,.partnership-jump,.service-country,.service-pill,.buy-tabs button) {
+  backdrop-filter:blur(13px) saturate(135%);
+  -webkit-backdrop-filter:blur(13px) saturate(135%);
+}
+.app-layout :is(.btn.btn-outline,.buy-secondary,.buy-tabs button,.service-country,.service-pill,
+  .catalog-showcase-link,.catalog-view-btn,.sku-card-detail-btn,.catalog-search-modes button,.company-milestone-nav button) {
+  background:var(--glass-frost); border-color:#667e932f; color:#152d40; border-radius:28px;
+}
+.app-layout :is(.btn.btn-primary,.btn.water-cta,.partnership .water-cta,.sku-card-cart-btn,.ai-consultant-floating-trigger,
+  .service-country[aria-pressed=true],.service-pill[aria-pressed=true],.buy-tabs [aria-pressed=true],.catalog-view-btn.active,
+  .catalog-search-bar .catalog-search-modes [aria-pressed=true]) {
+  background:linear-gradient(135deg,#305674eb,#0c2e4cec 70%,#1d4560e6);
+  color:white; border-color:#a6d9fc59;
+}
+.app-layout .header .header-container .header-right :is(.select-trigger,.cabinet-btn,.mobile-toggle),
+.app-layout .hero-carousel-section :is(.hero-arrow-btn,.hero-indicators-list,.btn-hero-luxury) {
+  background:linear-gradient(135deg,#ffffff24,#ffffff08),#0b172795;
+  color:#fff; border:1px solid #ffffff54; box-shadow:var(--glass-rim);
+}
+body:has(:is(.catalog-page,.partner-page)) .app-layout .header .header-container .header-right :is(.select-trigger,.cabinet-btn,.mobile-toggle) {
+  background:var(--glass-frost); border-color:#273d5529; color:#172f46;
+}
+.app-layout .header .header-container .header-right :is(.select-icon,.arrow-icon) { color:inherit; }
+.app-layout .catalog-search-bar { background:var(--glass-frost); box-shadow:var(--glass-rim); }
+.app-layout .catalog-search-bar .search-input { min-height:52px; font-size:1.08rem; background:#ffffffaf; }
+.app-layout .hero-indicators-list { padding:0 16px; gap:0; border-radius:35px; min-width:0; overflow-x:auto; }
+.slide-current { color:white; font-size:14px; letter-spacing:.04em; font-variant-numeric:tabular-nums; white-space:nowrap; margin-right:12px; }
+.app-layout .hero-indicator-btn { height:44px; min-width:26px; align-items:center; justify-content:center; opacity:1; }
+.hero-indicator-btn .indicator-bar-track { width:7px; height:7px; border-radius:6px; background:#ffffff96; transition:width .24s; }
+.hero-indicator-btn.is-active .indicator-bar-track { width:44px; height:5px; margin-inline:6px; background:#ffffff54; }
+.hero-indicator-btn.is-active .indicator-bar-fill:not(.is-animating) { transform:scaleX(1); }
+.hero-indicator-btn:hover .indicator-bar-track { background:#fff; }
+.app-layout .hero-arrow-btn { width:48px; height:48px; }
+@media(max-width:768px) {
+  .hero-content-container { padding-bottom:calc(var(--sab, 0px) + 154px); }
+}
+@media(max-width:600px) {
+  .app-layout .hero-controls-container { padding-inline:12px; gap:6px; }
+  .app-layout .hero-indicators-list { padding:0 7px; flex:0 1 auto; }
+  .app-layout .hero-indicator-btn { min-width:24px; }
+  .app-layout .hero-arrows-group { gap:4px; }
+  .app-layout .hero-arrow-btn { width:42px; height:42px; }
+  .slide-current { font-size:12px; margin-right:4px; }
+  .hero-indicator-btn.is-active .indicator-bar-track { width:26px; margin-inline:2px; }
+}
+@media(max-width:390px) { .slide-current { display:none; } }
+@media(max-width:350px) {
+  .app-layout .hero-controls-container { padding-inline:6px; }
+  .app-layout .hero-indicators-list { padding-inline:3px; }
+}
+@media(hover:hover) {
+  .app-layout :is(.btn,.select-trigger,.hero-arrow-btn,.service-choice,.buy-tabs button,.catalog-showcase-link,.partnership-jump):enabled:hover,
+  .app-layout a.btn:hover {
+    box-shadow:inset 0 0 0 40px #88c7ec1f,inset 0 1px 2px #fff9,0 6px 18px #17283935;
+    transform:translateY(-1px);
+  }
+}
+.app-layout :is(button,a.btn):focus-visible {
+  outline:2px solid #138ad0; outline-offset:2px; box-shadow:0 0 0 2px white;
+}
+.app-layout :is(.btn,.select-trigger,.hero-arrow-btn,.service-choice,.buy-tabs button):enabled:active { transform:translateY(1px); }
+@media(prefers-reduced-motion:reduce) {
+  .app-layout :is(button,.btn,.indicator-bar-track) { transition:none; }
+}
+
+/* Allow the full Kazakh translations to fit without reducing type size. */
+.header[data-language=kz] .nav-link:is([data-route=service],[data-route=where-to-buy]) {
+  max-width:9.1em; text-align:center; white-space:normal; text-wrap:balance; line-height:1.2;
+}
+.header[data-language=kz] .nav-links { align-items:center; gap:4px; }
+.header[data-language=kz] .cabinet-btn .cabinet-btn-label { display:none !important; }
+@media(max-width:1699px) {
+  .header[data-language=kz] .header-region-dropdown .select-val { display:none; }
+  .header[data-language=kz] .header-left { gap:12px; }
+  .header[data-language=kz] .nav-link { padding-inline:3px; }
+}

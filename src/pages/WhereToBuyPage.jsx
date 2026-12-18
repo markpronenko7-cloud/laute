@@ -1,3 +1,4 @@
+import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from "react";
 import { MapPin, Phone, CheckCircle2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
@@ -83,6 +84,7 @@ export function StoreCard({ point, lang, copy, city, type = "retail" }) {
 }
 
 export const WhereToBuyPage = () => {
+  const pagePhoto = usePagePhoto('where-to-buy');
   const {
     lang,
     country,
@@ -237,7 +239,7 @@ export const WhereToBuyPage = () => {
     || point.data.functions?.some(service => ["retail", "wholesale"].includes(service)));
   return (
     <div className="page-wrapper buy-page">
-      <header className="buy-heading">
+      <header className="buy-heading" style={{ '--showroom': 'url("' + pagePhoto('showroom') + '")' }}>
         <div className="container buy-hero">
           <h1>{c.title}</h1>
           <p>{c.subtitle}</p>

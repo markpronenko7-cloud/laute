@@ -85,3 +85,21 @@ test('Market research cites dated evidence, uses local prices and excludes hidde
   assert.ok(Object.values(moscow.marketPrices).every(value => value === null));
   assert.equal(researchRegionalMarket({ query: 'Расскажи про картриджи', context: results.newContext, products }), null);
 });
+
+test('Smart search handles natural requests, layouts, typos and similar models without guessing SKU digits', () => {
+  const items = [...products,
+    { article:'BTC103S-2', category:'Кухонные смесители', color:'Чёрный матовый' },
+    { article:'SOL101', category:'Смесители для раковины', color:'Матовое золото' },
+    { article:'SINK', category:'Кухонные мойки', color:'Чёрный' }];
+  const find = (q, reference) => articles(searchCatalog(items,q,'smart',reference));
+  for (const query of ['чёрный смеситель для кухни','черный кран для кухин','қара асүй араластырғыш','black kitchen faucet']) {
+    assert.deepEqual(find(query),['BTC103S-2']);
+  }
+  assert.deepEqual(find('мне нужен душ в современном стиле'),['ARB194-1']);
+  assert.deepEqual(find('смеситель под золото'),['SOL101']);
+  assert.deepEqual(find('cvtcbntkm'),find('смеситель'));
+  assert.deepEqual(find('LNIK003BY-5'),['LINK003BY-5']);
+  assert.deepEqual(find('LINK003BY-7'),[]);
+  assert.deepEqual(find('покажи похожие модели'),[]);
+  assert.deepEqual(find('покажи похожие модели','LINK003BY-5').sort(),['BTC103S-2','TRUMP193B-6']);
+});

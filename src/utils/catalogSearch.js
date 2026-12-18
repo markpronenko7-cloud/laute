@@ -29,6 +29,9 @@ const categories = [
   ['shower cabin', /\b(shower\s+(cabin|enclosure)s?)\b|душев[а-я]+\s+кабин[а-я]*|душ\s+кабинасы/gu],
 ];
 const finishes = [
+  ['white', /\bwhite\b|бел[а-я]*|ақ/gu],
+  ['grey', /\bgr[ae]y\b|сер(?:ый|ого|ая|ые|ом)|сұр/gu],
+  ['bronze', /\bbronze\b|бронз[а-я]*|қола/gu],
   ['graphite', /\bgraphite\b|графит[а-я]*/gu],
   ['beige', /\bbeige\b|бежев[а-я]*|сарғыш/gu],
   ['gold', /\b(gold|golden)\b|золот[а-я]*|алтын/gu],
@@ -77,29 +80,113 @@ export function matchCatalogCriteria(products, criteria) {
 
     const text = textOf(product.article, product.name, product.category, product.subcategory, product.collection,
       collectionName(product.collection), product.description, product.specs, product.extraSpecs,
-      product.color, product.finish, product.material, product.installType, product.dimensions);
+      product.color, product.finish, product.material, product.installType, product.dimensions, product.purpose);
     return criteria.terms.every(term => text.includes(term));
   });
 }
 
-export function searchCatalog(products, value, mode = 'standard') {
-  const query = normalizeSearch(value);
-  if (!query) return products;
+const latin = 'qwertyuiop[]asdfghjkl;\'zxcvbnm,.';
+const cyrillic = 'йцукенгшщзхъфывапролджэячсмитьбю';
+const switchLayout = text => Array.from(text, ch => latin.includes(ch) ? cyrillic[latin.indexOf(ch)]
+  : cyrillic.includes(ch) ? latin[cyrillic.indexOf(ch)] : ch).join('');
 
-  const criteria = mode === 'smart' ? parseCatalogQuery(query) : null;
-  const semanticMatches = criteria && Object.values(criteria).some(group => group.length)
-    ? new Set(matchCatalogCriteria(products, criteria)) : new Set();
-  const literalTerms = words(query);
-  const matches = [];
-  for (const product of products) {
-    const article = normalizeSearch(product.article);
-    const literal = [article, product.name, product.collection, collectionName(product.collection)]
-      .some(field => normalizeSearch(field).includes(query));
-    const names = textOf(article, product.name, product.collection, collectionName(product.collection));
-    const matchNames = literalTerms.length > 1 && literalTerms.every(term => names.includes(term));
-    const score = article && compactSku(article) === compactSku(query) ? 10
-      : article.startsWith(query) ? 5 : literal ? 3 : matchNames ? 2 : semanticMatches.has(product) ? 1 : 0;
-    if (score) matches.push({ product, score });
+const vocabulary = ('смеситель смесители кран черный черная кухни кухня кухонный раковины раковина ванны ванна душ душевая душевой душевые система кабина золото золотой графит сатин фильтр фильтром лейка картридж термостат хром латунь ' +
+  'kitchen faucet mixer gold black graphite shower basin bathroom filter араластырғыш асүй алтын қара').split(' ');
+
+// At most one insertion, deletion, substitution or adjacent transposition.
+function near(a,b) {
+  if (Math.abs(a.length-b.length)>1 || Math.min(a.length,b.length)<4) return false;
+  let i=0;
+  while (i<a.length && a[i]===b[i]) i++;
+  if (a.length !== b.length) return a.length>b.length ? a.slice(i+1)===b.slice(i) : a.slice(i)===b.slice(i+1);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
+
+const cache = new WeakMap();
+function fields(p) {
+  if (!cache.has(p)) {
+    const article = compactSku(p.article);
+    const collection = collectionKey(p.collection);
+    const name = textOf(p.name, p.collection, collection);
+    const department = textOf(p.category, p.subcategory, p.name);
+    cache.set(p,{ article, collection, name, department });
   }
-  return matches.sort((a, b) => b.score - a.score).map(match => match.product);
+  return cache.get(p);
+}
+
+export const hasStyleRequest = value => /современн|modern|заманауи/iu.test(value);
+export const similarRequest = value => /похож|аналог|similar|ұқсас/iu.test(value);
+
+function smartMatches(products, query) {
+  const clean = query.replace(/араластырғыш[а-яәіңғүұқөһ]*/gu,'араластырғыш')
+    .replace(/душевые системы и гарнитуры/gu,'душевые системы')
+    .replace(/бюджетные душевые кабины/gu,'душевые кабины')
+    .replace(/ванна(?=\s+араластырғыш)/gu,'ванны')
+    .replace(/современн[а-я]*|стил[а-я]*|\b(?:modern|style|a|in|i|looking|would|like|some|to)\b|заманауи|стильде|маған|керекші|покажите|порекомендуй|можно|купить|хотел[аи]?|подскажите/gu,' ')
+    .replace(/латун[а-я]*|\bbrass\b|жез/gu,'латун')
+    .replace(/нержавеющ[а-я]*\s+стал[а-я]*|\bstainless steel\b/gu,'нержавеющ')
+    .replace(/картридж[а-я]*|\bcartridges?\b/gu,'картридж')
+    .replace(/лейк[а-я]*|\bhandset\b/gu,'лейк')
+    .replace(/(?:^|\s)душ(?:а|ем)?(?=\s|$)|\bshower\b(?!\s+(?:systems?|cabins?|enclosures?))/gu,' душ ');
+  const mixer = /смесител|(?:^|\s)кран[а-я]*|\b(?:mixer|tap|faucet)s?\b|араластырғыш/u.test(clean);
+  const criteria = parseCatalogQuery(clean);
+  if (!mixer && /^(?:картридж(?:и)?|cartridges?)$/u.test(query)) {
+    return products.filter(p=>/картридж|cartridge/u.test(normalizeSearch(p.category)));
+  }
+  if (!mixer && !Object.values(criteria).some(group=>group.length)) return [];
+  const pool = mixer ? products.filter(p=>/смесител|mixer|faucet|араластырғыш/u.test(fields(p).department)) : products;
+  const shower = criteria.terms.includes('душ');
+  return matchCatalogCriteria(pool,criteria).filter(p=>!shower || fields(p).department.includes('душ'));
+}
+
+export function searchCatalog(products, value, mode = 'standard', context) {
+  const query = normalizeSearch(value).slice(0,180);
+  if (!query) return products;
+  const smart = mode === 'smart';
+  if (smart && similarRequest(query)) {
+    const reference = products.find(p=>p.article === context);
+    if (!reference?.category) return [];
+    const weight = p => ['subcategory','collection','color','material'].reduce((sum,k,i)=>
+      sum + (p[k] && p[k]===reference[k] ? 4-i : 0),0);
+    return products.filter(p=>p !== reference && p.category===reference.category).sort((a,b)=>weight(b)-weight(a));
+  }
+  function ranked(input) {
+    const terms = words(input);
+    if (!terms.length) return [];
+    const sku = compactSku(input);
+    const semantic = new Set(smart ? smartMatches(products,input) : []);
+    const matches = [];
+    for (const product of products) {
+      const {article,collection,name,department} = fields(product);
+      let score = article && article===sku ? 100 : article?.startsWith(sku) ? 80
+        : collection===input ? 70 : article?.includes(sku) || name.includes(input) ? 60
+        : terms.length>1 && terms.every(term=>name.includes(term) || article.includes(term)) ? 50
+        : semantic.has(product) ? 30 : 0;
+      if (!score) continue;
+      if (smart && hasStyleRequest(query) && hasStyleRequest(textOf(product.description,product.name,product.specs))) score+=8;
+      if (semantic.has(product)) score+=terms.filter(term=>department.includes(term)).length;
+      if (semantic.has(product) && /душ|shower/.test(input) && /душевые системы/.test(department)) score+=5;
+      matches.push({product,score});
+    }
+    return matches.sort((a,b)=>b.score-a.score).map(match=>match.product);
+  }
+  const exact = ranked(query);
+  if (exact.length || !smart) return exact;
+  const swapped = switchLayout(query);
+  const alternate = ranked(swapped);
+  if (alternate.length) return alternate;
+  const dictionary = [...new Set([...vocabulary, ...products.flatMap(p=>words(fields(p).collection))])];
+  const corrected = words(query).map(token=>dictionary.includes(token) || stopWords.has(token) ? token
+    : dictionary.find(word=>near(token,word)) || token).join(' ');
+  if (corrected && corrected!==query) {
+    const fuzzy = ranked(corrected);
+    if (fuzzy.length) return fuzzy;
+  }
+  // Never guess a different model number or variant.
+  const key = compactSku(query);
+  return /\d/.test(key) ? products.filter(p=>{
+    const sku = fields(p).article;
+    return sku.replace(/\D/g,'')===key.replace(/\D/g,'') && near(sku,key);
+  }) : [];
 }

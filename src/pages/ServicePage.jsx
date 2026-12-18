@@ -1,4 +1,5 @@
 
+import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -13,7 +14,7 @@ const blank = () => ({ channel: '', contact: '', fields: {}, files: [], key: '' 
 const provisional = publicSettings(defaults, []);
 const errorCopy = { contact: 'contactError', country: 'countryError', settings: 'stale', upload: 'unavailable', language: 'unavailable', type: 'unavailable' };
 const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && parts);
-const products = [['mixer', 'trump123gq'], ['cabin', 'model-3']];
+const products = ['mixer', 'cabin'];
 const guidance = [['cause', Search], ['check', Eye], ['help', Wrench]];
 
 function ServiceDiagnostics({ lang }) {
@@ -30,7 +31,7 @@ function ServiceDiagnostics({ lang }) {
     </summary>
     <div className="service-guide">
       <div className="service-options" role="group" aria-label={t('product')}>
-        {products.map(([id]) => <button key={id} type="button" className="service-choice service-pill"
+        {products.map(id => <button key={id} type="button" className="service-choice service-pill"
           aria-pressed={product === id} onClick={() => {
             if (product !== id) {
               setProduct(id);
@@ -57,6 +58,7 @@ function ServiceDiagnostics({ lang }) {
 }
 
 export function ServicePage() {
+  const pagePhoto = usePagePhoto('service');
   const { lang } = useApp();
   const t = key => local(copy[key], lang);
   const [config, setConfig] = useState(provisional);
@@ -265,7 +267,7 @@ export function ServicePage() {
           <h1>{t('title')}</h1>
           <p>{t('intro')}</p>
         </div>
-        <img src={import.meta.env.BASE_URL + 'images/campaign/hero-six.webp'} alt="" />
+        <img data-photo="cover" src={pagePhoto('cover')} alt="" />
       </div>
     </header>
     <div className="container service-content" id="service-form">
@@ -293,11 +295,11 @@ export function ServicePage() {
       <fieldset className="service-step" disabled={sending}>
         <legend>{t(selected ? 'product' : 'prepare')}</legend>
         <div className="service-product-grid">
-          {products.map(([id, photo]) =>
+          {products.map(id =>
             <button type="button" key={id} disabled={!selected} className="service-choice service-product" aria-pressed={type === id}
               aria-labelledby={'service-product-' + id} aria-describedby={`service-summary-${id} service-tip-${id}`} onClick={() => selectType(id)}>
               <span className={'service-photo service-photo-' + id}>
-                <img src={import.meta.env.BASE_URL + 'images/products/' + photo + '.webp'} alt="" />
+                <img data-photo={id} src={pagePhoto(id)} alt="" />
               </span>
               <span className="service-description">
                 <strong id={'service-product-' + id}>{t(id)}</strong>

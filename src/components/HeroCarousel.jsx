@@ -1,4 +1,6 @@
 import { EditableNode, NativeContentScope, NativeEditorScope } from './builder/NativeContent';
+import { usePagePhoto } from './usePagePhoto';
+import { slideImage } from '../data/pagePhotos';
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useApp } from '../context/AppContext';
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
@@ -22,6 +24,7 @@ function englishBrandTitle(lang, slideId, title) {
 
 export const HeroCarousel = ({ slidesOverride } = {}) => {
   const { navigateTo, openPartnerModal, t, siteContent, lang } = useApp();
+  const photo = usePagePhoto('home');
   const editor = useContext(NativeEditorScope);
   const content = useContext(NativeContentScope);
   const baseUrl = import.meta.env.BASE_URL;
@@ -137,9 +140,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     ? configuredSlides.map((s, idx) => {
         const campaign = campaignSlides[s.id];
         const usesStock = campaign?.stock === String(s.image || '').replace(/^\//, '');
-        const imagePath = (usesStock && campaign.image)
-          || (s.image === 'images/campaign/hero-shower.webp' ? campaignSlides['slide-2'].image : s.image)
-          || 'images/hero/hero-slide-1.jpg';
+        const imagePath = photo('slide:' + (s.id || idx), slideImage(s));
         const buttonLink = (usesStock && (s.buttonLink === 'catalog' || !s.buttonLink) && campaign.route) || s.buttonLink;
         let action = () => navigateTo('catalog');
         if (buttonLink === 'modal:partner') action = openPartnerModal;
@@ -160,7 +161,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         const slideT = t.home?.heroSlides?.[idx] || {};
         return {
           id: s.id || `slide-${idx}`,
-          image: imagePath.startsWith('http') ? imagePath : baseUrl + imagePath.replace(/^\//, ''),
+          image: imagePath,
           showLargeLogo: idx === 0 || idx === 4,
           tagline: (lang !== 'ru' && slideT.tagline) ? slideT.tagline : (s.tagline || slideT.tagline || 'LAUTE®'),
           title: (lang !== 'ru' && englishBrandTitle(lang, s.id, slideT.title)) || s.title || slideT.title || 'Управляй водой грамотно',
@@ -181,6 +182,10 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const prevSlide = useCallback(() => {
     setActiveSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
   }, [totalSlides]);
+
+  useEffect(() => {
+    if (activeSlide >= totalSlides) setActiveSlide(0);
+  }, [totalSlides, activeSlide]);
 
   // Autoplay timer
   useEffect(() => {
@@ -328,23 +333,30 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       </div>
 
       {/* Slide Navigation Controls */}
-      <div className="hero-controls-bar">
+      <div className="hero-controls-bar" onKeyDown={event=>{
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        const index = event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides-1 :
+          (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides;
+        setActiveSlide(index);
+        if (event.target.closest('.hero-indicators-list')) event.currentTarget.querySelectorAll('.hero-indicator-btn')[index]?.focus();
+      }}>
         <div className="container hero-controls-container">
           {/* Progress Indicators */}
-          <div className="hero-indicators-list" role="tablist">
+          <div className="hero-indicators-list" role="group" aria-label={lang === 'en' ? 'Slides' : lang === 'kz' ? 'Слайдтар' : 'Слайды'}>
+            <span className="slide-current" aria-hidden="true">{String(activeSlide+1).padStart(2,'0')} / {String(totalSlides).padStart(2,'0')}</span>
             {slidesData.map((slide, index) => {
               const isActive = index === activeSlide;
               return (
                 <button data-preview-control=""
                   key={`indicator-${slide.id}`}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`Слайд ${index + 1}: ${slide.title}`}
+                  tabIndex={isActive ? 0 : -1}
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-label={`${lang === 'en' ? 'Slide' : 'Слайд'} ${index + 1}: ${slide.title}`}
                   className={`hero-indicator-btn ${isActive ? 'is-active' : ''}`}
                   onClick={() => setActiveSlide(index)}
                 >
-                  <span className="indicator-num">0{index + 1}</span>
                   <span className="indicator-bar-track">
                     <span
                       className={`indicator-bar-fill ${isActive && !autoplayPaused ? 'is-animating' : ''}`}
@@ -364,7 +376,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
               onClick={prevSlide}
               aria-label={previousLabel}
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={23} />
             </button>
             <button data-preview-control=""
               type="button"
@@ -372,7 +384,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
               onClick={nextSlide}
               aria-label={nextLabel}
             >
-              <ChevronRight size={20} />
+              <ChevronRight size={23} />
             </button>
             {!reducedMotion && !editor && <button
               type="button"

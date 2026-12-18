@@ -89,10 +89,10 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
       {/* 1. FULL-SCREEN HERO CAROUSEL — 5 СЛАЙДОВ (3 СЕКУНДЫ АВТОМАТИЧЕСКАЯ СМЕНА) */}
       <NativeSectionGate sectionKey="home-hero"><HeroCarousel slidesOverride={heroSlidesOverride}/></NativeSectionGate>
 
-      <div className="container home-catalog-search">
+      <NativeSectionGate sectionKey="home-hero"><div className="container home-catalog-search">
         <CatalogSearchBar query={searchQuery} mode="smart" smartOnly onQuery={setSearchQuery}
           onSearch={() => navigateTo(catalogRoute({ q: searchQuery.trim(), mode: 'smart' }))} />
-      </div>
+      </div></NativeSectionGate>
       {/* 2. ФОТОГРАФИЧЕСКАЯ ГАЛЕРЕЯ «КОЛЛЕКЦИИ LAUTE» */}
       <NativeSectionGate sectionKey="home-collections"><CollectionsSection /></NativeSectionGate>
 

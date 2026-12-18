@@ -303,8 +303,13 @@ export const AppProvider = ({ children }) => {
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
 
   // Product Detail & Comparison modals
+  const [lastArticle, setLastArticle] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [comparisonItems, setComparisonItems] = useState(null);
+
+  useEffect(() => {
+    if (selectedProduct?.article) setLastArticle(selectedProduct.article);
+  }, [selectedProduct]);
 
   const openProductModal = useCallback((prod) => {
     setSelectedProduct(prod);
@@ -700,6 +705,7 @@ export const AppProvider = ({ children }) => {
     products,
     partnerAccount, partnerPrices, partnerLoading, partnerError, refreshPartner, logoutPartner, getProductPrice, getProductCurrency,
     updateProducts,
+    lastArticle,
     selectedProduct,
     openProductModal,
     closeProductModal,

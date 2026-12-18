@@ -11,6 +11,7 @@ export function VisualPageBuilder({
   page,
   allPages = [],
   onBack,
+  onPhotos,
   onSaveSuccess,
   showNotice = () => {}
 }) {
@@ -192,7 +193,7 @@ export function VisualPageBuilder({
     <header className="studio-builder-header">
       <div className="studio-builder-title"><button className="admin-btn admin-btn-ghost" onClick={back} disabled={busy} aria-label="К страницам"><ArrowLeft size={18} /></button><div><strong>{currentPage.title}</strong><small>{dirty ? 'Не сохранено' : currentPage.status === 'ЧЕРНОВИК' ? 'Черновик' : 'На сайте'}</small></div></div>
       <div className="studio-device-switch">{[[Monitor, 'desktop', 'Компьютер'], [Tablet, 'tablet', 'Планшет'], [Smartphone, 'mobile', 'Телефон']].map(([Icon, id, label]) => <button key={id} aria-label={label} className={device === id ? 'active' : ''} onClick={() => setDevice(id)}><Icon size={17} /></button>)}</div>
-      <div className="studio-builder-actions"><button className="admin-btn admin-btn-outline" aria-label="Сохранить черновик" onClick={() => save(false)} disabled={busy}><Save size={15} /><span>Сохранить</span></button><button className="admin-btn admin-btn-primary" onClick={() => save(true)} disabled={busy}><Check size={16} /><span>{busy ? 'Проверка…' : 'Опубликовать'}</span></button><div className="studio-more"><button className="admin-btn admin-btn-ghost" aria-label="Другие действия" onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>{menu && <div className="studio-more-menu"><button onClick={() => {
+      <div className="studio-builder-actions">{onPhotos && <button className="admin-btn admin-btn-outline" aria-label="Фотографии страницы" disabled={busy} onClick={()=>dirty ? setConfirmation({text:'Перейти к фото без сохранения изменений страницы?',action:onPhotos}) : onPhotos()}><ImageIcon size={16}/><span>Фото</span></button>}<button className="admin-btn admin-btn-outline" aria-label="Сохранить черновик" onClick={() => save(false)} disabled={busy}><Save size={15} /><span>Сохранить</span></button><button className="admin-btn admin-btn-primary" onClick={() => save(true)} disabled={busy}><Check size={16} /><span>{busy ? 'Проверка…' : 'Опубликовать'}</span></button><div className="studio-more"><button className="admin-btn admin-btn-ghost" aria-label="Другие действия" onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>{menu && <div className="studio-more-menu"><button onClick={() => {
               setDialog('preview');
               setMenu(false);
             }}><Eye size={15} />Предпросмотр</button><button onClick={openSettings}><Settings size={15} />Название и адрес</button><button onClick={openVersions}><History size={15} />История версий</button></div>}</div></div>

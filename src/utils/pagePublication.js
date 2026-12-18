@@ -10,7 +10,7 @@ export function getPublishedPage(page, allowSystem = false) {
 }
 
 export function getEditableBlocks(page) {
-  if (page?.slug === 'company') return getCompanyBlocks(page.blocks || []);
+  if (page?.slug === 'company') return getCompanyBlocks(page.blocks || [],page.companyPhotos);
   const protectedRoutes = ['home', 'catalog', 'service', 'where-to-buy'];
   if (!page?.isSystem || !protectedRoutes.includes(page.slug)) return page?.blocks || [];
   const saved = page.useBuilder && (page.blocks || []).find(b => b.type === 'system_page');

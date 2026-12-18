@@ -472,7 +472,7 @@ export function CatalogBrands() {
   </div>;
 }
 
-export function ServiceAdmin({ standalone = false }) {
+export function ServiceAdmin({ onPhotos, standalone = false }) {
   const { adminSession, setAdminSession } = useApp();
   const [section, setSection] = useState(() => standalone || new URLSearchParams(location.search).has('service_request') ? 'registry' : 'overview');
   function navigate(id) {
@@ -481,7 +481,7 @@ export function ServiceAdmin({ standalone = false }) {
   }
   const tabs = { overview: 'Статус приёма', registry: 'Заявки', countries: 'Приём и страны', channels: 'Каналы', forms: 'Формы', staff: 'Сотрудники', history: 'История' };
   return <div className={'admin-view service-admin' + (standalone ? ' service-admin-standalone' : '')}>
-    <div className="service-admin-row"><h2>Первый цифровой сервис</h2>{standalone && <>
+    <div className="service-admin-row"><h2>Первый цифровой сервис</h2>{onPhotos && <button className="admin-btn admin-btn-outline" onClick={onPhotos}>Фотографии страницы</button>}{standalone && <>
       <span>{adminSession?.title}</span>
       <Button onClick={async () => { await logoutAdmin(); setAdminSession(null); }}>Выйти</Button>
     </>}</div>

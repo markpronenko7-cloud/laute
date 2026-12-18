@@ -106,8 +106,14 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
 
   // Переключение клавишами ← и →, закрытие по Esc
   useEffect(() => {
-    if (lightboxIndex === null) return;
     const handleKeyDown = (e) => {
+      if (lightboxIndex === null) {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+          e.preventDefault();
+          closeProductModal();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         closeLightbox();
       } else if (e.key === 'ArrowLeft') {
@@ -120,7 +126,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, productMediaList.length]);
+  }, [lightboxIndex, productMediaList.length, closeProductModal]);
 
   // If product is flagged as not found
   if (selectedProduct?.notFound) {

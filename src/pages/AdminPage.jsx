@@ -1,6 +1,8 @@
 import { AdminTable } from '../components/AdminTable';
 import { InquirySettings } from '../components/builder/InquirySettings';
 import { WhereToBuyAdmin } from '../components/WhereToBuyAdmin';
+import { pageNames, photoSlots } from '../data/pagePhotos';
+import { PagePhotos } from '../components/PagePhotos';
 import { CatalogBrands, ServiceAdmin } from '../components/ServiceAdmin';
 import { serviceApi } from '../services/serviceApi';
 import { ButtonSettings } from '../components/builder/ButtonSettings';
@@ -405,6 +407,34 @@ const AdminPageInner = () => {
   const fileInputRef = useRef(null);
 
   // Media State
+  const [photoPage, setPhotoPage] = useState('');
+  function openPhotos(slug) {
+    setPhotoPage(slug);
+    setBuilderEditingPage(null);
+    setActiveTab('media');
+    document.querySelector('.admin-main-viewport')?.scrollTo(0,0);
+  }
+  const mediaUsage = useMemo(() => {
+    const usage = new Map();
+    if (activeTab !== 'media') return usage;
+    const mark = (url, label) => {
+      if (!url) return;
+      const key = resolveMediaUrl(url);
+      if (!usage.has(key)) usage.set(key, new Set());
+      usage.get(key).add(label);
+    };
+    for (const page of pagesList) {
+      const title = pageNames[page.slug] || page.title;
+      for (const slot of photoSlots(page, siteContent)) mark(slot.src, title + ' → ' + slot.label);
+      for (const src of Object.values(page.photoDrafts || {})) mark(src, title + ' → Черновик фото');
+      for (const [key, src] of Object.entries(page.photos || {})) if (key.startsWith('category:')) mark(src, 'Каталог → ' + key.slice(9));
+    }
+    for (const product of products) {
+      for (const field of ['photo1','photo2','photo3','drawingUrl','boxUrl']) mark(product[field], product.name || product.article);
+    }
+    for (const category of categoriesList) mark(category.image, 'Каталог → ' + category.name);
+    return usage;
+  }, [activeTab,pagesList,siteContent,products,categoriesList]);
   const [mediaFiles, setMediaFiles] = useState([]);
   const [isLoadingMedia, setIsLoadingMedia] = useState(false);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
@@ -633,6 +663,8 @@ const AdminPageInner = () => {
     } else if (activeTab === 'pages') {
       loadPagesData();
     } else if (activeTab === 'media') {
+      loadPagesData();
+      loadCategoriesData();
       loadMediaData();
       loadCatalogData();
     } else if (activeTab === 'history') {
@@ -1771,7 +1803,7 @@ const AdminPageInner = () => {
             stock: 'Выбери режим работы и склад. Проверь количество перед сохранением остатков.',
             categories: 'Название связывает категорию с товарами. Изменения сохраняются на сайте.',
             excel: 'Скачай шаблон, загрузи файл и проверь результат перед подтверждением импорта.',
-            media: 'Загружай файлы здесь. Назначай фотографии товарам и страницам в их редакторах.',
+            media: 'Выбери страницу и блок. Фото товаров доступны в каталоге.',
             'where-to-buy': 'Опубликованные контакты видны посетителям. Получатели и правила заявок остаются внутренними.',
             orders: 'Открой обращение, чтобы увидеть контакт клиента и изменить его статус.',
             'partner-accounts': 'Выбери кабинет для настройки доступа и условий. Новые данные сохраняются кнопкой формы.',
@@ -1798,7 +1830,7 @@ const AdminPageInner = () => {
           </div>}
 
           {activeTab === 'where-to-buy' && <WhereToBuyAdmin />}
-          {activeTab === 'service' && <ServiceAdmin />}
+          {activeTab === 'service' && <ServiceAdmin onPhotos={()=>openPhotos('service')} />}
           {activeTab === 'catalog-brands' && <CatalogBrands />}
           {activeTab === 'partner-accounts' && <PartnerManagement admin />}
           {activeTab === 'inquiry-emails' && <InquirySettings content={draftContent} onChange={setDraftContent} onOpen={setActiveTab} />}
@@ -2351,7 +2383,7 @@ const AdminPageInner = () => {
           {activeTab === 'pages' && (
             builderEditingPage ? (
               <VisualPageBuilder
-                page={builderEditingPage}
+                page={builderEditingPage} onPhotos={()=>openPhotos(builderEditingPage.slug)}
                 allPages={pagesList}
                 onBack={() => {
                   setBuilderEditingPage(null);
@@ -2414,7 +2446,7 @@ const AdminPageInner = () => {
                 <div className="studio-page-grid">{pagesList.filter(p=>!pagesSearchQuery||(p.title+' '+p.slug).toLowerCase().includes(pagesSearchQuery.toLowerCase())).map(p=><article className="studio-page-card" key={p.id}>
                   <div className="studio-page-info"><h3>{p.title}</h3><small>/{p.slug==='home'?'':p.slug} · {getEditableBlocks(p).length} блоков</small></div>
                   <span className={'stat-tag '+(p.status==='ЧЕРНОВИК'?'warning':'success')}>{p.status==='ЧЕРНОВИК'?'Черновик':'На сайте'}</span>
-                  <div className="studio-page-bottom"><button className="admin-btn admin-btn-outline studio-page-cover" onClick={()=>setBuilderEditingPage(p)} aria-label={'Редактировать: '+p.title}>Редактировать</button><details className="page-card-more"><summary aria-label={'Действия: '+p.title}>Действия</summary><div><button onClick={()=>navigateTo(p.slug==='home'?'home':p.slug)}>Открыть на сайте</button><button disabled={isDemoMode} onClick={async()=>{try{await duplicateCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Создать копию</button>{!p.isSystem&&<button disabled={isDemoMode} onClick={async()=>{if(!window.confirm('Удалить страницу «'+p.title+'»?'))return;try{await deleteCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Удалить</button>}</div></details></div>
+                  <div className="studio-page-bottom"><button className="admin-btn admin-btn-outline" onClick={()=>openPhotos(p.slug)}>Фотографии</button><button className="admin-btn admin-btn-outline studio-page-cover" onClick={()=>setBuilderEditingPage(p)} aria-label={'Редактировать: '+p.title}>Редактировать</button><details className="page-card-more"><summary aria-label={'Действия: '+p.title}>Действия</summary><div><button onClick={()=>navigateTo(p.slug==='home'?'home':p.slug)}>Открыть на сайте</button><button disabled={isDemoMode} onClick={async()=>{try{await duplicateCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Создать копию</button>{!p.isSystem&&<button disabled={isDemoMode} onClick={async()=>{if(!window.confirm('Удалить страницу «'+p.title+'»?'))return;try{await deleteCustomPage(p.id);await loadPagesData();}catch(err){showNotice(err.message,'error');}}}>Удалить</button>}</div></details></div>
                 </article>)}</div>
 
                 {/* Create Page Modal */}
@@ -4377,9 +4409,12 @@ const AdminPageInner = () => {
           {/* TAB 7: ФОТОГРАФИИ И МЕДИА */}
           {activeTab === 'media' && (
             <div className="admin-view media-view">
+              <h2 className="view-title">Фотографии страниц</h2>
+              <PagePhotos pages={pagesList} products={products} settings={categoriesList} content={siteContent} files={mediaFiles} initial={photoPage} readOnly={isDemoMode}
+                refresh={loadMediaData} onSaved={(saved,message)=>{setPagesList(saved);reloadPages();showNotice(message);}}/>
               <div className="view-header">
                 <div>
-                  <h2 className="view-title">Фотографии</h2>
+                  <h2 className="view-title">Библиотека файлов</h2>
                   <p className="view-subtitle">Медиаменеджер: загрузка фотографий товаров, интерьеров и баннеров</p>
                 </div>
                 <div className="header-actions">
@@ -4433,7 +4468,7 @@ const AdminPageInner = () => {
                     type="text"
                     value={mediaSearch}
                     onChange={(e) => setMediaSearch(e.target.value)}
-                    placeholder="Поиск по названию файла..."
+                    placeholder="Страница, товар или файл"
                   />
                 </div>
                 <span className="cell-muted">Всего файлов: {mediaFiles.length}</span>
@@ -4442,19 +4477,21 @@ const AdminPageInner = () => {
               {/* Media Grid */}
               <div className="media-gallery-grid">
                 {mediaFiles
-                  .filter(f => !mediaSearch || f.name.toLowerCase().includes(mediaSearch.toLowerCase()))
+                  .filter(f => !mediaSearch || [f.name, ...(mediaUsage.get(resolveMediaUrl(f.url)) || [])].some(label=>label.toLowerCase().includes(mediaSearch.toLowerCase())))
                   .map((file, fIdx) => {
                     const fullSrc = resolveMediaUrl(file.url);
+                    const used = [...(mediaUsage.get(fullSrc) || [])];
+                    const caption = used[0] || (file.isBrand ? 'Фирменное фото' : 'Загружено ' + new Date(file.modified).toLocaleDateString('ru-RU'));
                     return (
                       <div key={file.url} className="media-card-item">
                         <div 
                           className="media-thumb-box"
                           onClick={() => setSelectedMediaPreview(file)}
                         >
-                          <img src={fullSrc} alt={file.name} loading="lazy" />
+                          <img src={fullSrc} alt={caption} loading="lazy" />
                         </div>
                         <div className="media-card-body">
-                          <span className="media-filename" title={file.name}>{file.name}</span>
+                          <span className="media-filename" title={[...used,file.name].join(' · ')}>{caption}{used.length > 1 ? ' +' + (used.length-1) : ''}</span>
                           <span className="media-filesize">{(file.size / 1024).toFixed(1)} KB</span>
                         </div>
                         <div className="media-card-actions">
@@ -4488,8 +4525,8 @@ const AdminPageInner = () => {
                           <button
                             type="button"
                             className="media-mini-btn danger"
-                            title={file.isStorage ? 'Удалить файл' : 'Фирменный файл сайта'}
-                            disabled={!file.isStorage}
+                            title={used.length ? 'Файл используется на сайте или в черновике' : file.isStorage ? 'Удалить файл' : 'Фирменный файл сайта'}
+                            disabled={!file.isStorage || !!used.length}
                             onClick={async () => {
                               if (!file.isStorage) return;
                               if (isDemoMode) {

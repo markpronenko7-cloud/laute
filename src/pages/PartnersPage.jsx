@@ -1,3 +1,4 @@
+import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -10,7 +11,7 @@ import { getPublishedPage } from '../utils/pagePublication';
 import './partnership.css';
 
 const base = import.meta.env.BASE_URL;
-const photo = name => base + 'images/partnership/' + name + '.webp';
+
 const models = [
   { article: 'ETH103DGQ', collection: 'Ethereum', finish: { ru: 'Матовое золото', kz: 'Күңгірт алтын', en: 'Matte gold' } },
   { article: 'SOL102Y', collection: 'Solana', finish: { ru: 'Графит', kz: 'Графит', en: 'Graphite' } },
@@ -109,6 +110,7 @@ function PartnershipForm({ copy, lang, role, setRole }) {
 }
 
 export const PartnersPage = () => {
+  const pagePhoto = usePagePhoto('partners');
   const { pagesList = [], lang, products, openProductModal, openAuthModal, country, setCountry, selectedCity, setSelectedCity, navigateTo, routeSearch } = useApp();
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
@@ -134,7 +136,7 @@ export const PartnersPage = () => {
           </div>
           <button type="button" className="partnership-account" onClick={openAuthModal}>{copy.account} <ArrowUpRight size={15} aria-hidden="true" /></button>
         </div>
-        <CampaignBanner className="partnership-solana" title="LAUTE Solana" image="images/campaign/partner-solana.webp"
+        <CampaignBanner className="partnership-solana" title="LAUTE Solana" image={pagePhoto('solana')}
           filters={{ collection: 'solana' }} subtitle="SOL194" eager>
           <ProfitFlow />
         </CampaignBanner>
@@ -175,7 +177,7 @@ export const PartnersPage = () => {
         {copy.story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       </div>
       <figure>
-        <img src={photo('design-study')} alt="" loading="lazy" />
+        <img src={pagePhoto('design')} alt="" loading="lazy" />
         <figcaption>{copy.caption}</figcaption>
       </figure>
     </section>
@@ -202,7 +204,7 @@ export const PartnersPage = () => {
         {models.map(({ article, collection, finish }) => {
           const product = products.find(item => item.article === article);
           return <article key={article} className="partnership-product">
-            <img src={photo(article.toLowerCase())} alt={'LAUTE ' + collection + ' ' + article} loading="lazy" />
+            <img src={pagePhoto(article)} alt={'LAUTE ' + collection + ' ' + article} loading="lazy" />
             <div>
               <span className="partnership-eyebrow">{article}</span>
               <h3>LAUTE {collection}</h3>

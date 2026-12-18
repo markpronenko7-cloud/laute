@@ -1,3 +1,4 @@
+import { usePagePhoto } from '../usePagePhoto';
 import React, { createContext, forwardRef, useContext } from 'react';
 import { resolveMediaUrl } from '../../services/adminApi';
 import { isSafeActionLink } from '../SiteAction';
@@ -38,6 +39,8 @@ export function EditableNode({
     navigateTo
   } = useApp();
   const intro = usePageIntro(introRoute);
+  const photo = usePagePhoto('home');
+  const source = kind === 'image' ? photo(editKey, props.src) : props.src;
   const saved = scope?.edits?.[editKey]?.[lang] || {};
   const editing = !!editor && !!scope;
   const select = e => {
@@ -49,7 +52,7 @@ export function EditableNode({
       key: editKey,
       kind,
       text: e.currentTarget.textContent?.trim() || '',
-      src: saved.src ?? props.src ?? '',
+      src: saved.src ?? source ?? '',
       alt: saved.alt ?? props.alt ?? '',
       link: saved.link ?? props.href ?? '',
       newTab: saved.newTab ?? props.target === '_blank'
@@ -91,7 +94,8 @@ export function EditableNode({
   }
   if (formatText && typeof content === 'string') content = formatText(content);
   const imageProps = kind === 'image' ? {
-    src: resolveMediaUrl(saved.src ?? props.src),
+    'data-photo': editKey,
+    src: resolveMediaUrl(saved.src ?? source),
     alt: saved.alt ?? props.alt
   } : kind === 'background' ? {
     src: undefined,

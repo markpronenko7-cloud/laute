@@ -250,7 +250,7 @@ function upgradeProcessGallery(block, latest) {
 
 // Migrate the previous system presentation once; employee-added blocks survive.
 // Saved blocks retain their order and visibility; shipped illustrations upgrade.
-export function getCompanyBlocks(blocks = []) {
+export function getCompanyBlocks(blocks = [], photos = {}) {
   if (blocks.some(b => b.companySection)) {
     const latest = COMPANY_BLOCKS.find(item => item.companySection === 'production');
     let migrated = false;
@@ -303,7 +303,14 @@ export function getCompanyBlocks(blocks = []) {
     });
     return migrated ? upgraded : blocks;
   }
-  return [...COMPANY_BLOCKS, ...blocks.filter(b => !b.id?.startsWith('blk-comp-') && !['factory_film', 'factory_history'].includes(b.type))];
+  // Photo assignments can precede migration to the visual builder. Keep legacy blocks intact.
+  const defaults = COMPANY_BLOCKS.map(block => {
+    const saved = photos[block.id];
+    if (!saved) return block;
+    const { items, ...fields } = saved;
+    return { ...block, ...fields, items: block.items?.map((item,i) => ({...item,...items?.[i]})) };
+  });
+  return [...defaults, ...blocks.filter(b => !b.id?.startsWith('blk-comp-') && !['factory_film', 'factory_history'].includes(b.type))];
 }
 
 // Legacy blocks remain available in the CMS library.

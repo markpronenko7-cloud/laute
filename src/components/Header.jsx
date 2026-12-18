@@ -112,7 +112,7 @@ export const Header = () => {
           handleNavClick(item.route);
         }}>{label}</a>;
     }
-    return <button type="button" className={classNames} onClick={() => handleNavClick(item.route)}>{label}</button>;
+    return <button type="button" className={classNames} data-route={item.route} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
   };
 
   useLayoutEffect(() => {
@@ -202,7 +202,7 @@ export const Header = () => {
               aria-expanded={isLangOpen}
               aria-label={t.nav.language || 'Язык сайта'}
             >
-              <Globe size={15} className="select-icon" />
+              <Globe size={19} className="select-icon" />
               <span className="select-val">{lang === 'ru' ? 'РУС' : lang === 'kz' ? 'КАЗ' : 'ENG'}</span>
               <ChevronDown size={13} className={`arrow-icon ${isLangOpen ? 'open' : ''}`} />
             </button>
@@ -240,9 +240,9 @@ export const Header = () => {
                 });
               }}
               aria-expanded={isRegionOpen}
-              aria-label={t.regions?.selectRegion || t.nav.region || 'Ваш регион'}
+              title={currentRegionLabel} aria-label={(t.regions?.selectRegion || t.nav.region || 'Ваш регион') + ' · ' + currentRegionLabel}
             >
-              <MapPin size={15} className="select-icon" />
+              <MapPin size={19} className="select-icon" />
               <span className="select-val">{currentRegionLabel}</span>
               <ChevronDown size={13} className={`arrow-icon ${isRegionOpen ? 'open' : ''}`} />
             </button>
@@ -278,7 +278,7 @@ export const Header = () => {
               title={t.nav.clientCabinet || 'Кабинет партнера'}
               aria-label={t.nav.clientCabinet || 'Кабинет партнера'}
             >
-              <User size={15} />
+              <User size={19} />
               <span className="cabinet-btn-label">{t.nav.clientCabinet || 'Кабинет партнёра'}</span>
             </SiteAction>
 
@@ -309,7 +309,7 @@ export const Header = () => {
   );
 
   return (
-    <header className={`header ${isScrolled ? 'header-scrolled' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
+    <header data-language={lang} className={`header ${isScrolled ? 'header-scrolled' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
       {renderHeaderContents()}
 
       {/* Mobile Drawer */}

@@ -410,6 +410,15 @@ async function saveAndVerifyPages(pages) {
   return saved;
 }
 
+export async function savePagePhoto(previous, next) {
+  if (!getAuthToken()) throw new Error('Войди по паролю');
+  const pages = await fetchCustomPages(true);
+  const index = pages.findIndex(page => page.id === previous.id);
+  if (index < 0 || !sameJson(previous, pages[index])) throw new Error('Страница изменилась. Обнови данные перед заменой.');
+  pages[index] = { ...next, photoRevision: crypto.randomUUID() };
+  return saveAndVerifyPages(pages);
+}
+
 export const createCustomPage = async (pageData) => {
   const token = getAuthToken();
   if (!token) throw new Error('Требуется авторизация администратора');
@@ -462,6 +471,7 @@ export const updateCustomPage = async (id, pageData) => {
   if (pages.some(p => p.id !== id && p.slug === cleanSlug)) throw new Error(`Страница с адресом "${cleanSlug}" уже существует`);
 
   const old = pages[idx];
+  if (pageData.blocks && pageData.photoRevision !== old.photoRevision) throw new Error('Изменились фотографии. Открой редактор заново.');
   const snapshot = pageData.status === 'ЧЕРНОВИК'
     ? old.published || (old.status === 'ОПУБЛИКОВАН' ? JSON.parse(JSON.stringify({ ...old, published: undefined })) : null)
     : null;

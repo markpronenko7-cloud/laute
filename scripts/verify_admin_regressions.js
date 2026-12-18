@@ -574,3 +574,45 @@ test('Визуальные поля: опубликованные текст, ф
   try { assert.match(render(React.createElement(EditableNode,{as:'h3',editKey:'title'},'Original PVD')),/Original PVD/); }
   finally {delete globalThis.__cmsTestLang;}
 });
+
+test('Page photos: one assignment publishes independently of page and sibling drafts', async () => {
+  const { photoSlots, editPhoto, draftKey } = await import('../src/data/pagePhotos.js');
+  const published = { slug:'service', isSystem:true, status:'ОПУБЛИКОВАН', blocks:[], title:'Service' };
+  const page = { ...published, published, title:'Unpublished', status:'ЧЕРНОВИК' };
+  const [cover,mixer,cabin] = photoSlots(page);
+  assert.match(cover.src,/hero-six/);
+  assert.match(mixer.src,/trump123gq/);
+  assert.match(cabin.src,/model-3/);
+  const saved = editPhoto(editPhoto(page,cover,'one.jpg'),mixer,'two.jpg');
+  assert.equal(photoSlots(saved)[1].src,mixer.src);
+  assert.throws(()=>editPhoto(saved,mixer,'wrong.jpg',true));
+  const result = editPhoto(JSON.parse(JSON.stringify(saved)),mixer,'two.jpg',true);
+  assert.equal(result.title,'Unpublished');
+  assert.equal(result.status,'ЧЕРНОВИК');
+  assert.equal(result.published.title,'Service');
+  assert.equal(result.photoDrafts[draftKey(cover)],'one.jpg');
+  assert.equal(photoSlots(result)[1].src,'two.jpg');
+  assert.deepEqual(photoSlots(result)[2],cabin);
+  assert.equal(page.published.photos,undefined);
+});
+
+test('Photo placement respects campaign overrides, translations and legacy company blocks',async()=>{
+  const { photoSlots, editPhoto } = await import('../src/data/pagePhotos.js');
+  const update = (page,slot)=>editPhoto(editPhoto(page,slot,'new.jpg'),slot,'new.jpg',true);
+  const content = {homeBlocks:{heroSlider:[{id:'hidden',isVisible:false},{id:'slide-2',image:'images/hero/hero-slide-2.jpg'}]}};
+  const page = {slug:'home',status:'ОПУБЛИКОВАН',useBuilder:true,blocks:[{id:'hero',type:'system_section',section:'home-hero',
+    nativeEdits:{'herocarousel-1:0':{en:{src:'english.jpg'}}}}]};
+  const [first,english] = photoSlots(page,content);
+  assert.match(first.src,/shower-scene/);
+  assert.deepEqual(first.languages,['ru','kz']);
+  assert.deepEqual(photoSlots(update(page,first),content)[1],english);
+  const company = {slug:'company',blocks:[{id:'blk-comp-1',type:'hero'}]};
+  const original = photoSlots(company);
+  for (const [i,slot] of original.entries()) {
+    const next = update(company,slot);
+    assert.deepEqual(next.blocks,company.blocks);
+    const changed = photoSlots(next);
+    assert.equal(changed[i].src,'new.jpg');
+    assert.equal(changed.filter(item=>item.src==='new.jpg').length,1);
+  }
+});
