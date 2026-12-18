@@ -29,3 +29,6 @@
 .photo-library button[aria-pressed=true] { outline:3px solid #076e91; outline-offset:-4px; }
 .photo-dialog .admin-btn, .photo-grid .admin-btn { white-space:normal; height:auto; min-height:40px; }
 body:has(.photo-dialog[open]) { overflow:hidden; }
+.admin-layout .photo-dialog footer .admin-btn-primary:enabled { background:#174564 !important; color:white !important; }
+.admin-layout .photo-dialog footer .admin-btn-primary:enabled:hover { background:#103650 !important; }
+.photo-dialog footer button:disabled { opacity:.53; cursor:not-allowed; }

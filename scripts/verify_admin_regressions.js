@@ -585,7 +585,12 @@ test('Page photos: one assignment publishes independently of page and sibling dr
   assert.match(cabin.src,/model-3/);
   const saved = editPhoto(editPhoto(page,cover,'one.jpg'),mixer,'two.jpg');
   assert.equal(photoSlots(saved)[1].src,mixer.src);
-  assert.throws(()=>editPhoto(saved,mixer,'wrong.jpg',true));
+  const direct = editPhoto(saved,mixer,'another.jpg',true);
+  assert.deepEqual(direct.photoDrafts,saved.photoDrafts);
+  assert.deepEqual(direct.published,{...published,photos:{mixer:'another.jpg'}});
+  assert.deepEqual(editPhoto(page,cover,'new.jpg',true).published,{...published,photos:{cover:'new.jpg'}});
+  assert.throws(()=>editPhoto(saved,mixer,'wrong.jpg'));
+  assert.throws(()=>editPhoto(saved,mixer,null,true));
   const result = editPhoto(JSON.parse(JSON.stringify(saved)),mixer,'two.jpg',true);
   assert.equal(result.title,'Unpublished');
   assert.equal(result.status,'ЧЕРНОВИК');

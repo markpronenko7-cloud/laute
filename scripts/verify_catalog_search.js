@@ -3,6 +3,37 @@ import test from 'node:test';
 import { researchRegionalMarket } from '../src/ai/actions/marketResearch.js';
 import { catalogRoute, collectionKey, searchCatalog } from '../src/utils/catalogSearch.js';
 import { createConsultantCatalog } from '../src/utils/consultantCatalog.js';
+import { catalogAnswer } from '../src/utils/catalogAnswer.js';
+
+test('Questions use only catalogue facts, keep the comparison in scope and handle missing evidence', () => {
+  const kitchen = {category:'Кухонные смесители',subcategory:'Подключение к фильтру'};
+  const items = [
+    {...kitchen,article:'AAA101',dimensions:'Длина излива: 224 мм'},
+    {...kitchen,article:'AAA101H',dimensions:'Длина излива: 224 мм'},
+    {...kitchen,article:'BBB101',dimensions:'Длина излива: 210 мм'},
+    {...kitchen,article:'CCC101',subcategory:'Без подключения к фильтру'},
+    {article:'DDD101',category:'Смесители для раковины',dimensions:'Вылет излива: 115 мм'},
+    {article:'EEE101',category:'Смесители для раковины',dimensions:'Вылет излива: 100 мм'},
+  ];
+  for (const [lang,question] of [
+    ['ru','Какой смеситель подойдёт для кухни с фильтром и почему?'],
+    ['en','Which kitchen faucet works with a filter and why?'],
+    ['kz','Сүзгісі бар асүйге қандай араластырғыш қолайлы?']
+  ]) {
+    const answer = catalogAnswer(items,question,lang);
+    assert.equal(answer.total,3);
+    assert.deepEqual(answer.products.map(p=>p.article),['AAA101','BBB101','AAA101H']);
+    assert.match(answer.text,/14/);
+  }
+  const answer = catalogAnswer(items,'Что выбрать для небольшой раковины?','ru');
+  assert.equal(answer.products[0].article,'EEE101');
+  const compare = 'Чем отличаются эти модели?';
+  assert.match(catalogAnswer(items,compare,'ru',answer.products.map(p=>p.article)).text,/EEE101 · 100 мм.*DDD101 · 115 мм/);
+  assert.match(catalogAnswer(items,compare,'ru').text,/два артикула/);
+  assert.match(catalogAnswer(items,'Какая гарантия у AAA101?','ru').text,/нет этой характеристики/);
+  assert.match(catalogAnswer(items,'Есть ли подключение фильтра у CCC101?','ru').text,/не подтверждено/);
+  assert.equal(catalogAnswer(items,'ZZZ1234','ru').products.length,0);
+});
 
 const products = [
   { article: 'TRUMP193B-6', collection: 'TRUMP', category: 'Кухонные смесители', color: 'Сатин / бежевый', price: 16000, currency: '₸' },

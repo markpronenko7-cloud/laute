@@ -22,8 +22,8 @@ export function catalogRoute(filters = {}) {
 
 // Prefixes cover common Russian/Kazakh inflections and catalog terms used across languages.
 const categories = [
-  ['kitchen', /\bkitchens?\b|кухн[а-я]*|кухон[а-я]*|асүй|ас\s+үй/gu],
-  ['basin', /\b(basin|washbasin|vanity)\b|раковин[а-я]*|умывальник[а-я]*|қолжуғыш/gu],
+  ['kitchen', /\bkitchens?\b|кухн[а-я]*|кухон[а-я]*|ас\s*үй[а-яәіңғүұқөһ]*/gu],
+  ['basin', /\b(basin|washbasin|vanity)\b|раковин[а-я]*|умывальник[а-я]*|қолжуғыш[а-яәіңғүұқөһ]*/gu],
   ['bath', /\b(bathtub|bath)\b|ванн[а-я]*/gu],
   ['shower system', /\b(shower\s+systems?|rain\s+shower)\b|душев[а-я]+\s+систем[а-я]*|тропическ[а-я]+\s+душ|душ\s+жүйес[іи]|душев[а-я]+\s+гарнитур[а-я]*/gu],
   ['shower cabin', /\b(shower\s+(cabin|enclosure)s?)\b|душев[а-я]+\s+кабин[а-я]*|душ\s+кабинасы/gu],
@@ -41,7 +41,7 @@ const finishes = [
   ['matte', /\b(matte|matt)\b|матов[а-я]*|күңгірт/gu],
 ];
 const features = [
-  ['filter', /\b(filter|filtered|purified)\b|фильтр[а-я]*|питьев[а-я]*|сүзгі/gu],
+  ['filter', /\b(filter|filtered|purified)\b|фильтр[а-я]*|питьев[а-я]*|сүзгі[а-яәіңғүұқөһ]*/gu],
   ['pullout', /\b(pull[\s-]?out|pull[\s-]?down)\b|выдвиж(?:н|ен)[а-я]*|вытяжн[а-я]*/gu],
   ['flexible', /\bflexible\s+(spout|neck)\b|гибк[а-я]+\s+(?:высок[а-я]+\s+)?излив[а-я]*/gu],
   ['wall', /\bwall[\s-]?mount(?:ed)?\b|настенн[а-я]*|на\s+стен[ауеы]/gu],
@@ -119,7 +119,8 @@ export const hasStyleRequest = value => /современн|modern|замана�
 export const similarRequest = value => /похож|аналог|similar|ұқсас/iu.test(value);
 
 function smartMatches(products, query) {
-  const clean = query.replace(/араластырғыш[а-яәіңғүұқөһ]*/gu,'араластырғыш')
+  const clean = query.replace(/не таңдау/gu,' ').replace(/(?<!\p{L})(?:подойд[её]т|подойдут|подходит|подходят|лучше|почему|что|как|какую|какая|выбрать|выбираю|посоветуете|небольш[а-я]*|маленьк[а-я]*|компактн[а-я]*|к|подключени[а-я]*|what|which|works?|suits?|should|choose|why|small|compact|best|water|is|my|a|i|қандай|қай|шағын|кішкентай|қолайлы|ұсынасыз|жарайды|таңдау|және|неге|сумен|бар)(?!\p{L})/gu,' ')
+    .replace(/араластырғыш[а-яәіңғүұқөһ]*/gu,'араластырғыш')
     .replace(/душевые системы и гарнитуры/gu,'душевые системы')
     .replace(/бюджетные душевые кабины/gu,'душевые кабины')
     .replace(/ванна(?=\s+араластырғыш)/gu,'ванны')
@@ -137,7 +138,15 @@ function smartMatches(products, query) {
   if (!mixer && !Object.values(criteria).some(group=>group.length)) return [];
   const pool = mixer ? products.filter(p=>/смесител|mixer|faucet|араластырғыш/u.test(fields(p).department)) : products;
   const shower = criteria.terms.includes('душ');
-  return matchCatalogCriteria(pool,criteria).filter(p=>!shower || fields(p).department.includes('душ'));
+  return matchCatalogCriteria(pool,criteria).filter(p=>
+    (!shower || fields(p).department.includes('душ')) &&
+    (!criteria.features.includes('filter') || hasFilterConnection(p)));
+}
+
+export function hasFilterConnection(product) {
+  const text = textOf(product.name,product.subcategory,product.specs,product.extraSpecs);
+  return !/без (?:подключения к )?фильтр|фильтр[а-я]*\s*[:—-]?\s*нет|не (?:поддерживает|предусмотрен)|without (?:a )?filter|no filter/u.test(text)
+    && /(?:подключ[а-я]*|под|для|с)\s+(?:к\s+)?фильтр|фильтрованн[а-я]*\s+(?:вод|канал)|(?:filtered water|filter connection|with filter)|сүзгіге/u.test(text);
 }
 
 export function searchCatalog(products, value, mode = 'standard', context) {

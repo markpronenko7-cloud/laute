@@ -86,7 +86,7 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
 
   return (
     <div className="page-wrapper home-page-transformed">
-      {/* 1. FULL-SCREEN HERO CAROUSEL — 5 СЛАЙДОВ (3 СЕКУНДЫ АВТОМАТИЧЕСКАЯ СМЕНА) */}
+      {/* 1. FULL-SCREEN HERO CAROUSEL */}
       <NativeSectionGate sectionKey="home-hero"><HeroCarousel slidesOverride={heroSlidesOverride}/></NativeSectionGate>
 
       <NativeSectionGate sectionKey="home-hero"><div className="container home-catalog-search">

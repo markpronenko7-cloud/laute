@@ -47,6 +47,18 @@ export async function setup() {
   // The existing import RPC shares laute_save_product with ordinary product edits.
   const importSql = (await fs.readFile('supabase/migrations/20261018_admin_persistence.sql','utf8')).split('-- Published content')[0];
   await db.exec(importSql + '\ncommit;');
+  await db.exec('create table public.laute_custom_pages(id text primary key,pages jsonb,updated_at timestamptz)');
+  await db.exec(await fs.readFile('supabase/migrations/20261218101457_page_photo_conflict_check.sql','utf8'));
+  const savePages = (value,token='qa-admin') => db.query('select public.laute_save_custom_pages($1,$2)',[token,JSON.stringify(value)]);
+  const previous = {id:'service',slug:'service',status:'ЧЕРНОВИК',published:{photos:{cabin:'keep.jpg'}}};
+  const next = {...previous,published:{photos:{...previous.published.photos,cover:'new.jpg'}}};
+  const sibling = {id:'home',photoDrafts:{slide:'other.jpg'}};
+  const edit = {operation:'page_photo',previous,next};
+  await savePages([sibling,previous]);
+  await assert.rejects(savePages(edit,'expired'),/Сессия/);
+  await savePages(edit);
+  await assert.rejects(savePages(edit),/изменилась/);
+  assert.deepEqual((await db.query('select pages from laute_custom_pages')).rows[0].pages,[sibling,next]);
   await db.exec(await fs.readFile('supabase/migrations/20261210145315_laute_service_center.sql','utf8'));
   await db.exec(await fs.readFile('supabase/migrations/20261210145344_laute_service_cms_scrypt.sql','utf8'));
   await db.query('insert into laute_service_private.worker_config values(true,$1)', [workerProof]);

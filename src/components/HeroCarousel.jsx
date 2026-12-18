@@ -3,7 +3,7 @@ import { usePagePhoto } from './usePagePhoto';
 import { slideImage } from '../data/pagePhotos';
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { isSafeActionLink } from './SiteAction';
 import { withBrandWord } from '../utils/brandFormatter';
 import { catalogRoute } from '../utils/catalogSearch';
@@ -60,7 +60,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const pauseLabel = lang === 'en' ? 'Pause slides' : lang === 'kz' ? 'Слайдтарды кідірту' : 'Приостановить слайды';
   const playLabel = lang === 'en' ? 'Play slides' : lang === 'kz' ? 'Слайдтарды ойнату' : 'Возобновить слайды';
 
-  const SLIDE_DURATION = 3000; // Exactly 3000ms per requirement
+  const SLIDE_DURATION = 5500;
 
   const configuredSlides = (slidesOverride || siteContent?.homeBlocks?.heroSlider)?.filter(slide => slide.isVisible !== false && slide.id !== 'slide-trump');
 
@@ -175,6 +175,18 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
 
   const totalSlides = slidesData.length;
 
+  useEffect(() => {
+    const hero = sectionRef.current;
+    const preview = event => {
+      const index = Array.from(hero.querySelectorAll('[data-slide-key]')).findIndex(el => el.dataset.slideKey === event.detail);
+      if (index < 0) return;
+      setIsPaused(true);
+      setActiveSlide(index);
+    };
+    hero.addEventListener('laute:preview-slide', preview);
+    return () => hero.removeEventListener('laute:preview-slide', preview);
+  }, []);
+
   const nextSlide = useCallback(() => {
     setActiveSlide((prev) => (prev + 1) % totalSlides);
   }, [totalSlides]);
@@ -189,7 +201,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
 
   // Autoplay timer
   useEffect(() => {
-    if (autoplayPaused) return;
+    if (autoplayPaused || totalSlides < 2) return;
 
     const timer = setInterval(() => {
       nextSlide();
@@ -220,6 +232,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     const isLeftSwipe = distance > minSwipeDistance;
     const isRightSwipe = distance < -minSwipeDistance;
 
+    if (isLeftSwipe || isRightSwipe) setIsPaused(true);
     if (isLeftSwipe) {
       nextSlide();
     } else if (isRightSwipe) {
@@ -241,6 +254,8 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       onTouchCancel={() => { touchStart.current = null; touchEnd.current = null; }}
       aria-label="LAUTE Hero Презентация"
     >
+      {!reducedMotion && !editor && totalSlides > 1 && <button className="hero-motion" type="button"
+        onClick={() => setIsPaused(value => !value)}>{isPaused ? playLabel : pauseLabel}</button>}
       {/* Background Slides */}
       <div className="hero-slides-wrapper">
         {slidesData.map((slide, index) => {
@@ -251,6 +266,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
           return (
             <div
               key={slide.id}
+              data-slide-key={'slide:' + (configuredSlides?.[index]?.id || index)}
               className={`hero-slide ${isActive ? 'is-active' : ''}`}
               aria-hidden={!isActive}
             >
@@ -332,71 +348,23 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         </div>
       </div>
 
-      {/* Slide Navigation Controls */}
-      <div className="hero-controls-bar" onKeyDown={event=>{
+      {totalSlides > 1 && <div className="hero-controls-bar" onKeyDown={event=>{
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
         event.preventDefault();
-        const index = event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides-1 :
-          (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides;
-        setActiveSlide(index);
-        if (event.target.closest('.hero-indicators-list')) event.currentTarget.querySelectorAll('.hero-indicator-btn')[index]?.focus();
+        setIsPaused(true);
+        setActiveSlide(event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides-1 :
+          (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides);
       }}>
         <div className="container hero-controls-container">
-          {/* Progress Indicators */}
-          <div className="hero-indicators-list" role="group" aria-label={lang === 'en' ? 'Slides' : lang === 'kz' ? 'Слайдтар' : 'Слайды'}>
-            <span className="slide-current" aria-hidden="true">{String(activeSlide+1).padStart(2,'0')} / {String(totalSlides).padStart(2,'0')}</span>
-            {slidesData.map((slide, index) => {
-              const isActive = index === activeSlide;
-              return (
-                <button data-preview-control=""
-                  key={`indicator-${slide.id}`}
-                  type="button"
-                  tabIndex={isActive ? 0 : -1}
-                  aria-current={isActive ? 'true' : undefined}
-                  aria-label={`${lang === 'en' ? 'Slide' : 'Слайд'} ${index + 1}: ${slide.title}`}
-                  className={`hero-indicator-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => setActiveSlide(index)}
-                >
-                  <span className="indicator-bar-track">
-                    <span
-                      className={`indicator-bar-fill ${isActive && !autoplayPaused ? 'is-animating' : ''}`}
-                      style={{ animationDuration: `${SLIDE_DURATION}ms` }}
-                    ></span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Minimalist Prev / Next Arrows */}
-          <div className="hero-arrows-group">
-            <button data-preview-control=""
-              type="button"
-              className="hero-arrow-btn prev-btn"
-              onClick={prevSlide}
-              aria-label={previousLabel}
-            >
-              <ChevronLeft size={23} />
-            </button>
-            <button data-preview-control=""
-              type="button"
-              className="hero-arrow-btn next-btn"
-              onClick={nextSlide}
-              aria-label={nextLabel}
-            >
-              <ChevronRight size={23} />
-            </button>
-            {!reducedMotion && !editor && <button
-              type="button"
-              className="hero-arrow-btn"
-              onClick={() => { setHasKeyboardFocus(false); setIsPaused(!isPaused && !hasKeyboardFocus); }}
-              aria-label={isPaused || hasKeyboardFocus ? playLabel : pauseLabel}
-            >
-              {isPaused || hasKeyboardFocus ? <Play size={16} /> : <Pause size={16} />}
-            </button>}
-          </div>
+          <button data-preview-control="" type="button" className="hero-arrow-btn prev-btn"
+            onClick={()=>{setIsPaused(true);prevSlide();}} aria-label={previousLabel}><ChevronLeft size={24}/></button>
+          <span className="slide-current" aria-live={autoplayPaused ? 'polite' : 'off'} aria-atomic="true">
+            {String(activeSlide+1).padStart(2,'0')} / {String(totalSlides).padStart(2,'0')}
+          </span>
+          <button data-preview-control="" type="button" className="hero-arrow-btn next-btn"
+            onClick={()=>{setIsPaused(true);nextSlide();}} aria-label={nextLabel}><ChevronRight size={24}/></button>
         </div>
-      </div>
+      </div>}
 
       {/* Subtle luxury edge divider between hero and next light sections */}
       <div className="hero-transition-edge" aria-hidden="true" />

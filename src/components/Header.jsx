@@ -9,7 +9,8 @@ export const Header = () => {
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
   const navigation = getNavigation(siteContent, lang, t);
 
@@ -21,27 +22,55 @@ export const Header = () => {
   // Start compact; measure the exact desktop markup before the first paint.
   const [isDesktopNavVisible, setIsDesktopNavVisible] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const bar = containerRef.current;
     let frame = 0;
-    let previousScrolled;
-    const updateScrolled = () => {
+    let last = Math.max(0, window.scrollY);
+    let down = 0;
+    setHidden(false);
+    const update = () => {
       frame = 0;
-      const scrolled = window.scrollY > 20;
-      if (scrolled !== previousScrolled) {
-        previousScrolled = scrolled;
-        setIsScrolled(scrolled);
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - innerHeight));
+      const delta = y - last;
+      last = y;
+      if (menuOpen || bar.parentElement.contains(document.activeElement) || y <= bar.offsetHeight || delta < 0) {
+        down = 0;
+        setHidden(false);
+      } else if ((down += delta) >= 24) {
+        setHidden(true);
+        return;
       }
+      // Sample the section beneath each control. Photos have light lettering
+      // with a dark shadow, solid sections use the opposite foreground.
+      const controls = bar.querySelectorAll('.brand-logo,.nav-link,.select-trigger,.cabinet-btn,.mobile-toggle,.btn-partner-cta');
+      const tones = Array.from(controls, control => {
+        const rect = control.getBoundingClientRect();
+        if (!rect.width) return false;
+        const stack = document.elementsFromPoint(rect.left + rect.width / 2, bar.offsetHeight / 2);
+        for (const el of stack) {
+          if (bar.parentElement.contains(el)) continue;
+          if (el.matches('img,video,.buy-heading,.service-hero,.hero-slide-bg,.hero-slide-overlay')) return true;
+          const style = getComputedStyle(el);
+          if (style.backgroundImage.includes('url(')) return true;
+          const rgb = style.backgroundColor.match(/[\d.]+/g)?.map(Number);
+          if (rgb && (rgb[3] ?? 1) > .65) return .299*rgb[0] + .587*rgb[1] + .114*rgb[2] < 145;
+        }
+        return false;
+      });
+      controls.forEach((el,i) => el.toggleAttribute('data-light', tones[i]));
     };
-    const handleScroll = () => {
-      if (!frame) frame = requestAnimationFrame(updateScrolled);
-    };
-    updateScrolled();
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', schedule, { passive:true });
+    window.addEventListener('resize', schedule);
+    document.addEventListener('load', schedule, true);
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      document.removeEventListener('load', schedule, true);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [menuOpen, currentRoute, isDesktopNavVisible, lang, siteContent]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -309,7 +338,7 @@ export const Header = () => {
   );
 
   return (
-    <header data-language={lang} className={`header ${isScrolled ? 'header-scrolled' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
+    <header data-language={lang} onFocus={()=>setHidden(false)} className={`header ${hidden && !menuOpen ? 'header-hidden' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
       {renderHeaderContents()}
 
       {/* Mobile Drawer */}
@@ -347,9 +376,9 @@ export const Header = () => {
                     <button
                       key={opt.code}
                       type="button"
-                      className={`region-chip ${region === opt.code ? 'active' : ''}`}
+                      className={`region-chip ${country === opt.code ? 'active' : ''}`}
                       onClick={() => {
-                        setRegion(opt.code);
+                        setCountry(opt.code);
                         setIsMobileMenuOpen(false);
                       }}
                     >

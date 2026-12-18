@@ -20,6 +20,7 @@ import {
 import { classifyProductImages } from '../utils/imageHelper.js';
 import { formatCatalogPrice } from '../utils/catalogPrice.js';
 import { withoutTrumpHero } from '../utils/contentSettings.js';
+import { editPhoto } from '../data/pagePhotos.js';
 
 // ==========================================
 // 0. SUPABASE CONFIGURATION
@@ -364,24 +365,24 @@ export const fetchContentBackups = async () => {
 // 3. СТРАНИЦЫ И КАТЕГОРИИ
 // ==========================================
 
-export const fetchCustomPages = async (strict = false) => {
-  const sanitizePages = (pagesArr) => {
-    if (!Array.isArray(pagesArr)) return [];
-    return pagesArr.map(p => ({
-      ...p,
-      blocks: Array.isArray(p.blocks)
-        ? p.blocks.map(b => ({
-            ...b,
-            badge: typeof b.badge === 'string' ? b.badge.replace(/LAUTEк\s*/gi, 'LAUTE') : b.badge
-          }))
-        : []
-    }));
-  };
+const sanitizePages = (pagesArr) => {
+  if (!Array.isArray(pagesArr)) return [];
+  return pagesArr.map(p => ({
+    ...p,
+    blocks: Array.isArray(p.blocks)
+      ? p.blocks.map(b => ({
+          ...b,
+          badge: typeof b.badge === 'string' ? b.badge.replace(/LAUTEк\s*/gi, 'LAUTE') : b.badge
+        }))
+      : []
+  }));
+};
 
+export const fetchCustomPages = async (strict = false, raw = false) => {
   try {
     const records = await querySupabase('laute_custom_pages?id=eq.current&select=pages');
     if (Array.isArray(records) && records.length > 0 && Array.isArray(records[0].pages)) {
-      return sanitizePages(records[0].pages);
+      return raw ? records[0].pages : sanitizePages(records[0].pages);
     }
   } catch (err) {
     if (strict) throw err;
@@ -410,13 +411,17 @@ async function saveAndVerifyPages(pages) {
   return saved;
 }
 
-export async function savePagePhoto(previous, next) {
+export async function savePagePhoto(previous, slot, url, publish) {
   if (!getAuthToken()) throw new Error('Войди по паролю');
-  const pages = await fetchCustomPages(true);
-  const index = pages.findIndex(page => page.id === previous.id);
-  if (index < 0 || !sameJson(previous, pages[index])) throw new Error('Страница изменилась. Обнови данные перед заменой.');
-  pages[index] = { ...next, photoRevision: crypto.randomUUID() };
-  return saveAndVerifyPages(pages);
+  const record = (await fetchCustomPages(true, true)).find(page => page.id === previous.id);
+  if (!record || !sameJson(previous, sanitizePages([record])[0])) throw new Error('Страница изменилась. Обнови данные перед заменой.');
+  const next = { ...editPhoto(record, slot, url, publish), photoRevision: crypto.randomUUID() };
+  await callSupabaseRpc('laute_save_custom_pages', {
+    p_token: getAuthToken(), p_pages: { operation: 'page_photo', previous: record, next }
+  });
+  const saved = await fetchCustomPages(true, true);
+  if (!sameJson(saved.find(page => page.id === record.id), next)) throw new Error('Не удалось подтвердить замену. Обнови страницу и проверь фото.');
+  return sanitizePages(saved);
 }
 
 export const createCustomPage = async (pageData) => {

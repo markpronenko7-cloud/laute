@@ -109,12 +109,13 @@ export function editPhoto(record, slot, url, publish) {
   const photoDrafts = { ...record.photoDrafts };
   const id = draftKey(slot);
   if (!publish) {
+    if (url && photoDrafts[id] && photoDrafts[id] !== url) throw new Error('В этом месте уже есть черновик.');
     if (url) photoDrafts[id] = url;
     else delete photoDrafts[id];
     return { ...record, photoDrafts };
   }
-  if (!url || photoDrafts[id] !== url) throw new Error('Сначала сохрани выбранное фото.');
-  delete photoDrafts[id];
+  if (!url || url === slot.src || !getPublishedPage(record,true)) throw new Error('Выбери другое фото для опубликованной страницы.');
+  if (photoDrafts[id] === url) delete photoDrafts[id];
   function apply(page) {
     if (!slot.blockId || (!slot.prop && page.slug !== 'home')) return { ...page, photos: { ...page.photos, [slot.key]: url } };
     if (page.slug === 'company' && !page.blocks.some(b=>b.id === slot.blockId)) {
@@ -123,7 +124,7 @@ export function editPhoto(record, slot, url, publish) {
       else fields.items = { ...fields.items, [slot.index]: { ...fields.items?.[slot.index], [slot.prop]: url } };
       return { ...page, companyPhotos: { ...page.companyPhotos, [slot.blockId]: fields } };
     }
-    const blocks = page.slug === 'company' ? getCompanyBlocks(page.blocks) : page.blocks;
+    const blocks = page.blocks;
     return { ...page, blocks: blocks.map(block => {
       if (block.id !== slot.blockId) return block;
       if (!slot.prop) {

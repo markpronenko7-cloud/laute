@@ -4,9 +4,9 @@ import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const searchLabels = {
-  ru: ['Поиск товаров', 'Артикул, название или коллекция', 'Обычный', 'Умный', 'Найти', 'Например, графитовый смеситель для кухни под фильтр'],
-  kz: ['Өнім іздеу', 'Артикул, атауы немесе топтама', 'Қалыпты', 'Ақылды', 'Іздеу', 'Мысалы, сүзгісі бар графит түсті асүй араластырғышы'],
-  en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Try “graphite kitchen faucet with filter”'],
+  ru: ['Поиск товаров', 'Артикул, название или коллекция', 'Обычный', 'Умный', 'Найти', 'Задай свой вопрос о товарах LAUTE'],
+  kz: ['Өнім іздеу', 'Артикул, атауы немесе топтама', 'Қалыпты', 'Ақылды', 'Іздеу', 'LAUTE туралы сұрақ қойыңыз'],
+  en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Ask a question about LAUTE products'],
 };
 
 const smartSearchLabels = { ru: 'Умный поиск', kz: 'Ақылды іздеу', en: 'Smart search' };
@@ -20,7 +20,7 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
   return (<>
     <form className="catalog-search-bar" data-search-mode={mode} role="search" aria-label={searchLabel} onSubmit={e => {
       e.preventDefault();
-      if (mode === 'smart' && !query.trim()) setOpen(true);
+      if (mode === 'smart') setOpen(true);
       else onSearch();
     }}>
       <div className="search-box">
@@ -41,8 +41,7 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
         {smartOnly ? searchLabel : submit}<ArrowRight size={16} aria-hidden="true" />
       </button>
     </form>
-    {open && <SmartSearch candidates={candidates} query={query} onQuery={onQuery} label={smartSearchLabels[lang]} placeholder={placeholder}
-      submit={submit} onSearch={onSearch} close={()=>{setOpen(false);trigger.current?.focus({preventScroll:true});}}/>}
+    {open && <SmartSearch candidates={candidates} query={query} onQuery={onQuery} label={smartSearchLabels[lang]} placeholder={example} onSearch={onSearch} close={()=>{setOpen(false);trigger.current?.focus({preventScroll:true});}}/>}
     </>
   );
 }

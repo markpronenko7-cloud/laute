@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { categoryPhotos } from '../utils/categoryPhotos';
 import { getPublishedPage } from '../utils/pagePublication';
-import { draftKey, editPhoto, pageNames, photoSlots } from '../data/pagePhotos';
+import { draftKey, pageNames, photoSlots } from '../data/pagePhotos';
 import { resolveMediaUrl, savePagePhoto, uploadSingleImage } from '../services/adminApi';
 import './page-photos.css';
 
@@ -21,15 +21,13 @@ function ContextPreview({ slug, slot, url }) {
       if (!main) return;
       const source = new URL(resolveMediaUrl(slot.src), location.href).href;
       const slide = slot.slide;
-      const target = slide != null ? main.querySelectorAll('.hero-slide-bg')[slide]
+      const target = slide != null ? main.querySelector('[data-slide-key="' + CSS.escape(slot.key) + '"] .hero-slide-bg')
         : slot.key === 'showroom' ? main.querySelector('.buy-heading')
         : main.querySelector('[data-photo="' + CSS.escape(slot.key) + '"]') || [...main.querySelectorAll('img,video')].find(el => el.src === source || el.poster === source);
       if (!target) return;
       clearInterval(timer);
       if (slide != null) {
-        const hero = target.closest('.hero-carousel-section');
-        hero.querySelector('.hero-arrows-group button:nth-child(3)')?.click();
-        hero.querySelectorAll('.hero-indicator-btn')[slide]?.click();
+        target.closest('.hero-carousel-section').dispatchEvent(new CustomEvent('laute:preview-slide', { detail: slot.key }));
       }
       const trigger = target.closest('.company-process')?.querySelector('.company-process-trigger');
       if (trigger?.ariaExpanded === 'false') trigger.click();
@@ -56,22 +54,28 @@ function PhotoDialog({ entry, files, close, onSaved, readOnly, refresh }) {
   const draft = page.photoDrafts?.[draftKey(slot)];
   const [url,setUrl] = useState(draft || slot.src);
   const [preview,setPreview] = useState(entry.preview);
-  const [busy,setBusy] = useState(false);
+  const [progress,setProgress] = useState('');
+  const busy = Boolean(progress);
+  const unchanged = !url || resolveMediaUrl(url) === resolveMediaUrl(slot.src);
+  const hint = unchanged ? 'Выбери другое фото из библиотеки или загрузи файл.'
+    : url === draft ? 'Выбран сохранённый черновик. Его можно опубликовать.'
+    : draft ? 'Здесь уже есть черновик. При публикации выбранного фото он сохранится.'
+    : 'Можно опубликовать выбранное фото сразу или сохранить его на потом.';
   const [error,setError] = useState('');
   useEffect(() => { ref.current.showModal(); }, []);
-  const run = async action => {
-    setBusy(true);
+  const run = async (message, action) => {
+    setProgress(message);
     setError('');
     try { await action(); } catch (e) { setError(e.message); }
-    finally { setBusy(false); }
+    finally { setProgress(''); }
   };
-  const save = (src, publish = false) => run(async () => {
+  const save = (src, publish = false) => run(publish ? 'Проверяю и публикую фото…' : 'Сохраняю изменения…', async () => {
     if (src) {
       const image = new Image();
       image.src = resolveMediaUrl(src);
       try { await image.decode(); } catch { throw new Error('Не удалось открыть фото. Выбери другой файл.'); }
     }
-    const saved = await savePagePhoto(page, editPhoto(page, slot, src, publish));
+    const saved = await savePagePhoto(page, slot, src, publish);
     onSaved(saved, publish ? 'Фото опубликовано' : src ? 'Черновик фото сохранён' : 'Черновик фото удалён');
   });
   return <dialog ref={ref} className="photo-dialog" aria-label={path} onCancel={e => busy ? e.preventDefault() : close()}>
@@ -83,7 +87,7 @@ function PhotoDialog({ entry, files, close, onSaved, readOnly, refresh }) {
         <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={e=>{
           const file = e.target.files[0];
           e.target.value = '';
-          if (file) run(async () => {
+          if (file) run('Загружаю фото…', async () => {
             if (file.size > 20*1024*1024) throw new Error('Максимальный размер — 20 МБ');
             const result = await uploadSingleImage(file);
             if (!result?.url) throw new Error('Сервер не вернул адрес фото');
@@ -97,14 +101,15 @@ function PhotoDialog({ entry, files, close, onSaved, readOnly, refresh }) {
     {preview ? <ContextPreview slug={page.slug} slot={slot} url={url}/> : <>
       <div className="photo-pair">{[slot.src,url].map((src,i)=><figure key={i}><img alt="" src={resolveMediaUrl(src)}/><figcaption>{i ? url === draft ? 'Черновик' : 'Предпросмотр' : 'Сейчас на сайте'}</figcaption></figure>)}</div>
       {!readOnly && <details><summary>Выбрать из библиотеки</summary><div className="photo-library">{files.map((file,i)=>
-        <button key={file.url} disabled={busy} aria-pressed={file.url === url} onClick={()=>setUrl(file.url)}><img loading="lazy" src={resolveMediaUrl(file.url)} alt={file.label || 'Фото ' + (i+1)}/></button>)}</div></details>}
+        <button key={file.url} disabled={busy} aria-pressed={file.url === url} onClick={()=>{setError('');setUrl(file.url);}}><img loading="lazy" src={resolveMediaUrl(file.url)} alt={file.label || 'Фото ' + (i+1)}/></button>)}</div></details>}
     </>}
     {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">Проверяю…</p>}
+
     {!readOnly && <footer className="photo-actions">
+      <span role="status" style={{width:'100%'}}>{progress || hint}</span>
       {draft && <button className="admin-btn admin-btn-outline" disabled={busy} onClick={()=>save(null)}>Отменить замену</button>}
-      <button className="admin-btn admin-btn-outline" disabled={busy || url === draft || url === slot.src} onClick={()=>save(url)}>Сохранить черновик</button>
-      <button className="admin-btn admin-btn-primary" disabled={busy || url !== draft} onClick={()=>save(url,true)}>Опубликовать только это фото</button>
+      <button className="admin-btn admin-btn-outline" disabled={busy || unchanged || !!draft} onClick={()=>save(url)}>Сохранить черновик</button>
+      <button className="admin-btn admin-btn-primary" disabled={busy || unchanged} onClick={()=>save(url,true)}>Опубликовать только это фото</button>
     </footer>}
   </dialog>;
 }
