@@ -199,7 +199,7 @@ export function matchDiagnostic(input, selected = '') {
     /қысым.*(?:төмен|аз|нашар)|әлсіз|нашар ағ|су аз/,
     /weak.*(?:water|flow|pressure|spray|stream)|low (?:water )?(?:pressure|flow)|poor flow|barely (?:flows|running)|trickle/
   ].some(pattern => pattern.test(text));
-  const wet = /теч|текут|потек|кап[ае]|вода (?:под|на полу|из под)|под (?:мойкой|раковиной) вода|луж|мокр|сочит|протек|астында су|тамад|тамшыла|ағад|ағып|су бар|leak|drip|wet|puddle|water on|water under/.test(text);
+  const wet = /теч|текут|потек|кап[ае]|вода (?:под|на полу|из под)|под (?:мойкой|раковиной) вода|луж|мокр|сочит|протек|асты(?:нда)? су|тамад|тамшыла|ағад|ағып|су бар|leak|drip|wet|puddle|water on|water under/.test(text);
   const handle = /ручк|рычаг|вентил|тұтқа|handle|lever/.test(text);
   const hose = /шланг|hose/.test(text);
   const symptoms = {
@@ -207,7 +207,7 @@ export function matchDiagnostic(input, selected = '') {
     spray: /брызг|брызж|в стороны|в бок|вбок|в разные стороны|крив.*стру|шашыра|uneven|sideways|sprays everywhere|irregular spray/.test(text),
     drain: /не (?:уходит|сливает|стекает)|плохо (?:уходит|сливает|стекает)|медленно.*(?:слив|уходит|стекает)|(?:уходит|стекает).*медленно|засор|стоит вода|вода стоит|забит.*слив|су кетп|бітел|slow.*drain|drains slowly|won t drain|not draining|clog|blocked drain/.test(text),
     stain: /бел.*(?:пят|развод)|пят.*бел|налет|ақ дақ|white (?:spots|marks)|limescale/.test(text),
-    gap: /не (?:сход|закрыв|прилег|смыка)|щель|зазор|жабылма|gap|don t meet|won t close/.test(text),
+    gap: /не (?:сход|закрыв|прилег|смыка)|щель|зазор|жабылма|gap|(?:don t|do not) (?:meet|close)|won t close/.test(text),
     slide: /заеда|заклин|застря|не открыв|не двига|не ездит|туго|кептел|stuck|stick|jam/.test(text),
     handle: handle && wet,
     drip: !handle && !hose && /кап[ае]|тамад|тамшыла|drip|из (?:носика|излива|гусака).*теч|теч.*из (?:носика|излива|гусака)/.test(text),

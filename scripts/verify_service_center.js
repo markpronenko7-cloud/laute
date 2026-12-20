@@ -140,7 +140,10 @@ export const requestData = (country, type, lang = 'ru', override = {}) => ({
 
 function verifyDiagnostics() {
   for (const [product, cases] of Object.entries(diagnostics)) {
-    for (const item of Object.values(cases)) {
+    for (const [symptom, item] of Object.entries(cases)) {
+      for (const phrase of Object.values(item.label)) {
+        assert.deepEqual(matchDiagnostic(phrase, product), { product, symptom }, phrase);
+      }
       for (const key of ['label','cause','check','help']) {
         for (const lang of ['ru','kz','en']) assert.ok(item[key][lang]?.trim(), product + ' ' + key + ' ' + lang);
       }
