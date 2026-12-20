@@ -298,7 +298,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                 aria-hidden={!isActive}
                 inert={isActive ? undefined : ''}
               >
-                <div className="hero-copy">
+                <div className="hero-caption-row"><div className="hero-copy">
                 {slide.showLargeLogo ? (
                   <div className="hero-prominent-logo-wrap">
                     <EditableNode as="img" editKey={"herocarousel-2" + ':' + String(index)} kind="image"
@@ -331,7 +331,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                   </EditableNode>
                 )}
 
-                </div>
+                </div></div>
                 <div className="hero-slide-action-wrap">
                   <EditableNode as="button" editKey={"herocarousel-7" + ':' + String(index)} kind="button"
                     type="button"

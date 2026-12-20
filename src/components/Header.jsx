@@ -34,7 +34,7 @@ export const Header = () => {
   const containerRef = useRef(null);
   const measureRef = useRef(null);
 
-  // Start compact; measure the exact desktop markup before the first paint.
+  const [stacked, setStacked] = useState(false);
   const [isDesktopNavVisible, setIsDesktopNavVisible] = useState(false);
 
   useLayoutEffect(() => {
@@ -181,7 +181,8 @@ export const Header = () => {
       }
       const needed = measureRef.current.getBoundingClientRect().width;
       const available = containerRef.current.getBoundingClientRect().width;
-      setIsDesktopNavVisible(window.innerWidth > 960 && available >= Math.ceil(needed) + 2);
+      setIsDesktopNavVisible(window.innerWidth > 960);
+      setStacked(window.innerWidth > 960 && available < Math.ceil(needed) + 2);
     };
     const scheduleCheck = () => {
       if (disposed) return;
@@ -378,7 +379,7 @@ export const Header = () => {
       placeholder={{ru:'Артикул или вопрос',kz:'Артикул немесе сұрақ',en:'SKU or question'}[lang]}
       onSearch={()=>navigateTo(catalogRoute({q:query.trim(), mode:'smart'}))}
       close={()=>setSearchOpen(false)} />}
-    <header data-at-top={!scrolled && !menuOpen} data-language={lang} onBlur={event => {
+    <header data-stacked={stacked} data-at-top={!scrolled && !menuOpen} data-language={lang} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) {
         setIsLangOpen(false);
         setIsRegionOpen(false);
