@@ -1,4 +1,4 @@
-import { usePresence, exitProps } from '../usePresence';
+import { useDialogFocus, usePresence, exitProps } from '../usePresence';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -47,6 +47,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
   const [activeTab, setActiveTab] = useState(null);
   const toggleTab = tab => setActiveTab(current => current === tab ? null : tab);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const lightboxRef = useDialogFocus(lightboxIndex !== null);
   const touchStartRef = useRef(null);
 
   const baseUrl = import.meta.env.BASE_URL;
@@ -212,7 +213,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
           <div className="product-gallery-side">
             <div className="main-image-container">
               <img 
-                src={activePhotoSrc} 
+                src={activePhotoSrc} fetchpriority="high"
                 alt={displayInfo.title} 
                 className={`main-product-img${activePhotoSrc === studioPhoto ? ' studio-product-img' : ''}`}
                 style={{ cursor: 'pointer' }}
@@ -269,10 +270,14 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
               <button 
                 type="button" 
                 className={`quick-drawing-btn ${activeTab === 'drawings' ? 'active' : ''}`}
-                onClick={() => setActiveTab('drawings')}
+                onClick={event => {
+                  setActiveTab('drawings');
+                  const tabs = event.currentTarget.closest('.product-modal-grid').querySelector('.modal-tabs-header');
+                  requestAnimationFrame(() => tabs.scrollIntoView({block:'start'}));
+                }}
               >
                 <Ruler size={15} />
-                <span>Смотреть чертёж и размеры изделия</span>
+                <span>{{ru:'Смотреть чертёж и размеры изделия',kz:'Сызба мен өлшемдерді көру',en:'View drawing and dimensions'}[lang]}</span>
               </button>
             )}
 
@@ -306,7 +311,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
               <button type="button" className="btn btn-outline btn-full" onClick={() => {
                 const product_url = new URL(`${import.meta.env.BASE_URL}catalog?product=${encodeURIComponent(selectedProduct.article)}`, window.location.origin).href;
                 const destination = buyRoute({ country, city: selectedCity, article: selectedProduct.article, model: selectedProduct.name, product_url });
-                closeProductModal(); navigateTo(destination);
+                navigateTo(destination);
               }}>{lang === 'en' ? 'Where to buy' : lang === 'kz' ? 'Қайдан сатып алуға болады' : 'Где купить'}</button>
               {quantityInCart > 0 ? (
                 <div style={{ display: 'flex', gap: '10px', width: '100%', flexWrap: 'wrap' }}>
@@ -384,7 +389,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
                 onClick={() => toggleTab('specs')}
               >
                 <FileText size={14} />
-                <span>Характеристики</span>
+                <span>{{ru:'Характеристики',kz:'Сипаттамалар',en:'Specifications'}[lang]}</span>
               </button>
 
               <button 
@@ -394,7 +399,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
                 onClick={() => toggleTab('drawings')}
               >
                 <Ruler size={14} />
-                <span>Размеры и чертежи</span>
+                <span>{{ru:'Размеры и чертежи',kz:'Өлшемдер мен сызбалар',en:'Dimensions and drawings'}[lang]}</span>
               </button>
 
               <button 
@@ -404,7 +409,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
                 onClick={() => toggleTab('stock')}
               >
                 <MapPin size={14} />
-                <span>Склады</span>
+                <span>{{ru:'Склады',kz:'Қоймалар',en:'Warehouses'}[lang]}</span>
               </button>
             </div>
 
@@ -608,7 +613,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
         {/* Fullscreen Lightbox for Drawing or Photo with Next/Prev Arrows */}
         {lightboxIndex !== null && productMediaList[lightboxIndex] && (
           <div 
-            className="product-lightbox-overlay" 
+            ref={lightboxRef} className="product-lightbox-overlay"
             onClick={closeLightbox}
             role="dialog"
             aria-modal="true"
@@ -721,11 +726,12 @@ class ProductModalErrorBoundary extends React.Component {
 
 export const ProductDetailModal = () => {
   const { selectedProduct: active, closeProductModal } = useApp();
+  const panelRef = useDialogFocus(!!active);
   const selectedProduct = usePresence(active);
   if (!selectedProduct) return null;
 
   return (
-    <div className="product-layer" {...exitProps(active)}>
+    <div ref={panelRef} className="product-layer" {...exitProps(active)}>
     <ProductModalErrorBoundary onClose={closeProductModal}>
       <ProductDetailModalInner
         key={selectedProduct.article || 'product-modal'}

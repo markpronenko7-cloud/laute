@@ -317,7 +317,8 @@ export const AppProvider = ({ children }) => {
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('product', prod.article);
-        window.history.replaceState({}, '', url.toString());
+        if (window.history.state?.productLayer) window.history.replaceState(window.history.state, '', url);
+        else window.history.pushState({ productLayer: true }, '', url);
       } catch {
         // ignore
       }
@@ -329,6 +330,10 @@ export const AppProvider = ({ children }) => {
     if (typeof window !== 'undefined') {
       try {
         const url = new URL(window.location.href);
+        if (window.history.state?.productLayer) {
+          window.history.back();
+          return;
+        }
         if (url.searchParams.has('product') || url.searchParams.has('sku')) {
           url.searchParams.delete('product');
           url.searchParams.delete('sku');
@@ -552,6 +557,7 @@ export const AppProvider = ({ children }) => {
     if (anchor) destination.hash = anchor;
     const name = destination.pathname.slice(basePath.length).replace(/\/+$/, '') || 'home';
     const changingPage = window.location.pathname !== destination.pathname;
+    setSelectedProduct(null);
     setCurrentRoute(name);
     setRouteSearch(destination.search);
     try {
@@ -579,7 +585,7 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     const handlePopState = () => {
       setCurrentRoute(getRouteFromUrl());
-      setRouteSearch(window.location.search);
+      if (!window.history.state?.productLayer) setRouteSearch(window.location.search);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);

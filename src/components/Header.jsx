@@ -3,7 +3,9 @@ import { CartTrigger } from './modals/CartModal';
 import { SiteAction } from './SiteAction';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
+import { SmartSearch } from './SmartSearch';
+import { catalogRoute } from '../utils/catalogSearch';
+import { Search, Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
 import { getNavigation } from '../utils/contentSettings';
 
 export const Header = () => {
@@ -11,13 +13,18 @@ export const Header = () => {
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const searchLabel = {ru:'Умный поиск', kz:'Ақылды іздеу', en:'Smart search'}[lang];
   const [hidden, setHidden] = useState(false);
   const drawerVisible = usePresence(isMobileMenuOpen);
   const langVisible = usePresence(isLangOpen);
   const regionVisible = usePresence(isRegionOpen);
   const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
-  const navigation = getNavigation(siteContent, lang, t).filter(item => item.route !== 'contacts');
+  const routes = getNavigation(siteContent, lang, t);
+  const navigation = routes.filter(item => item.route !== 'contacts');
   const chatLabel = { ru: 'Консультант LAUTE', en: 'LAUTE consultant', kz: 'LAUTE кеңесшісі' }[lang];
 
   const langRef = useRef(null);
@@ -33,6 +40,7 @@ export const Header = () => {
     let frame = 0;
     const position = () => Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
     let last = position();
+    setScrolled(last > 16);
     let distance = 0;
     setHidden(false);
     if (menuOpen) return;
@@ -40,6 +48,7 @@ export const Header = () => {
     const update = () => {
       frame = 0;
       const y = position();
+      setScrolled(y > 16);
       const delta = y - last;
       last = y;
       if (y <= bar.parentElement.offsetHeight || bar.querySelector(':focus-visible')) {
@@ -50,7 +59,7 @@ export const Header = () => {
       if (!delta) return;
       if (delta * distance < 0) distance = 0;
       distance += delta;
-      if (distance >= 16) setHidden(true);
+      if (distance >= 16) setHidden(window.innerHeight < 540 || window.innerWidth <= 960);
       if (distance <= -5) setHidden(false);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -81,6 +90,7 @@ export const Header = () => {
   }, []);
 
   useEffect(() => {
+    setSearchOpen(false);
     setIsMobileMenuOpen(false);
     setIsLangOpen(false);
     setIsRegionOpen(false);
@@ -138,9 +148,14 @@ export const Header = () => {
 
   const renderNavItem = (item, className) => {
     const active = currentRoute === item.route;
-    const label = item.route === 'service' ? <span>{item.label}</span> : item.label;
+    // Shorten only the built-in desktop labels. Preserve custom CMS copy.
+    const short = {
+      'Первый цифровой сервис':'Сервис', 'First Digital Service':'Service',
+      'Алғашқы цифрлық сервис':'Сервис', 'Қайдан сатып алуға болады':'Дүкендер'
+    };
+    const label = className === 'nav-link' ? short[item.label] || item.label : item.label;
     const classNames = `${className}${active ? ' active' : ''}`;
-    return <button type="button" className={classNames} data-route={item.route} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
+    return <button type="button" className={classNames} data-route={item.route} title={label !== item.label ? item.label : undefined} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
   };
 
   useLayoutEffect(() => {
@@ -149,6 +164,13 @@ export const Header = () => {
     const checkHeaderFit = () => {
       if (disposed || !measureRef.current || !containerRef.current) return;
       // Identical markup includes real button padding, icons, gaps and active-link weight.
+      const bar = containerRef.current;
+      const active = bar.querySelector('.nav-link.active');
+      if (active?.offsetWidth) {
+        const nav = active.closest('.nav-desktop');
+        nav.style.setProperty('--left', (active.getBoundingClientRect().left - nav.getBoundingClientRect().left) + 'px');
+        nav.style.setProperty('--width', active.offsetWidth + 'px');
+      }
       const needed = measureRef.current.getBoundingClientRect().width;
       const available = containerRef.current.getBoundingClientRect().width;
       setIsDesktopNavVisible(window.innerWidth > 960 && available >= Math.ceil(needed) + 2);
@@ -162,6 +184,7 @@ export const Header = () => {
     const observer = new ResizeObserver(scheduleCheck);
     observer.observe(containerRef.current);
     observer.observe(measureRef.current);
+    observer.observe(containerRef.current.querySelector(".nav-desktop"));
     document.fonts?.ready.then(scheduleCheck);
     document.fonts?.addEventListener('loadingdone', scheduleCheck);
     window.addEventListener('resize', scheduleCheck);
@@ -216,6 +239,8 @@ export const Header = () => {
         {/* Right: Selectors & Actions */}
         <div className="header-right">
           <CartTrigger />
+          <button type="button" className="header-search" aria-haspopup="dialog" aria-label={searchLabel}
+            onClick={() => { setIsMobileMenuOpen(false); setSearchOpen(true); }}><Search size={21}/></button>
           <button type="button" className="header-chat" title={chatLabel} aria-label={chatLabel}
             aria-haspopup="dialog" onClick={openAIConsultant}><MessageCircle size={21} /></button>
           {/* Language Selector */}
@@ -340,7 +365,12 @@ export const Header = () => {
   );
 
   return (
-    <header data-language={lang} onBlur={event => {
+    <>
+    {searchOpen && <SmartSearch label={searchLabel} query={query} onQuery={setQuery}
+      placeholder={{ru:'Артикул или вопрос',kz:'Артикул немесе сұрақ',en:'SKU or question'}[lang]}
+      onSearch={()=>navigateTo(catalogRoute({q:query.trim(), mode:'smart'}))}
+      close={()=>setSearchOpen(false)} />}
+    <header data-at-top={!scrolled && !menuOpen} data-language={lang} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) {
         setIsLangOpen(false);
         setIsRegionOpen(false);
@@ -353,7 +383,11 @@ export const Header = () => {
         <div className="drawer-shade" {...exitProps(isMobileMenuOpen)} onClick={() => setIsMobileMenuOpen(false)} />
         <div {...exitProps(isMobileMenuOpen)} id="mobile-navigation" className="mobile-nav-drawer" role="dialog" aria-label={{ ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]} aria-modal="true">
           <ul className="mobile-nav-links">
-            {navigation.map(item => <li key={item.route}>{renderNavItem(item, 'mobile-nav-link')}</li>)}
+            {routes.map(item => <li key={item.route}>{renderNavItem(item, 'mobile-nav-link')}</li>)}
+            <li><button type="button" className="mobile-nav-link drawer-chat" onClick={()=>{
+              setIsMobileMenuOpen(false);
+              openAIConsultant();
+            }}><MessageCircle size={18}/>{chatLabel}</button></li>
           </ul>
 
           <div className="mobile-drawer-footer">
@@ -435,5 +469,6 @@ export const Header = () => {
         {renderHeaderContents(true)}
       </div>
     </header>
+    </>
   );
 };

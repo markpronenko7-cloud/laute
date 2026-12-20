@@ -13,7 +13,7 @@ import {
   Scale, 
   MapPin, 
   Sparkles, 
-  Layers,
+  SlidersHorizontal, X, Layers,
   CheckCircle2,
   Warehouse,
   ShoppingBag,
@@ -74,9 +74,24 @@ export const CatalogPage = () => {
     getStockForSku
   } = useApp();
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState('default');
+  const [compact, setCompact] = useState(() => matchMedia('(max-width:960px)').matches);
+  const sheet = useRef(null);
+  const beforeFilters = useRef(null);
+  useEffect(() => {
+    const media = matchMedia('(max-width:960px)');
+    const resize = () => setCompact(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  const FilterPanel = compact ? 'dialog' : 'aside';
+  const [filterLabel, reset, apply, sortLabel, byName, bySku, dismiss] = {
+    ru:['Фильтры','Сбросить','Показать','Сортировка','По названию','По артикулу','Закрыть'],
+    kz:['Сүзгілер','Тазарту','Көрсету','Сұрыптау','Атауы бойынша','Артикул бойынша','Жабу'],
+    en:['Filters','Reset','Show','Sort','By name','By SKU','Close']
+  }[lang];
   const [stockOpen, setStockOpen] = useState(false);
-  const [catalogView, setCatalogView] = useState('categories');
+  const [catalogView, setCatalogView] = useState('products');
   const [selectedCategory, setCategory] = useState('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -466,7 +481,7 @@ export const CatalogPage = () => {
     const collection = collectionKey(params.get('collection'));
     const query = params.get('q') || '';
     const hasFilter = collection || query || linkedCategory !== 'all' || params.get('view') === 'products';
-    setCatalogView(hasFilter ? 'products' : 'categories');
+    setCatalogView(params.get('view') === 'categories' ? 'categories' : 'products');
     setCategory(linkedCategory);
     setSelectedSubcategory(params.get('subcategory') || '');
     setSelectedCollection(collection);
@@ -495,8 +510,30 @@ export const CatalogPage = () => {
     const matchesCollection = !selectedCollection || collectionKey(p.collection) === selectedCollection;
     return matchesCat && matchesSubcategory && matchesCollection;
   }), [activeProducts, selectedCategory, selectedSubcategory, selectedCollection]);
-  const filteredProducts = useMemo(() => searchCatalog(candidates, searchQuery, searchMode, lastArticle),
-    [candidates, searchQuery, searchMode, lastArticle]);
+  const filteredProducts = useMemo(() => {
+    const matches = searchCatalog(candidates, searchQuery, searchMode, lastArticle);
+    if (sort === 'default') return matches;
+    const collator = new Intl.Collator(lang === 'kz' ? 'kk' : lang, { numeric:true });
+    return [...matches].sort((a,b) => collator.compare(a[sort] || '', b[sort] || ''));
+  }, [candidates, searchQuery, searchMode, lastArticle, sort, lang]);
+
+  const openFilters = () => {
+    beforeFilters.current = { selectedCategory, selectedSubcategory, selectedCollection, selectedMounting, catalogView };
+    sheet.current.showModal();
+  };
+  const cancelFilters = () => {
+    const old = beforeFilters.current;
+    setSelectedCategory(old.selectedCategory, old.selectedSubcategory);
+    setSelectedCollection(old.selectedCollection);
+    setSelectedMounting(old.selectedMounting);
+    setCatalogView(old.catalogView);
+    sheet.current.close();
+  };
+  const resetFilters = () => {
+    setSelectedCategory('all');
+    setSelectedCollection('');
+    setSelectedMounting('all');
+  };
 
   return (
     <div className="page-wrapper catalog-page" data-view={catalogView}>
@@ -645,7 +682,7 @@ export const CatalogPage = () => {
                   setSelectedMounting('all');
                   setSearchQuery('');
                   setSelectedCollection('');
-                  navigateTo('catalog');
+                  navigateTo(catalogRoute({view:'categories'}));
                 }}
               >
                 <Layers size={15} />
@@ -692,13 +729,24 @@ export const CatalogPage = () => {
           </div>
 
           {/* Controls Bar */}
-          <button type="button" className="catalog-fold" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
-            {{ru:'Фильтры', kz:'Сүзгілер', en:'Filters'}[lang]}
-            {selectedCategory !== 'all' && catalogView === 'products' && <span>{selectedCategory}</span>}
-            {selectedCollection && <span>{selectedCollection}</span>}
-            <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
-          </button>
-          <div className="catalog-controls-bar">
+          <div className="catalog-tools">
+            {compact && <button type="button" aria-haspopup="dialog" onClick={openFilters}>
+              <SlidersHorizontal size={17}/>{filterLabel}
+              {(selectedCategory !== 'all' || selectedCollection || selectedMounting !== 'all') && <b>•</b>}
+            </button>}
+            {catalogView === 'products' && <select aria-label={sortLabel} value={sort} onChange={event=>setSort(event.target.value)}>
+              <option value="default">{sortLabel}</option>
+              <option value="name">{byName}</option>
+              <option value="article">{bySku}</option>
+            </select>}
+          </div>
+          <FilterPanel className="catalog-filters" ref={sheet} aria-label={filterLabel}
+            onCancel={compact ? event=>{event.preventDefault(); cancelFilters();} : undefined}
+            onClick={compact ? event=>{if(event.target === sheet.current) cancelFilters();} : undefined}>
+            <div className="filter-heading"><strong>{filterLabel}</strong>
+              {compact && <button type="button" aria-label={dismiss} onClick={cancelFilters}><X size={20}/></button>}
+            </div>
+            <div className="catalog-controls-bar">
             {collectionOptions.length > 0 && (
               <label className="catalog-collection-select">
                 <span>{collectionLabel}</span>
@@ -706,6 +754,7 @@ export const CatalogPage = () => {
                   const collection = event.target.value;
                   setSelectedCollection(collection);
                   setCatalogView('products');
+                  if (compact) return;
                   navigateTo(catalogRoute({ collection, category: selectedCategory !== 'all' ? selectedCategory : '', subcategory: selectedSubcategory, q: searchQuery.trim(), mode: searchMode === 'smart' ? searchMode : '', view: 'products' }));
                   focusResults();
                 }}>
@@ -723,6 +772,7 @@ export const CatalogPage = () => {
                 <div className="filter-chips">
                   <EditableNode as="button" editKey={"catalogpage-12"} kind="button"
                     type="button"
+                    aria-pressed={selectedCategory === 'all'}
                     className={`chip-btn ${selectedCategory === 'all' ? 'active' : ''}`}
                     onClick={() => setSelectedCategory('all')}
                   >
@@ -732,6 +782,7 @@ export const CatalogPage = () => {
                     <button
                       key={cName}
                       type="button"
+                      aria-pressed={selectedCategory === cName}
                       className={`chip-btn ${selectedCategory === cName ? 'active' : ''}`}
                       onClick={() => setSelectedCategory(cName)}
                     >
@@ -793,7 +844,15 @@ export const CatalogPage = () => {
                 </div>
               </div>
             )}
-          </div>
+            </div>
+            <div className="filter-actions">
+              <button type="button" onClick={resetFilters}>{reset}</button>
+              {compact && <button type="button" className="btn btn-primary" onClick={()=>{
+                sheet.current.close();
+                focusResults();
+              }}>{apply} · {catalogView === 'products' ? filteredProducts.length : filteredCategories.length}</button>}
+            </div>
+          </FilterPanel>
 
           {/* VIEW 1: LIVE PRODUCTS GRID */}
           {catalogView === 'products' && (

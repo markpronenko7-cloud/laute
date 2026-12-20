@@ -124,7 +124,9 @@ function ConsultantPanel({ app }) {
   useEffect(() => {
     if (isAIConsultantOpen) panelRef.current?.focus({ preventScroll: true });
     else if (restoreFocus.current) {
-      document.querySelector('.header > .header-container .header-chat')?.focus({ preventScroll: true });
+      const header = document.querySelector('.header > .header-container');
+      const chat = header?.querySelector('.header-chat');
+      (chat?.offsetWidth ? chat : header?.querySelector('.mobile-toggle'))?.focus({ preventScroll: true });
       restoreFocus.current = false;
     }
   }, [isAIConsultantOpen]);

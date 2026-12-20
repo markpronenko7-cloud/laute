@@ -121,9 +121,7 @@ body:has(.app-layout :is(.modal-overlay,.laute-cart-backdrop)) { overflow:hidden
 }
 
 @media(max-width:768px) {
-  .app-layout .hero-carousel-section,.app-layout .hero-carousel-section:has([data-campaign-slide="shower"]) {
-    min-height:clamp(380px,55svh,560px); padding-top:calc(78px + var(--sat)); border-radius:0 0 26px 26px;
-  }
+
   .app-layout .hero-carousel-section .hero-content-container { padding-bottom:64px; }
   .app-layout .hero-captions-deck { min-height:0; }
   .app-layout .hero-prominent-logo-wrap { margin-bottom:8px; }

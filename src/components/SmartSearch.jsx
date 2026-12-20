@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, MessageCircle, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchCategories } from '../services/adminApi';
 import { getStudioProductPhoto } from '../data/studioProductPhotos';
@@ -32,7 +32,7 @@ const prompts = {
 };
 
 export function SmartSearch({ candidates, query, onQuery, onSearch, close, label, placeholder }) {
-  const { products, lang, lastArticle, openProductModal } = useApp();
+  const { products, lang, lastArticle, openProductModal, openAIConsultant } = useApp();
   const [dismiss, empty, similar, missing, style, count] = labels[lang] || labels.ru;
   const [question,ask,heading,view,all,refine,kitchen,basin,finish,compare] = prompts[lang] || prompts.ru;
   const [submitted,setSubmitted] = useState(false);
@@ -93,6 +93,9 @@ export function SmartSearch({ candidates, query, onQuery, onSearch, close, label
           }}/>
         <button aria-label={ask} type="submit"><span>{ask}</span><ArrowRight size={20}/></button>
       </form>
+      <button className="consult-link" onClick={()=>exit(openAIConsultant)}>
+        <MessageCircle size={18}/>{{ru:'Консультант LAUTE',kz:'LAUTE кеңесшісі',en:'LAUTE consultant'}[lang]}
+      </button>
       {!query.trim() && <>
         <div className="smart-examples">{[kitchen,basin,finish].map(text=>
           <button key={text} onClick={()=>update(text,true)}>{text}<ArrowRight size={16}/></button>)}</div>

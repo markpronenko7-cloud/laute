@@ -108,8 +108,7 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
   transition:background-color .2s,box-shadow .2s,transform .2s,border-color .2s;
 }
 .app-layout :is(.btn,.partnership-jump,.service-country,.service-pill,.buy-tabs button) {
-  backdrop-filter:blur(13px) saturate(135%);
-  -webkit-backdrop-filter:blur(13px) saturate(135%);
+  box-shadow:none;
 }
 .app-layout :is(.btn.btn-outline,.buy-secondary,.buy-tabs button,.service-country,.service-pill,
   .catalog-showcase-link,.catalog-view-btn,.sku-card-detail-btn,.catalog-search-modes button,.company-milestone-nav button) {
@@ -118,7 +117,7 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
 .app-layout :is(.btn.btn-primary,.btn.water-cta,.partnership .water-cta,.sku-card-cart-btn,
   .service-country[aria-pressed=true],.service-pill[aria-pressed=true],.buy-tabs [aria-pressed=true],.catalog-view-btn.active,
   .catalog-search-bar .catalog-search-modes [aria-pressed=true]) {
-  background:linear-gradient(135deg,#305674eb,#0c2e4cec 70%,#1d4560e6);
+  background:var(--action);
   color:white; border-color:#a6d9fc59;
 }
 .app-layout .hero-carousel-section .btn-hero-luxury {
@@ -179,7 +178,7 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
   .app-layout :is(.filter-chips,.view-toggle-group,.catalog-search-modes,.buy-tabs) {
     background:linear-gradient(130deg,#d9e9f4ed,#f2f8fcd9);
     border-radius:24px; padding:5px; box-shadow:inset 0 1px 2px #5277922e,0 3px 12px #16375112;
-    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+
     display:flex; flex-wrap:wrap; gap:5px; max-width:100%;
   }
   .app-layout :is(.view-toggle-btn,.chip-btn,.catalog-search-modes button,.buy-tabs button) {
@@ -188,7 +187,7 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
     box-shadow:inset 0 1px 1px white,0 2px 6px #16416214;
   }
   .app-layout :is(.view-toggle-btn.active,.chip-btn.active,.buy-tabs button[aria-pressed=true]) {
-    color:white; background:linear-gradient(130deg,#396b89,#11314e);
+    color:#003876; background:var(--lens);
   }
   .app-layout :is(input,select,textarea):not([type=checkbox],[type=radio]) { font-size:16px; max-width:100%; }
   .app-layout :is(.live-products-grid,.catalog-grid) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,2vw,16px); }

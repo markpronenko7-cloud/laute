@@ -3,7 +3,7 @@ import { usePagePhoto } from './usePagePhoto';
 import { slideImage } from '../data/pagePhotos';
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Pause, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { isSafeActionLink } from './SiteAction';
 import { withBrandWord } from '../utils/brandFormatter';
 import { catalogRoute } from '../utils/catalogSearch';
@@ -40,15 +40,16 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting));
-    observer.observe(sectionRef.current);
+    const onScroll = () => setIsInView(window.scrollY < 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, {passive:true});
     const onVisibilityChange = () => setIsDocumentVisible(!document.hidden);
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotionChange = () => setReducedMotion(media.matches);
     document.addEventListener('visibilitychange', onVisibilityChange);
     media.addEventListener('change', onMotionChange);
     return () => {
-      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       media.removeEventListener('change', onMotionChange);
     };
@@ -60,7 +61,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const pauseLabel = lang === 'en' ? 'Pause slides' : lang === 'kz' ? 'Слайдтарды кідірту' : 'Приостановить слайды';
   const playLabel = lang === 'en' ? 'Play slides' : lang === 'kz' ? 'Слайдтарды ойнату' : 'Возобновить слайды';
 
-  const SLIDE_DURATION = 5500;
+  const SLIDE_DURATION = 7000;
 
   const configuredSlides = (slidesOverride || siteContent?.homeBlocks?.heroSlider)?.filter(slide => slide.isVisible !== false && slide.id !== 'slide-trump');
 
@@ -162,7 +163,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         return {
           id: s.id || `slide-${idx}`,
           image: imagePath,
-          showLargeLogo: idx === 0 || idx === 4,
+          showLargeLogo: s.showLargeLogo ?? (idx === 0 || idx === 4),
           tagline: (lang !== 'ru' && slideT.tagline) ? slideT.tagline : (s.tagline || slideT.tagline || 'LAUTE®'),
           title: (lang !== 'ru' && englishBrandTitle(lang, s.id, slideT.title)) || s.title || slideT.title || 'Управляй водой грамотно',
           subtitle: (lang !== 'ru' && slideT.subtitle) ? slideT.subtitle : (s.subtitle || slideT.subtitle),
@@ -242,7 +243,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
 
   return (
     <section
-      className="hero-carousel-section"
+      className="hero-carousel-section" data-brand={!!slidesData[activeSlide]?.showLargeLogo}
       data-active-theme={isShowerScene(slidesData[activeSlide]) ? "shower" : undefined}
       ref={sectionRef}
       data-autoplay-paused={autoplayPaused}
@@ -254,8 +255,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       onTouchCancel={() => { touchStart.current = null; touchEnd.current = null; }}
       aria-label="LAUTE Hero Презентация"
     >
-      {!reducedMotion && !editor && totalSlides > 1 && <button className="hero-motion" type="button"
-        onClick={() => setIsPaused(value => !value)}>{isPaused ? playLabel : pauseLabel}</button>}
+
       {/* Background Slides */}
       <div className="hero-slides-wrapper">
         {slidesData.map((slide, index) => {
@@ -269,6 +269,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
               data-slide-key={'slide:' + (configuredSlides?.[index]?.id || index)}
               className={`hero-slide ${isActive ? 'is-active' : ''}`}
               aria-hidden={!isActive}
+              data-nearby={isActive || index === (activeSlide + 1) % totalSlides || index === (activeSlide + totalSlides - 1) % totalSlides}
             >
               <EditableNode as="div" editKey={editKey} kind="background" src={slide.image}
                 className="hero-slide-bg"
@@ -358,11 +359,19 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         <div className="container hero-controls-container">
           <button data-preview-control="" type="button" className="hero-arrow-btn prev-btn"
             onClick={()=>{setIsPaused(true);prevSlide();}} aria-label={previousLabel}><ChevronLeft size={24}/></button>
+          <button className="slide-track" type="button" aria-label={nextLabel} data-preview-control=""
+            onClick={()=>{setIsPaused(true);nextSlide();}}>
+            {slidesData.map((item,i)=><i key={item.id} data-current={i===activeSlide}/>)}
+          </button>
           <span className="slide-current" aria-live={autoplayPaused ? 'polite' : 'off'} aria-atomic="true">
             {String(activeSlide+1).padStart(2,'0')} / {String(totalSlides).padStart(2,'0')}
           </span>
           <button data-preview-control="" type="button" className="hero-arrow-btn next-btn"
             onClick={()=>{setIsPaused(true);nextSlide();}} aria-label={nextLabel}><ChevronRight size={24}/></button>
+          {!reducedMotion && !editor && <button className="slide-pause" type="button"
+            aria-label={isPaused ? playLabel : pauseLabel} onClick={() => setIsPaused(value => !value)}>
+            {isPaused ? <Play size={17} fill="currentColor"/> : <Pause size={17} fill="currentColor"/>}
+          </button>}
         </div>
       </div>}
 
