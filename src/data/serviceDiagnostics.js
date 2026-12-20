@@ -13,13 +13,13 @@ const hose = {
   label: tr('Течёт шланг', 'Шлангтан су ағады', 'Leaking hose'),
   cause: tr('Вода может идти из соединения или через повреждённую оболочку.', 'Су қосылған жерден немесе зақымдалған қабықтан ағуы мүмкін.', 'Water may escape at a joint or through a damaged hose.'),
   check: tr('Прекратите пользоваться душем. С сухого места посмотрите, где остались капли. Не подтягивайте гайки.', 'Душты қолдануды тоқтатыңыз. Құрғақ жерден тамшы қалған тұсты қараңыз. Сомынды бұрамаңыз.', 'Stop using the shower. From a dry spot, look for drops at either end or along the hose. Leave the fittings alone.'),
-  help: tr('Попросите сантехника проверить шланг и соединения до следующего использования.', 'Қайта қолданар алдында шланг пен қосылыстарды сантехникке тексертіңіз.', 'Have a plumber inspect the hose and joints before using it again.')
+  help: tr('До следующего использования вызовите сантехника. Уточните, где видны капли — у лейки, у смесителя или по длине шланга.', 'Қайта қолданар алдында шланг пен қосылыстарды сантехникке тексертіңіз.', 'Have a plumber inspect the hose and joints before using it again.')
 };
 const spray = {
   label: tr('Струи бьют в стороны', 'Су жан-жаққа шашырайды', 'Uneven spray'),
   cause: tr('Отдельные отверстия могут быть закрыты налётом.', 'Кейбір тесіктерді қақ бітеп қалуы мүмкін.', 'Deposits may block some openings.'),
   check: tr('При выключенной воде осмотрите выходные отверстия. Не прочищайте их иглой и не разбирайте насадку.', 'Су өшірулі кезде тесіктерді қараңыз. Инемен тазаламаңыз, саптаманы бөлшектемеңіз.', 'With the water off, look at the openings. Avoid pins and leave the fitting assembled.'),
-  help: tr('Сверьте уход с инструкцией к изделию. Если видны повреждения или струя не выравнивается, обратитесь в сервис.', 'Күтім нұсқаулығын қараңыз. Зақым болса немесе су әлі шашыраса, сервиске жүгініңіз.', 'Check the care guide. Contact service if there is visible damage or the spray stays uneven.')
+  help: tr('При повреждении или стойком разбрызгивании сообщите сервису модель и место отклонения струи. Средства для удаления налёта подбирайте только по инструкции изделия.', 'Күтім нұсқаулығын қараңыз. Зақым болса немесе су әлі шашыраса, сервиске жүгініңіз.', 'Check the care guide. Contact service if there is visible damage or the spray stays uneven.')
 };
 const showerFlow = {
   label: tr('Слабый напор', 'Су қысымы төмен', 'Weak flow'),
@@ -140,19 +140,35 @@ export const guideCopy = {
   example: tr('Капает из крана', 'Краннан су тамады', 'My tap keeps dripping'),
   find: tr('Найти решение', 'Шешім табу', 'Find a solution'),
   local: tr('Проверка на устройстве, без отправки данных', 'Деректер жіберілмейді, тексеру құрылғыда өтеді', 'Checked on this device. Nothing is sent.'),
-  clarify: tr('Уточните изделие и выберите один признак ниже.', 'Бұйымды нақтылап, төменде бір белгісін таңдаңыз.', 'Confirm the product and select one symptom below.'),
-  unknown: tr('Точного совпадения нет. Выберите признак ниже или обратитесь к специалисту. Не разбирайте изделие.', 'Нақты сәйкестік жоқ. Төменде белгіні таңдаңыз немесе маманға жүгініңіз. Бұйымды бөлшектемеңіз.', 'No exact match. Choose a symptom below or ask a professional. Do not dismantle the product.'),
+  leakDetail: tr('Где появляется вода? Укажите место, например «у ручки», «на шланге» или «под мойкой». До осмотра не включайте воду для проверки.', 'Су қай жерден шығады? Мысалы, «тұтқа түбінен», «шлангтан» немесе «раковина астынан». Тексеру үшін суды ашпаңыз.', 'Where is the water appearing? Try “around the handle”, “on the hose” or “under the sink”. Keep the water off while checking.'),
+  different: tr('Указано несколько изделий. Оставьте в описании одно изделие и один признак.', 'Бірнеше бұйым көрсетілген. Сипаттамада бір бұйым мен бір белгіні қалдырыңыз.', 'More than one product is mentioned. Describe one product and one symptom at a time.'),
+  empty: tr('Введите хотя бы один признак или выберите изделие и признак.', 'Белгіні жазыңыз немесе бұйым мен белгіні таңдаңыз.', 'Enter a symptom or pick a product and symptom.'),
+  conflict: tr('В тексте указано другое изделие. Проверьте выбор или измените описание.', 'Мәтінде басқа бұйым көрсетілген. Таңдауды тексеріңіз немесе сипаттаманы өзгертіңіз.', 'The description mentions a different product. Check the selection or edit the text.'),
+  choose: tr('Для какого изделия нужна подсказка? Выберите его выше. Текст сохранится.', 'Қай бұйымға көмек керек? Жоғарыдан таңдаңыз. Мәтін сақталады.', 'Which product needs attention? Choose it above. Your text will be kept.'),
+  reset: tr('Снять выбор','Таңдауды алып тастау','Clear selection'),
+  use: tr('Выбрать','Таңдау','Choose'),
+  clarify: tr('Выберите один из признаков ниже или уточните описание.', 'Бұйымды нақтылап, төменде бір белгісін таңдаңыз.', 'Confirm the product and select one symptom below.'),
+  unknown: tr('Точного совпадения нет. Уточните, что и где происходит, или обратитесь к специалисту. Не разбирайте изделие.', 'Нақты сәйкестік жоқ. Төменде белгіні таңдаңыз немесе маманға жүгініңіз. Бұйымды бөлшектемеңіз.', 'No exact match. Choose a symptom below or ask a professional. Do not dismantle the product.'),
   danger: tr('Прекратите использование. Не касайтесь повреждённых деталей и электроприборов. Отойдите в безопасное место и вызовите специалиста. При непосредственной опасности вызовите экстренную службу.', 'Қолдануды тоқтатыңыз. Зақымдалған бөлшектер мен электр құрылғыларына тимеңіз. Қауіпсіз жерге барып, маман шақырыңыз. Қауіп төнсе, жедел қызмет шақырыңыз.', 'Stop use. Do not touch damaged parts or electrical equipment. Move to safety and call a professional. In immediate danger, call emergency services.')
 };
 
-// A symptom must be supported for the named product. Ambiguous phrases stay interactive.
-export function matchDiagnostic(input) {
-  const text = input.toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\d]+/gu, ' ').trim();
-  if (/(?:^| )ток(?:ом|а| |$)|электр|розетк|затоп|залива|прорвал|кипят|ожог|обжига|тресну|трещин|разбил|оскол|скол(?: |$)|су бас|жарықш|сынды|күйік|electric|shock|flood|burst|scald|broken glass|crack|shatter/.test(text)) return { notice: 'danger' };
-  if (/не (кап|теч|заеда|подтека|слаб)|без протеч|no (leak|drip)|not (leak|drip)|тамбай|ақпайды|разобра|ремонт|разбор|replace|disassembl|бөлшекте/.test(text)) return { notice: 'unknown' };
+// Correct common domain typos before matching. Never fuzzy-match negations or warnings.
+const spellings = [
+  [/смисител|сместител|смеситл|смесетил/g, 'смесител'],
+  [/душевв|душив/g, 'душев'], [/кабинк|кобин/g, 'кабин'],
+  [/напрор|напорр|напорп|напорь|напро(?!\p{L})|напар(?= |$)|нопор/gu, 'напор'],
+  [/слаббый|слабй|слабыи|слабыйй|слабыйи|слабыы|слабыц/g, 'слабый'],
+  [/капоит|капоет|капаеть|капаит/g, 'капает'], [/тичет|течот|течетт/g, 'течет'],
+  [/шланк|шлангг/g, 'шланг'], [/аератор|аэраторр/g, 'аэратор'],
+  [/presure|presssure/g, 'pressure'], [/leeking/g, 'leaking'], [/driping/g, 'dripping']
+];
 
+const danger = /(?:^| )ток(?:ом|а| |$)|электр|розетк|затоп|залива|прорвал|кипят|ожог|обжига|тресну|трещин|разбил|оскол|скол(?: |$)|су бас|жарықш|сынды|күйік|electric|shock|flood|burst|scald|broken glass|crack|shatter/;
+const unsupported = /не (кап|теч|заеда|подтека|слаб)|без протеч|no (leak|drip)|not (leak|drip)|тамбай|разобра|ремонт|разбор|replace|disassembl|бөлшекте/;
+
+function namedProducts(text) {
   const cabin = /кабин|огражден|душев[^ ]* двер|есік.*душ|enclosure|shower door|cubicle/.test(text);
-  const bidet = /гигиен|биде|bidet|гигиеналық/.test(text);
+  const bidet = /гигиен|биде|bidet/.test(text);
   const names = {
     cabin, bidet,
     aerator: /аэратор|aerator/.test(text),
@@ -160,24 +176,49 @@ export function matchDiagnostic(input) {
     sink: /мойк|мойц|раковин|sink/.test(text),
     shower: !cabin && !bidet && /душ|лейк|shower/.test(text)
   };
-  const products = Object.keys(names).filter(key => names[key]);
-  const wet = /теч|текут|потек|кап[ае]|вода (?:под|на полу)|под (?:мойкой|раковиной) вода|луж|мокр|сочит|протек|астында су|тамад|ағад|су бар|leak|drip|wet|puddle|water on|water under/.test(text);
+  return Object.keys(names).filter(key => names[key]);
+}
+
+export function matchDiagnostic(input, selected = '') {
+  let text = input.toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  if (!text) return { notice: 'empty' };
+  if (danger.test(text)) return { notice: 'danger' };
+  for (const [pattern, correction] of spellings) text = text.replace(pattern, correction);
+  const names = namedProducts(text);
+  if (selected && names.length && !names.includes(selected)) {
+    return { notice: 'conflict', suggested: names.length === 1 ? names[0] : undefined };
+  }
+  if (names.length > 1) return { notice: 'clarify', hint: 'different' };
+  const product = selected || names[0];
+  if (unsupported.test(text)) return { product, notice: 'unknown' };
+
+  const flow = [
+    /слаб.*(?:напор|стру|вод[аы]|теч|давлен|поток)|(?:вода|напор|струя|поток|давлен).*слаб/,
+    /(?:мал|низк|плох|упал|пропал|нет).*напор|напор.*(?:упал|низк|плох|пропал|мал)|низк.*давлен/,
+    /(?:еле|плохо|слабо) (?:идет|льется|теч|бежит|струит)|тонк.*стру|почти нет воды|вода.*тонкой струйкой/,
+    /қысым.*(?:төмен|аз|нашар)|әлсіз|нашар ағ|су аз/,
+    /weak.*(?:water|flow|pressure|spray|stream)|low (?:water )?(?:pressure|flow)|poor flow|barely (?:flows|running)|trickle/
+  ].some(pattern => pattern.test(text));
+  const wet = /теч|текут|потек|кап[ае]|вода (?:под|на полу|из под)|под (?:мойкой|раковиной) вода|луж|мокр|сочит|протек|астында су|тамад|тамшыла|ағад|ағып|су бар|leak|drip|wet|puddle|water on|water under/.test(text);
   const handle = /ручк|рычаг|вентил|тұтқа|handle|lever/.test(text);
+  const hose = /шланг|hose/.test(text);
   const symptoms = {
-    flow: /слаб.*(?:напор|стру|вода|теч|поток)|(?:вода|напор|струя|поток).*слаб|маленьк.*напор|упал.*напор|напор.*(упал|низк|плох)|низк.*давлен|еле (идет|теч)|қысым.*төмен|әлсіз|weak.*(?:water|flow|pressure|spray|stream)|low (?:water )?(pressure|flow)|poor flow/.test(text),
-    spray: /брызг|в стороны|крив.*стру|шашыра|uneven|sideways|sprays everywhere|irregular spray/.test(text),
-    drain: /не (уходит|сливает)|вода стоит|плохо (уходит|сливает)|медленно.*(слив|уходит)|засор|стоит вода|су кетп|бітел|slow.*drain|drains slowly|won t drain|not draining|clog|blocked drain/.test(text),
-    stain: /бел.*пят|пят.*бел|налет|ақ дақ|white (spots|marks)|limescale/.test(text),
-    gap: /не (сход|закрыв|прилег)|щель|зазор|жабылма|gap|don t meet|won t close/.test(text),
-    slide: /заеда|заклин|застря|не открыв|туго|кептел|stuck|stick|jam/.test(text),
+    flow,
+    spray: /брызг|брызж|в стороны|в бок|вбок|в разные стороны|крив.*стру|шашыра|uneven|sideways|sprays everywhere|irregular spray/.test(text),
+    drain: /не (?:уходит|сливает|стекает)|плохо (?:уходит|сливает|стекает)|медленно.*(?:слив|уходит|стекает)|(?:уходит|стекает).*медленно|засор|стоит вода|вода стоит|забит.*слив|су кетп|бітел|slow.*drain|drains slowly|won t drain|not draining|clog|blocked drain/.test(text),
+    stain: /бел.*(?:пят|развод)|пят.*бел|налет|ақ дақ|white (?:spots|marks)|limescale/.test(text),
+    gap: /не (?:сход|закрыв|прилег|смыка)|щель|зазор|жабылма|gap|don t meet|won t close/.test(text),
+    slide: /заеда|заклин|застря|не открыв|не двига|не ездит|туго|кептел|stuck|stick|jam/.test(text),
     handle: handle && wet,
-    drip: !handle && !/шланг|hose/.test(text) && /кап[ае]|тамад|drip/.test(text),
-    hose: wet && /шланг|hose/.test(text),
-    leak: wet && /на полу|из (?:душевой )?кабин|под (мойк|раковин)|еденде|асты|floor|under.*sink/.test(text)
+    drip: !handle && !hose && /кап[ае]|тамад|тамшыла|drip|из (?:носика|излива|гусака).*теч|теч.*из (?:носика|излива|гусака)/.test(text),
+    hose: wet && hose,
+    leak: wet && /на полу|из (?:душевой )?кабин|под (?:мойк|раковин)|еденде|асты|floor|under.*sink/.test(text)
   };
-  if (products.length !== 1) return { notice: products.length || wet || Object.values(symptoms).some(Boolean) ? 'clarify' : 'unknown' };
-  const product = products[0];
+  const recognized = wet || Object.values(symptoms).some(Boolean);
+  if (!product) return { notice: recognized ? 'clarify' : 'unknown' };
   const matches = Object.keys(diagnostics[product]).filter(key => symptoms[key]);
-  if (matches.length === 1 && !(wet && !/еле теч|слабо теч/.test(text) && !['leak','hose','drip','handle'].includes(matches[0]))) return { product, symptom: matches[0] };
-  return { product, notice: matches.length || wet || Object.values(symptoms).some(Boolean) ? 'clarify' : 'unknown' };
+  const mixedLeak = wet && !/еле теч|слабо теч|плохо теч|нашар ағ/.test(text) && !['leak','hose','drip','handle'].includes(matches[0]);
+  if (matches.length === 1 && !mixedLeak) return { product, symptom: matches[0] };
+  if (wet && !matches.length) return { product, notice:'clarify', hint:'leakDetail' };
+  return { product, notice: recognized ? 'clarify' : 'unknown' };
 }

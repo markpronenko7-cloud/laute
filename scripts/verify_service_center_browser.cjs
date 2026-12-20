@@ -51,6 +51,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       ['США',['whatsapp','email']]
     ];
     await open();
+    const cart = page.locator('.mobile-dock .dock-cart');
+    await cart.tap();
+    await page.locator('.laute-cart-close-btn').tap();
+    await page.locator('.laute-cart-backdrop').waitFor({state:'detached'});
+    await cart.waitFor({state:'visible'});
     assert.equal(await center.locator('h1').evaluate(node => getComputedStyle(node).color),'rgb(255, 255, 255)');
     assert.equal(await center.locator('.service-product:disabled').count(), 2);
     await center.locator('.service-product img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
@@ -65,6 +70,35 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await guide.locator('#guide-query').press('Enter');
     await guide.locator('dl').waitFor();
     assert.match(await guide.locator('dd').first().textContent(),/излива/);
+    const query = guide.locator('#guide-query');
+    const find = guide.getByRole('button',{name:'Найти решение'});
+    await query.fill('');
+    await guide.getByRole('button',{name:'Душевая система'}).click();
+    await query.pressSequentially('слабый напор');
+    const picked = guide.locator('.guide-products [aria-pressed=true]');
+    assert.equal(await picked.textContent(),'Душевая система');
+    await find.click();
+    assert.match(await guide.locator('dl').innerText(),/лейк/);
+    await page.waitForFunction(() => {
+      const answer = document.querySelector('.service-guide dl').getBoundingClientRect();
+      const dock = document.querySelector('.mobile-dock').getBoundingClientRect();
+      return answer.top >= 0 && answer.bottom <= Math.min(innerHeight, dock.top);
+    });
+    assert.equal(await picked.textContent(),'Душевая система');
+    assert.equal(await query.inputValue(),'слабый напор');
+    await query.fill('шланг течёт');
+    await query.press('Enter');
+    assert.equal(await query.evaluate(el => el === document.activeElement),true);
+    assert.match(await guide.locator('dl').innerText(),/шланг/);
+    for (const [text,kind] of [['', 'empty'], ['кран капает','conflict'], ['внезапный шум','unknown'], ['протечка','clarify']]) {
+      await query.fill(text);
+      await find.click();
+      assert.equal(await guide.locator('.guide-notice').getAttribute('data-kind'),kind);
+      assert.equal(await picked.textContent(),'Душевая система');
+      assert.equal(await query.inputValue(), text);
+      assert.equal(await guide.locator('dl').count(),0);
+    }
+    await query.fill('');
     await toggle.press('Enter');
     assert.equal(await guide.getAttribute('open'),null);
     await toggle.press('Enter');

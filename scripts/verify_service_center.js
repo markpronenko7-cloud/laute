@@ -160,6 +160,19 @@ function verifyDiagnostics() {
     ['Течёт шланг гигиенического душа', 'bidet', 'hose'],
     ['Аэратор брызгает в стороны', 'aerator', 'spray']
   ]) assert.deepEqual(matchDiagnostic(phrase), { product, symptom }, phrase);
+  for (const [picked, phrase, symptom] of [
+    ['shower','слабый напор','flow'], ['shower','слабый напрор','flow'],
+    ['shower','вода еле идет','flow'], ['mixer','капаит','drip'],
+    ['cabin','заедает','slide'], ['cabin','есік жабылмайды','gap'],
+    ['sink','вода совсем не уходит','drain'], ['sink','clogged','drain'],
+    ['bidet','шланг течёт','hose'], ['aerator','брызжет в стороны','spray'],
+    ['shower','low water presure','flow'], ['mixer','су қысымы төмен','flow']
+  ]) assert.deepEqual(matchDiagnostic(phrase, picked), { product:picked, symptom }, phrase);
+  assert.deepEqual(matchDiagnostic('Мойка засорилась','shower'), { notice:'conflict', suggested:'sink' });
+  assert.equal(matchDiagnostic('  ', 'mixer').notice, 'empty');
+  assert.equal(matchDiagnostic('неизвестно','mixer').notice, 'unknown');
+  assert.equal(matchDiagnostic('треснуло стекло','mixer').notice, 'danger');
+  assert.equal(matchDiagnostic('вода под мойкой и не уходит','sink').notice, 'clarify');
   for (const phrase of ['Течёт', 'Слабый напор', 'Течёт кран', 'Кран капает и слабый напор', 'Shower and faucet low flow']) {
     assert.equal(matchDiagnostic(phrase).notice, 'clarify', phrase);
   }

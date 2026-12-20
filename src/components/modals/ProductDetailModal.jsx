@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -719,10 +720,12 @@ class ProductModalErrorBoundary extends React.Component {
 }
 
 export const ProductDetailModal = () => {
-  const { selectedProduct, closeProductModal } = useApp();
+  const { selectedProduct: active, closeProductModal } = useApp();
+  const selectedProduct = usePresence(active);
   if (!selectedProduct) return null;
 
   return (
+    <div className="product-layer" {...exitProps(active)}>
     <ProductModalErrorBoundary onClose={closeProductModal}>
       <ProductDetailModalInner
         key={selectedProduct.article || 'product-modal'}
@@ -730,6 +733,7 @@ export const ProductDetailModal = () => {
         closeProductModal={closeProductModal}
       />
     </ProductModalErrorBoundary>
+    </div>
   );
 };
 

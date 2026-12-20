@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -33,7 +34,7 @@ export const ExcelManagerModal = () => {
 
   const fileInputRef = useRef(null);
 
-  if (!isExcelModalOpen) return null;
+  if (!usePresence(isExcelModalOpen)) return null;
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -79,7 +80,7 @@ export const ExcelManagerModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={closeExcelModal}>
+    <div {...exitProps(isExcelModalOpen)} className="modal-overlay" onClick={closeExcelModal}>
       <div 
         className="modal-content excel-manager-modal" 
         onClick={(e) => e.stopPropagation()} 

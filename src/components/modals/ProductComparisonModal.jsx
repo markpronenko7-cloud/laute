@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from '../usePresence';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Plus, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -18,7 +19,7 @@ const fields = [
   ['Характеристики', 'specs']
 ];
 
-function Comparison({ initialItems }) {
+function Comparison({ initialItems, active }) {
   const {
     products, closeComparisonModal, openProductModal, getStockForSku,
     activeWarehouse, getProductPrice, getProductCurrency, isB2BAuthorized, adminSession
@@ -51,7 +52,7 @@ function Comparison({ initialItems }) {
   const showStock = Boolean(isB2BAuthorized || adminSession);
 
   return (
-    <div className="modal-overlay" onClick={closeComparisonModal}>
+    <div {...exitProps(active)} className="modal-overlay" onClick={closeComparisonModal}>
       <div className="modal-content comparison-modal" role="dialog" aria-modal="true" aria-labelledby="comparison-title"
         onClick={event => event.stopPropagation()}>
         <button className="modal-close-btn" type="button" onClick={closeComparisonModal} aria-label="Закрыть">
@@ -128,5 +129,6 @@ function Comparison({ initialItems }) {
 
 export function ProductComparisonModal() {
   const { comparisonItems } = useApp();
-  return comparisonItems?.length ? <Comparison key={comparisonItems.map(item => item.article).join('|')} initialItems={comparisonItems} /> : null;
+  const visible = usePresence(comparisonItems);
+  return visible?.length ? <Comparison active={comparisonItems} key={visible.map(item => item.article).join('|')} initialItems={visible} /> : null;
 }

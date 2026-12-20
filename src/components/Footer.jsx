@@ -8,15 +8,16 @@ import { withBrandWord } from '../utils/brandFormatter';
 export const Footer = () => {
   const { lang, setLang, country, setCountry, geography, navigateTo, t, openPartnerModal, siteContent } = useApp();
 
+  const [expanded, setExpanded] = React.useState(false);
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
 
   const logoSrc = `${import.meta.env.BASE_URL}laute-logo.png`;
   const f = t.footer || {};
 
   return (
-    <footer className="footer">
+    <footer className="footer" data-expanded={expanded}>
       <div className="container">
         <div className="footer-top">
           {/* Brand */}
@@ -43,6 +44,9 @@ export const Footer = () => {
               <span className="brand-name-fallback" style={{ display: 'none', fontWeight: 800, fontSize: '1.4rem', letterSpacing: '0.04em', color: '#FFFFFF' }}>LAUTE</span>
             </a>
 
+            <button type="button" className="footer-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {f.navCol || 'Навигация'} <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+            </button>
             <p className="footer-desc">
               {withBrandWord(siteContent?.footer?.brandDescription || f.brandDesc || 'LAUTE — завод смесителей, душевых систем, кухонных моек и комплектующих. Продукция для жилых пространств и профессиональных проектов.')}
             </p>

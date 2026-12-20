@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from '../usePresence';
 import { InquiryFeedback } from '../InquiryFeedback';
 import { PARTNER_REGIONS, getPartnerRegion } from '../../data/regionsData';
 import React, { useState, useRef, useEffect } from 'react';
@@ -28,7 +29,7 @@ export const PartnerModal = () => {
     if (isPartnerModalOpen && !sendingRef.current) { setSubmitted(false); setSendError(''); setFormData(prev => ({ ...prev, region: getPartnerRegion(region) })); }
   }, [isPartnerModalOpen, region]);
 
-  if (!isPartnerModalOpen) return null;
+  if (!usePresence(isPartnerModalOpen)) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,7 +56,7 @@ export const PartnerModal = () => {
   const modalT = t.modals.partnerModal;
 
   return (
-    <div className="modal-overlay" onClick={closePartnerModal}>
+    <div {...exitProps(isPartnerModalOpen)} className="modal-overlay" onClick={closePartnerModal}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close-btn" onClick={closePartnerModal} aria-label={t.modals.close}>
           <X size={20} />

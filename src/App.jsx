@@ -1,3 +1,4 @@
+import { MobileDock } from './components/MobileDock';
 import React, { Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/Header';
@@ -71,6 +72,7 @@ export const AppContent = () => {
         {renderCurrentPage()}
       </main>
       <Footer />
+      <MobileDock />
 
       {/* Global B2B Modals */}
       <PartnerModal />

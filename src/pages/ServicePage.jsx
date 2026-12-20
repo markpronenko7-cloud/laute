@@ -22,36 +22,79 @@ const productIcons = { mixer: Droplets, cabin: Bath, shower: ShowerHead, sink: W
 function ServiceDiagnostics({ lang }) {
   const t = key => local(guideCopy[key] || copy[key], lang);
   const [query, setQuery] = useState('');
-  const [selection, select] = useState({});
-  const { product, symptom, notice } = selection;
+  const [picked, setPicked] = useState('');
+  const [answer, setAnswer] = useState({});
+  const { symptom, notice, suggested } = answer;
+  const product = picked || answer.product;
   const result = diagnostics[product]?.[symptom];
   const feedback = useRef(null);
+  const input = useRef(null);
   const show = next => {
-    select(next);
-    requestAnimationFrame(() => feedback.current?.focus());
+    setAnswer(next);
+    requestAnimationFrame(() => {
+      const area = feedback.current;
+      if (!area) return;
+      const { top, bottom } = area.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const offset = viewport?.offsetTop || 0;
+      const height = viewport?.height || window.innerHeight;
+      const dock = document.querySelector('.mobile-dock');
+      const lower = offset + height - (dock?.offsetHeight ? dock.offsetHeight + 28 : 18);
+      const upper = offset + Math.min(110, height * .25);
+      // Scroll only as far as necessary, including after a repeat search.
+      const distance = Math.min(top - upper, Math.max(0, bottom - lower));
+      if (distance) window.scrollBy({ top: distance, behavior: 'instant' });
+    });
+  };
+  const choose = id => {
+    setPicked(id);
+    if (query.trim() && id) show(matchDiagnostic(query, id));
+    else setAnswer({});
+  };
+  const search = () => {
+    if (!query.trim()) input.current?.focus();
+    show(matchDiagnostic(query, picked));
   };
 
   return <details className="service-diagnostics" open>
     <summary>
-      <Activity size={26} aria-hidden="true" />
+      <Activity size={24} aria-hidden="true" />
       <span><strong>{t('diagnose')}</strong> {t('selfCheck')}</span>
       <ChevronDown size={20} aria-hidden="true" />
     </summary>
-    <div className="guide-query" role="search" aria-label={t('diagnose')}>
-      <label htmlFor="guide-query">{t('prompt')}</label>
-      <div>
-        <input id="guide-query" type="text" maxLength={300} autoComplete="off" placeholder={t('example')}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query.trim()) show(matchDiagnostic(query));
-          }}
-          value={query} onChange={event => { setQuery(event.target.value); select({}); }} />
-        <button type="button" disabled={!query.trim()} onClick={() => show(matchDiagnostic(query))}>{t('find')} <ArrowRight size={18}/></button>
-      </div>
-      <small>{t('local')}</small>
-    </div>
     <div className="service-guide">
-      <div ref={feedback} tabIndex={-1} role="status" aria-atomic="true">
-        {notice && <p className="guide-notice" data-kind={notice}>{t(notice)}</p>}
+      <div className="guide-label">
+        <h3>{t('product')}</h3>
+        {product && <button type="button" onClick={() => choose('')}>{t('reset')}</button>}
+      </div>
+      <div className="guide-products" role="group" aria-label={t('product')}>
+        {Object.entries(productIcons).map(([id, Icon]) => <button key={id} type="button" className="service-choice"
+          aria-pressed={product === id} onClick={() => choose(id)}>
+          {product === id ? <Check size={19} aria-hidden="true" /> : <Icon size={19} aria-hidden="true"/>}
+          {t(id)}
+        </button>)}
+      </div>
+      <div className="guide-query" role="search" aria-label={t('diagnose')}>
+        <label htmlFor="guide-query">{product ? t(product) + ' · ' + t('symptom') : t('prompt')}</label>
+        <div>
+          <input ref={input} id="guide-query" type="text" maxLength={300} autoComplete="off" enterKeyHint="search"
+            placeholder={product ? local(Object.values(diagnostics[product])[0].label, lang) : t('example')}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                search();
+              }
+            }}
+            value={query} onChange={event => { setQuery(event.target.value); setAnswer({}); }} />
+          <button type="button" onClick={search}>{t('find')} <ArrowRight size={17}/></button>
+        </div>
+        <small>{t('local')}</small>
+      </div>
+      <div ref={feedback} role="status" aria-atomic="true">
+        {notice && <div className="guide-notice" data-kind={notice}>
+          {t(answer.hint || (!product && notice === 'clarify' ? 'choose' : notice))}
+          {suggested && <button type="button" onClick={() => choose(suggested)}>{t('use')} · {t(suggested)}</button>}
+        </div>}
         {product === 'cabin' && <p className="service-glass"><Info size={18} aria-hidden="true" />{t('glass')}</p>}
         {result && <>
           <h3>{t(product)} · {local(result.label, lang)}</h3>
@@ -63,21 +106,11 @@ function ServiceDiagnostics({ lang }) {
           </dl>
         </>}
       </div>
-      <h3>{t('product')}</h3>
-      <div className="guide-products" role="group" aria-label={t('product')}>
-        {Object.entries(productIcons).map(([id, Icon]) => <button key={id} type="button" className="service-choice"
-          aria-pressed={product === id} onClick={() => { setQuery(''); select({product:id}); }}>
-          <Icon size={23} aria-hidden="true"/>{t(id)}
-        </button>)}
-      </div>
-      {product && <>
-        <h3>{t('symptom')}</h3>
-        <div className="service-options" role="group" aria-label={t('symptom')}>
-          {Object.entries(diagnostics[product]).map(([id, item]) =>
-            <button key={id} type="button" className="service-choice service-pill"
-              aria-pressed={symptom === id} onClick={() => { setQuery(''); show({ product, symptom:id }); }}>{local(item.label, lang)}</button>)}
-        </div>
-      </>}
+      {product && notice !== 'danger' && <div className="service-options" role="group" aria-label={t('symptom')}>
+        {Object.entries(diagnostics[product]).map(([id, item]) =>
+          <button key={id} type="button" className="service-choice service-pill"
+            aria-pressed={symptom === id} onClick={() => show({ product, symptom:id })}>{local(item.label, lang)}</button>)}
+      </div>}
     </div>
   </details>;
 }

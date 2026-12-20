@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from './usePresence';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Eye, Minus, RotateCcw, Scale, Send } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -149,10 +150,10 @@ function ConsultantPanel({ app }) {
     setMessages([]);
   };
 
-  if (!isAIConsultantOpen) return null;
+  if (!usePresence(isAIConsultantOpen)) return null;
 
   return (
-    <aside ref={panelRef} tabIndex={-1} className="ai-consultant-floating-panel" role="dialog"
+    <aside ref={panelRef} tabIndex={-1} {...exitProps(isAIConsultantOpen)} className="ai-consultant-floating-panel" role="dialog"
       aria-labelledby="laute-consultant-title" onKeyDown={event => {
         if (event.key === 'Escape') {
           event.stopPropagation();

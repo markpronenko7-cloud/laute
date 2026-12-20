@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useEffect } from 'react';
 import { PartnerCart } from '../partners/PartnerCart';
 import {
@@ -205,13 +206,38 @@ const CartModal = () => {
     return formatCatalogPrice(num, currency);
   };
 
+  const mounted = usePresence(isCartModalOpen);
+  const closeRef = React.useRef(null);
+  useEffect(() => {
+    if (!isCartModalOpen) return;
+    const opener = document.activeElement;
+    closeRef.current?.focus({ preventScroll:true });
+    return () => {
+      // The dock is hidden until the outgoing drawer has left the DOM.
+      if (opener?.closest('.mobile-dock')) {
+        const restore = () => {
+          if (document.activeElement === document.body && !document.querySelector('.laute-cart-backdrop')) opener.focus({ preventScroll:true });
+        };
+        setTimeout(restore, 180);
+      } else opener?.focus({ preventScroll:true });
+    };
+  }, [isCartModalOpen]);
+
   if (isCartModalOpen && partnerAccount?.role === 'partner') return <PartnerCart />;
 
-  if (!isCartModalOpen) return null;
+  if (!mounted || partnerAccount?.role === 'partner') return null;
 
   return (
-    <div className="laute-cart-backdrop" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="laute-cart-title" onKeyDown={(event) => {
+    <div {...exitProps(isCartModalOpen)} className="laute-cart-backdrop" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="laute-cart-title" onKeyDown={(event) => {
       if (event.key === 'Escape' && !isSubmitting) handleClose();
+      if (event.key === 'Tab') {
+        const nodes = [...event.currentTarget.querySelectorAll('button:enabled,input:enabled,textarea:enabled,select:enabled,a[href]')]
+          .filter(node => node.getClientRects().length && !node.closest('[aria-hidden=true]'));
+        if (event.target === (event.shiftKey ? nodes[0] : nodes.at(-1))) {
+          event.preventDefault();
+          (event.shiftKey ? nodes.at(-1) : nodes[0])?.focus();
+        }
+      }
     }}>
       <div className="laute-cart-drawer" onClick={(e) => e.stopPropagation()}>
         {/* ВЕРХНЯЯ ШАПКА КОРЗИНЫ */}
@@ -238,7 +264,7 @@ const CartModal = () => {
 
           <button
             type="button"
-            className="laute-cart-close-btn"
+            ref={closeRef} className="laute-cart-close-btn"
             onClick={handleClose}
             aria-label={t?.modals?.close || 'Закрыть'}
           >

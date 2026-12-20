@@ -1,3 +1,4 @@
+import { usePresence, exitProps } from './usePresence';
 import { CartTrigger } from './modals/CartModal';
 import { SiteAction } from './SiteAction';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
@@ -11,6 +12,9 @@ export const Header = () => {
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const drawerVisible = usePresence(isMobileMenuOpen);
+  const langVisible = usePresence(isLangOpen);
+  const regionVisible = usePresence(isRegionOpen);
   const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
   const navigation = getNavigation(siteContent, lang, t).filter(item => item.route !== 'contacts');
@@ -84,7 +88,7 @@ export const Header = () => {
 
   useEffect(() => {
     if (!menuOpen) return;
-    const drawer = document.getElementById('mobile-navigation');
+    const drawer = isMobileMenuOpen && document.getElementById('mobile-navigation');
     const toggle = containerRef.current.querySelector('.mobile-toggle');
     const previous = document.body.style.overflow;
     if (drawer) {
@@ -100,7 +104,7 @@ export const Header = () => {
         setIsRegionOpen(false);
       }
       if (drawer && event.key === 'Tab') {
-        const items = [toggle, ...drawer.querySelectorAll('button:enabled')];
+        const items = [toggle, ...Array.from(drawer.querySelectorAll('button:enabled,select:enabled')).filter(el => el.getClientRects().length)];
         const index = items.indexOf(document.activeElement);
         event.preventDefault();
         items[(index + (event.shiftKey ? -1 : 1) + items.length) % items.length].focus();
@@ -234,8 +238,8 @@ export const Header = () => {
               <ChevronDown size={13} className={`arrow-icon ${isLangOpen ? 'open' : ''}`} />
             </button>
 
-            {!measuring && isLangOpen && (
-              <div className="dropdown-panel lang-panel">
+            {!measuring && langVisible && (
+              <div {...exitProps(isLangOpen)} className="dropdown-panel lang-panel">
                 {languageOptions.map((opt) => (
                   <button
                     key={opt.code}
@@ -274,8 +278,8 @@ export const Header = () => {
               <ChevronDown size={13} className={`arrow-icon ${isRegionOpen ? 'open' : ''}`} />
             </button>
 
-            {!measuring && isRegionOpen && (
-              <div className="dropdown-panel region-panel">
+            {!measuring && regionVisible && (
+              <div {...exitProps(isRegionOpen)} className="dropdown-panel region-panel">
                 <div className="dropdown-header">
                   <p className="dropdown-desc">{t.regions?.regionDesc || 'Выберите регион, чтобы увидеть контакты и условия обращения в LAUTE.'}</p>
                 </div>
@@ -324,7 +328,7 @@ export const Header = () => {
               type="button"
               className="mobile-toggle"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Меню"
+              aria-label={{ ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
             >
@@ -345,8 +349,9 @@ export const Header = () => {
       {renderHeaderContents()}
 
       {/* Mobile Drawer */}
-      {isMobileMenuOpen && (
-        <div id="mobile-navigation" className="mobile-nav-drawer" role="dialog" aria-label="Меню" aria-modal="true">
+      {drawerVisible && <>
+        <div className="drawer-shade" {...exitProps(isMobileMenuOpen)} onClick={() => setIsMobileMenuOpen(false)} />
+        <div {...exitProps(isMobileMenuOpen)} id="mobile-navigation" className="mobile-nav-drawer" role="dialog" aria-label={{ ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]} aria-modal="true">
           <ul className="mobile-nav-links">
             {navigation.map(item => <li key={item.route}>{renderNavItem(item, 'mobile-nav-link')}</li>)}
           </ul>
@@ -375,6 +380,10 @@ export const Header = () => {
 
               <div className="mobile-select-group">
                 <span className="mobile-select-label">{t.nav.region || 'Ваш регион'}:</span>
+                <select className="drawer-region" value={country} aria-label={t.nav.region || 'Ваш регион'}
+                  onChange={event => setCountry(event.target.value)}>
+                  {regionOptions.map(opt => <option key={opt.code} value={opt.code}>{opt.label}</option>)}
+                </select>
                 <div className="region-chips">
                   {regionOptions.map((opt) => (
                     <button
@@ -419,7 +428,7 @@ export const Header = () => {
             </div>
           </div>
         </div>
-      )}
+      </>}
 
       {/* Same desktop markup, clipped and inert: no page overflow or keyboard focus. */}
       <div className="header-measure-clip" aria-hidden="true" inert="">

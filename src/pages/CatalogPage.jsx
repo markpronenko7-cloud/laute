@@ -74,6 +74,8 @@ export const CatalogPage = () => {
     getStockForSku
   } = useApp();
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
   const [catalogView, setCatalogView] = useState('categories');
   const [selectedCategory, setCategory] = useState('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
@@ -497,7 +499,7 @@ export const CatalogPage = () => {
     [candidates, searchQuery, searchMode, lastArticle]);
 
   return (
-    <div className="page-wrapper catalog-page">
+    <div className="page-wrapper catalog-page" data-view={catalogView}>
       {/* Page Header */}
       <EditableSection sectionKey="catalog-1" className="page-header catalog-hero-header">
         <div className="container">
@@ -577,6 +579,9 @@ export const CatalogPage = () => {
       {/* Stock Notice & Rules */}
       <EditableSection sectionKey="catalog-2" className="stock-notice-bar">
         <div className="container">
+          <button type="button" className="catalog-fold" aria-expanded={stockOpen} onClick={() => setStockOpen(!stockOpen)}>
+            {{ ru:'Условия и остатки', kz:'Шарттар мен қалдықтар', en:'Terms and stock' }[lang]} <span aria-hidden="true">{stockOpen ? '−' : '+'}</span>
+          </button>
           <div className="notice-inner">
             <div className="notice-lead">
               {isB2BAuthorized || adminSession ? (
@@ -644,7 +649,8 @@ export const CatalogPage = () => {
                 }}
               >
                 <Layers size={15} />
-                <span>{(cat.allCategories || 'Все категории').replace(/\s*\(\d+\)\s*$/, '')} ({categories.length})</span>
+                <span className="catalog-short">{{ru:'Категории',kz:'Санаттар',en:'Categories'}[lang]}</span>
+                <span className="catalog-long">{(cat.allCategories || 'Все категории').replace(/\s*\(\d+\)\s*$/, '')} ({categories.length})</span>
               </EditableNode>
               <EditableNode as="button" editKey={"catalogpage-8"} kind="button"
                 type="button"
@@ -659,7 +665,8 @@ export const CatalogPage = () => {
                 }}
               >
                 <Sparkles size={15} />
-                <span>
+                <span className="catalog-short">{{ru:'Товары',kz:'Тауарлар',en:'Products'}[lang]} · {activeProducts.length}</span>
+                <span className="catalog-long">
                   {cat.allProductsTab || 'Вся номенклатура'} ({activeProducts.length})
                 </span>
               </EditableNode>
@@ -685,6 +692,12 @@ export const CatalogPage = () => {
           </div>
 
           {/* Controls Bar */}
+          <button type="button" className="catalog-fold" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            {{ru:'Фильтры', kz:'Сүзгілер', en:'Filters'}[lang]}
+            {selectedCategory !== 'all' && catalogView === 'products' && <span>{selectedCategory}</span>}
+            {selectedCollection && <span>{selectedCollection}</span>}
+            <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+          </button>
           <div className="catalog-controls-bar">
             {collectionOptions.length > 0 && (
               <label className="catalog-collection-select">

@@ -551,6 +551,7 @@ export const AppProvider = ({ children }) => {
     const destination = new URL(route === 'home' ? basePath : basePath + route, window.location.origin);
     if (anchor) destination.hash = anchor;
     const name = destination.pathname.slice(basePath.length).replace(/\/+$/, '') || 'home';
+    const changingPage = window.location.pathname !== destination.pathname;
     setCurrentRoute(name);
     setRouteSearch(destination.search);
     try {
@@ -559,17 +560,18 @@ export const AppProvider = ({ children }) => {
       // fallback
     }
 
+    const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || changingPage ? 'instant' : 'smooth';
     if (anchor) {
       setTimeout(() => {
         const el = document.getElementById(anchor);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
+          el.scrollIntoView({ behavior });
         } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior });
         }
       }, 50);
     } else if (!destination.search || name !== 'catalog') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior });
     }
   }, []);
 
