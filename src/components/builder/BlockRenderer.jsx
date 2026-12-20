@@ -390,11 +390,6 @@ export const BlockRenderer = ({
             <button type="button" className="btn btn-primary" onClick={() => navigateTo('service')}>{label[lang] || label.ru}</button>
           </div>;
         }
-        const [nameLabel, companyLabel, cityLabel, phoneLabel, messageLabel] = {
-          ru:['Имя','Компания','Город','Телефон','Комментарий'],
-          kz:['Аты-жөні','Компания','Қала','Телефон','Пікір'],
-          en:['Name','Company','City','Phone','Comment']
-        }[lang];
         const formAnchorId = block.anchorId || (block.formType === 'contact' ? 'feedback-form' : 'lead-form');
         return (
           <div className="builder-form-block" id="lead-form" style={{ maxWidth: 640, margin: '0 auto', background: 'rgba(255,255,255,0.02)', padding: '36px 30px', borderRadius: 16, border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -417,43 +412,43 @@ export const BlockRenderer = ({
                   <label>{lang === 'en' ? 'Request region' : lang === 'kz' ? 'Өтініш өңірі' : 'Регион обращения'}
                     <select className="admin-input" value={formData.region} onChange={e => setFormData({ ...formData, region: e.target.value })}>{PARTNER_REGIONS.map(r => <option key={r.id} value={r.id}>{r.names[lang] || r.names.ru}</option>)}</select>
                   </label>
-                  <label>{cityLabel}<input className="admin-input" autoComplete="address-level2" maxLength={160} aria-label={lang === 'en' ? 'City' : lang === 'kz' ? 'Қала' : 'Город'} placeholder={lang === 'en' ? 'City' : lang === 'kz' ? 'Қала' : 'Город'} value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })}/></label>
+                  <input className="admin-input" autoComplete="address-level2" maxLength={160} aria-label={lang === 'en' ? 'City' : lang === 'kz' ? 'Қала' : 'Город'} placeholder={lang === 'en' ? 'City' : lang === 'kz' ? 'Қала' : 'Город'} value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })}/>
                 </>}
-                <InquiryFeedback sending={isSending} error={sendError} />
-                <label>{nameLabel} *
-                <input autoComplete="name"
+            <InquiryFeedback sending={isSending} error={sendError} />
+                <input
                   type="text"
                   required
+                  placeholder="Ваше имя или представитель"
                   className="admin-input"
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
                   style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 16px', fontSize: 14 }}
-                /></label>
-                <label>{companyLabel}{['service','contact'].includes(block.formType) && ' / ' + cityLabel}
-                <input autoComplete="organization"
+                />
+                <input
                   type="text"
+                  placeholder={['service', 'contact'].includes(block.formType) ? 'Название компании / Город' : lang === 'en' ? 'Company name' : lang === 'kz' ? 'Компания атауы' : 'Название компании'}
                   className="admin-input"
                   value={formData.company}
                   onChange={e => setFormData({ ...formData, company: e.target.value })}
                   style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 16px', fontSize: 14 }}
-                /></label>
-                <label>{phoneLabel} *
-                <input autoComplete="tel"
+                />
+                <input
                   type="tel"
                   required
+                  placeholder="Телефон для связи (+7 ...)"
                   className="admin-input"
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: e.target.value })}
                   style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 16px', fontSize: 14 }}
-                /></label>
-                <label>{messageLabel}
+                />
                 <textarea
                   rows={3}
+                  placeholder="Комментарий или интересующие позиции"
                   className="admin-input"
                   value={formData.message}
                   onChange={e => setFormData({ ...formData, message: e.target.value })}
                   style={{ background: 'rgba(0,0,0,0.3)', padding: '12px 16px', fontSize: 14, resize: 'vertical' }}
-                /></label>
+                />
                 <button type="submit" disabled={isSending} aria-busy={isSending} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
                   <span>{isSending ? (lang === 'en' ? 'Sending…' : lang === 'kz' ? 'Жіберілуде…' : 'Отправляем…') : (block.submitText || 'Отправить заявку в отдел продаж')}</span>
                   <ArrowRight size={16} />

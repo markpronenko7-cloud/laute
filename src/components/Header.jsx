@@ -5,8 +5,10 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { SmartSearch } from './SmartSearch';
 import { catalogRoute } from '../utils/catalogSearch';
-import { Search, Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
+import { House, LayoutGrid, Info, Handshake, Wrench, Phone, ChevronRight, FileText, Search, Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
 import { getNavigation } from '../utils/contentSettings';
+
+const menuIcons = {home:House, catalog:LayoutGrid, company:Info, partners:Handshake, service:Wrench, contacts:Phone, 'where-to-buy':MapPin};
 
 export const Header = () => {
   const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal, openAIConsultant } = useApp();
@@ -148,6 +150,8 @@ export const Header = () => {
 
   const renderNavItem = (item, className) => {
     const active = currentRoute === item.route;
+    const Icon = menuIcons[item.route] || FileText;
+    const mobile = className === 'mobile-nav-link';
     // Shorten only the built-in desktop labels. Preserve custom CMS copy.
     const short = {
       'Первый цифровой сервис':'Сервис', 'First Digital Service':'Service',
@@ -155,7 +159,11 @@ export const Header = () => {
     };
     const label = className === 'nav-link' ? short[item.label] || item.label : item.label;
     const classNames = `${className}${active ? ' active' : ''}`;
-    return <button type="button" className={classNames} data-route={item.route} title={label !== item.label ? item.label : undefined} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
+    return <button type="button" className={classNames} data-route={item.route} title={label !== item.label ? item.label : undefined} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>
+      {mobile && <Icon size={20} aria-hidden="true"/>}
+      <span>{label}</span>
+      {mobile && <ChevronRight size={17} aria-hidden="true"/>}
+    </button>;
   };
 
   useLayoutEffect(() => {
@@ -353,7 +361,7 @@ export const Header = () => {
               type="button"
               className="mobile-toggle"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label={{ ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]}
+              aria-label={isMobileMenuOpen ? {ru:'Закрыть меню',en:'Close menu',kz:'Мәзірді жабу'}[lang] : { ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
             >
@@ -366,7 +374,7 @@ export const Header = () => {
 
   return (
     <>
-    {searchOpen && <SmartSearch label={searchLabel} query={query} onQuery={setQuery}
+    {searchOpen && <SmartSearch fromHeader label={searchLabel} query={query} onQuery={setQuery}
       placeholder={{ru:'Артикул или вопрос',kz:'Артикул немесе сұрақ',en:'SKU or question'}[lang]}
       onSearch={()=>navigateTo(catalogRoute({q:query.trim(), mode:'smart'}))}
       close={()=>setSearchOpen(false)} />}
@@ -387,7 +395,7 @@ export const Header = () => {
             <li><button type="button" className="mobile-nav-link drawer-chat" onClick={()=>{
               setIsMobileMenuOpen(false);
               openAIConsultant();
-            }}><MessageCircle size={18}/>{chatLabel}</button></li>
+            }}><MessageCircle size={20} aria-hidden="true"/><span>{chatLabel}</span><ChevronRight size={17} aria-hidden="true"/></button></li>
           </ul>
 
           <div className="mobile-drawer-footer">

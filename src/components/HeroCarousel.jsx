@@ -277,7 +277,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                 data-campaign-slide={image.match(/\/hero-(shower(?:-scene)?|six)\.webp(?:\?|$)/)?.[1]?.replace("-scene", "")}
                 style={{ backgroundImage: `url(${slide.image})` }}
               >
-                <div className="hero-slide-overlay"></div>
+
               </EditableNode>
             </div>
           );
@@ -298,7 +298,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                 aria-hidden={!isActive}
                 inert={isActive ? undefined : ''}
               >
-                {/* Slide 1 & 5 prominent authentic LAUTE branding */}
+                <div className="hero-copy">
                 {slide.showLargeLogo ? (
                   <div className="hero-prominent-logo-wrap">
                     <EditableNode as="img" editKey={"herocarousel-2" + ':' + String(index)} kind="image"
@@ -331,7 +331,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                   </EditableNode>
                 )}
 
-                {/* Action Button */}
+                </div>
                 <div className="hero-slide-action-wrap">
                   <EditableNode as="button" editKey={"herocarousel-7" + ':' + String(index)} kind="button"
                     type="button"
@@ -375,8 +375,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         </div>
       </div>}
 
-      {/* Subtle luxury edge divider between hero and next light sections */}
-      <div className="hero-transition-edge" aria-hidden="true" />
+
     </section>
   );
 };

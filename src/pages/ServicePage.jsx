@@ -117,7 +117,7 @@ function ServiceDiagnostics({ lang }) {
 
 export function ServicePage() {
   const pagePhoto = usePagePhoto('service');
-  const { lang, openAIConsultant } = useApp();
+  const { lang } = useApp();
   const t = key => local(copy[key], lang);
   const [config, setConfig] = useState(provisional);
   const [country, setCountry] = useState('');
@@ -330,9 +330,6 @@ export function ServicePage() {
     </header>
     <div className="container service-content" id="service-form">
       <ServiceDiagnostics lang={lang} />
-      <button type="button" className="consult-link" onClick={openAIConsultant}>
-        {{ru:'Задать вопрос консультанту',kz:'Кеңесшіге сұрақ қою',en:'Ask a consultant'}[lang]} →
-      </button>
       <fieldset className="service-step" disabled={sending}>
         <legend>{t('country')}</legend>
         <div className="service-country-grid">

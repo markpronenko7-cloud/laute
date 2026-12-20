@@ -31,7 +31,7 @@ const prompts = {
     'Which kitchen faucet works with a filter and why?', 'What should I choose for a small basin?', 'Show black kitchen faucets', 'How do these models differ?'],
 };
 
-export function SmartSearch({ candidates, query, onQuery, onSearch, close, label, placeholder }) {
+export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, close, label, placeholder }) {
   const { products, lang, lastArticle, openProductModal, openAIConsultant } = useApp();
   const [dismiss, empty, similar, missing, style, count] = labels[lang] || labels.ru;
   const [question,ask,heading,view,all,refine,kitchen,basin,finish,compare] = prompts[lang] || prompts.ru;
@@ -71,7 +71,7 @@ export function SmartSearch({ candidates, query, onQuery, onSearch, close, label
     dialog.current.classList.add('leaving');
     setTimeout(()=>{dialog.current?.close();close();action?.();},window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 140);
   };
-  return <dialog className="smart-window" aria-label={label} ref={dialog} onCancel={e=>{e.preventDefault();exit();}}
+  return <dialog className="smart-window" data-header-search={fromHeader || undefined} aria-label={label} ref={dialog} onCancel={e=>{e.preventDefault();exit();}}
     onClick={e=>{if(e.target === dialog.current) exit();}}>
     <section>
       <header><strong>{label}</strong><button aria-label={dismiss} onClick={()=>exit()}><X size={21}/></button></header>
@@ -93,9 +93,9 @@ export function SmartSearch({ candidates, query, onQuery, onSearch, close, label
           }}/>
         <button aria-label={ask} type="submit"><span>{ask}</span><ArrowRight size={20}/></button>
       </form>
-      <button className="consult-link" onClick={()=>exit(openAIConsultant)}>
+      {fromHeader && <button className="consult-link" onClick={()=>exit(openAIConsultant)}>
         <MessageCircle size={18}/>{{ru:'Консультант LAUTE',kz:'LAUTE кеңесшісі',en:'LAUTE consultant'}[lang]}
-      </button>
+      </button>}
       {!query.trim() && <>
         <div className="smart-examples">{[kitchen,basin,finish].map(text=>
           <button key={text} onClick={()=>update(text,true)}>{text}<ArrowRight size={16}/></button>)}</div>

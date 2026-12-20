@@ -1,4 +1,4 @@
-import { useDialogFocus, usePresence, exitProps } from '../usePresence';
+import { usePresence, exitProps } from '../usePresence';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Plus, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -20,7 +20,6 @@ const fields = [
 ];
 
 function Comparison({ initialItems, active }) {
-  const panelRef = useDialogFocus(!!active?.length);
   const {
     products, closeComparisonModal, openProductModal, getStockForSku,
     activeWarehouse, getProductPrice, getProductCurrency, isB2BAuthorized, adminSession
@@ -53,7 +52,7 @@ function Comparison({ initialItems, active }) {
   const showStock = Boolean(isB2BAuthorized || adminSession);
 
   return (
-    <div ref={panelRef} {...exitProps(active)} className="modal-overlay" onClick={closeComparisonModal}>
+    <div {...exitProps(active)} className="modal-overlay" onClick={closeComparisonModal}>
       <div className="modal-content comparison-modal" role="dialog" aria-modal="true" aria-labelledby="comparison-title"
         onClick={event => event.stopPropagation()}>
         <button className="modal-close-btn" type="button" onClick={closeComparisonModal} aria-label="Закрыть">

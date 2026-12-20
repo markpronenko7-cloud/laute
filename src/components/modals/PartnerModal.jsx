@@ -1,4 +1,4 @@
-import { useDialogFocus, usePresence, exitProps } from '../usePresence';
+import { usePresence, exitProps } from '../usePresence';
 import { InquiryFeedback } from '../InquiryFeedback';
 import { PARTNER_REGIONS, getPartnerRegion } from '../../data/regionsData';
 import React, { useState, useRef, useEffect } from 'react';
@@ -29,7 +29,6 @@ export const PartnerModal = () => {
     if (isPartnerModalOpen && !sendingRef.current) { setSubmitted(false); setSendError(''); setFormData(prev => ({ ...prev, region: getPartnerRegion(region) })); }
   }, [isPartnerModalOpen, region]);
 
-  const panelRef = useDialogFocus(isPartnerModalOpen);
   if (!usePresence(isPartnerModalOpen)) return null;
 
   const handleSubmit = async (e) => {
@@ -58,7 +57,7 @@ export const PartnerModal = () => {
 
   return (
     <div {...exitProps(isPartnerModalOpen)} className="modal-overlay" onClick={closePartnerModal}>
-      <div ref={panelRef} onKeyDown={event=>{ if (event.key === 'Escape') closePartnerModal(); }} className="modal-content" role="dialog" aria-modal="true" aria-label={modalT.title} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close-btn" onClick={closePartnerModal} aria-label={t.modals.close}>
           <X size={20} />
         </button>

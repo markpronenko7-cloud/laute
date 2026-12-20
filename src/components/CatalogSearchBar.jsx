@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 
 const searchLabels = {
   ru: ['Поиск товаров', 'Артикул или название', 'Обычный', 'Умный', 'Найти', 'Вопрос о товарах'],
-  kz: ['Өнім іздеу', 'Артикул не атауы', 'Қалыпты', 'Ақылды', 'Іздеу', 'Өнім жайлы сұрақ'],
+  kz: ['Өнім іздеу', 'Артикул не атауы', 'Қалыпты', 'Ақылды', 'Іздеу', 'Өнім туралы сұрақ'],
   en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Ask about a product'],
 };
 
@@ -36,12 +36,12 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
           <Sparkles size={14} aria-hidden="true" />{smart}
         </button>
       </div>}
-      <button type="submit" aria-label={smartOnly ? searchLabel : submit} className="btn btn-primary">
+      <button type="submit" className="btn btn-primary">
         {smartOnly && <Sparkles size={16} aria-hidden="true" />}
         {smartOnly ? searchLabel : submit}<ArrowRight size={16} aria-hidden="true" />
       </button>
     </form>
-    {open && <SmartSearch candidates={candidates} query={query} onQuery={onQuery} label={smartSearchLabels[lang]} placeholder={example} onSearch={onSearch} close={()=>{setOpen(false);if (matchMedia('(pointer:fine)').matches) trigger.current?.focus({preventScroll:true}); else trigger.current?.blur();}}/>}
+    {open && <SmartSearch candidates={candidates} query={query} onQuery={onQuery} label={smartSearchLabels[lang]} placeholder={example} onSearch={onSearch} close={()=>{setOpen(false);trigger.current?.focus({preventScroll:true});}}/>}
     </>
   );
 }

@@ -1,5 +1,4 @@
 import { EditableNode, EditableSection, NativeSectionGate } from './builder/NativeContent';
-import { ArrowUpRight } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { withBrandWord } from '../utils/brandFormatter';
@@ -62,20 +61,11 @@ export const CollectionsSection = () => {
         </div>
 
         {/* Editorial Visual Gallery with Varied Scale */}
-        <div className="collections-gallery-editorial" onKeyDown={event=>{
-          if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
-          const item = event.target.closest('.collection-gallery-item');
-          const next = event.key === 'ArrowRight' ? item?.nextElementSibling : item?.previousElementSibling;
-          if (next) {
-            event.preventDefault();
-            next.focus({preventScroll:true});
-            next.scrollIntoView({block:'nearest',inline:'start'});
-          }
-        }}>
+        <div className="collections-gallery-editorial">
           {collectionsData.map((item, index) => {
             const Frame = item.route ? 'a' : 'div';
             return <Frame
-              key={item.id} tabIndex={item.route ? undefined : 0}
+              key={item.id}
               className={`collection-gallery-item ${item.layoutClass} reveal-on-scroll reveal-delay-${(index % 4) + 1}`}
               href={item.route ? baseUrl + item.route : undefined}
               onClick={item.route ? event => {
@@ -96,7 +86,6 @@ export const CollectionsSection = () => {
 
               {/* Floating Translucent Glass Caption */}
               <div className="collection-glass-caption">
-                {item.route && <ArrowUpRight size={23} aria-hidden="true"/>}
                 <div className="collection-caption-top">
                   <EditableNode as="span" editKey={"collectionssection-5" + ':' + String(index)} kind="text" className="collection-pill-tag">{item.route ? openLabel : item.categoryBadge}</EditableNode>
                 </div>
