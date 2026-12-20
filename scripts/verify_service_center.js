@@ -1,4 +1,4 @@
-
+import { diagnostics, matchDiagnostic } from '../src/data/serviceDiagnostics.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -138,7 +138,41 @@ export const requestData = (country, type, lang = 'ru', override = {}) => ({
   ...override
 });
 
+function verifyDiagnostics() {
+  for (const [product, cases] of Object.entries(diagnostics)) {
+    for (const item of Object.values(cases)) {
+      for (const key of ['label','cause','check','help']) {
+        for (const lang of ['ru','kz','en']) assert.ok(item[key][lang]?.trim(), product + ' ' + key + ' ' + lang);
+      }
+    }
+  }
+  for (const [phrase, product, symptom] of [
+    ['Из крана капает вода', 'mixer', 'drip'],
+    ['Вода течёт из-под ручки смесителя', 'mixer', 'handle'],
+    ['Шүмектен су тамады', 'mixer', 'drip'],
+    ['Shower door sticks', 'cabin', 'slide'],
+    ['После душа вода на полу у кабины', 'cabin', 'leak'],
+    ['Слабый напор в душе', 'shower', 'flow'],
+    ['My shower hose is leaking', 'shower', 'hose'],
+    ['На кухне вода под мойкой', 'sink', 'leak'],
+    ['Kitchen sink drains slowly', 'sink', 'drain'],
+    ['Раковинада су кетпейді', 'sink', 'drain'],
+    ['Течёт шланг гигиенического душа', 'bidet', 'hose'],
+    ['Аэратор брызгает в стороны', 'aerator', 'spray']
+  ]) assert.deepEqual(matchDiagnostic(phrase), { product, symptom }, phrase);
+  for (const phrase of ['Течёт', 'Слабый напор', 'Течёт кран', 'Кран капает и слабый напор', 'Shower and faucet low flow']) {
+    assert.equal(matchDiagnostic(phrase).notice, 'clarify', phrase);
+  }
+  for (const phrase of ['Смеситель поёт', 'Кран не капает', 'Душевой шланг слабый', 'Faucet not dripping', 'Космос']) {
+    assert.equal(matchDiagnostic(phrase).notice, 'unknown', phrase);
+  }
+  for (const phrase of ['Кран бьёт током', 'Треснуло стекло кабины', 'Flood under sink']) {
+    assert.equal(matchDiagnostic(phrase).notice, 'danger', phrase);
+  }
+}
+
 async function verify() {
+  verifyDiagnostics();
   const f = await setup();
   const { db, rpc, json, call, config, publish, mail, outcomes, objects, submit } = f;
   const files = [[jpeg,'product'],[movie,'issue']];

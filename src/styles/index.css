@@ -469,7 +469,7 @@ img {
   }
 }
 
-.header.header-hidden:not(:focus-within) {
+.header.header-hidden {
   transform: translateY(-102%);
   transition-duration: .28s;
   pointer-events: none;
@@ -4632,7 +4632,6 @@ img {
    2. AI-КОНСУЛЬТАНТ LAUTE — FLOATING ARCHITECTURAL ASSISTANT & COLLAPSED TRIGGER
    ========================================================================== */
 
-.ai-consultant-floating-trigger,
 .ai-consultant-floating-panel {
   --chat-ink: var(--neutral-900);
   --chat-muted: var(--neutral-700);
@@ -4645,24 +4644,6 @@ img {
   box-shadow: var(--shadow-card-dark);
 }
 
-.ai-consultant-floating-trigger {
-  width: 122px;
-  height: 58px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: var(--color-white);
-  background: var(--button-blue);
-  border: 2px solid var(--color-white);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.ai-consultant-floating-trigger:hover { background: var(--button-blue-hover); }
-.ai-consultant-floating-trigger svg { flex: none; color: var(--water-sky); }
-.ai-consultant-floating-trigger img { display: block; object-fit: contain; filter: invert(1); mix-blend-mode: screen; }
-.ai-consultant-floating-trigger:focus-visible,
 .ai-consultant-floating-panel button:focus-visible {
   outline: 2px solid var(--color-white);
   outline-offset: 2px;
@@ -6281,10 +6262,7 @@ img {
    ========================================================================== */
 
 .laute-floating-cart-pill {
-  position: fixed;
-  bottom: 24px;
-  left: 24px;
-  z-index: 1100;
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -7082,10 +7060,7 @@ img {
   .catalog-page .catalog-bottom-banner {
     padding: 24px 20px;
   }
-  .laute-floating-cart-pill {
-    bottom: 16px;
-    left: 16px;
-  }
+
 }
 
 /* ==========================================================================
@@ -8490,18 +8465,6 @@ img {
   background: #faf9f6;
   padding-block: calc(var(--header-height) + var(--sat, 0px) + 20px) 0;
 }
-body:has(:is(.catalog-page, .partner-page)) .header { background: #faf9f6f5; color: #292620; border-bottom: 1px solid #e6e0d6; }
-body:has(:is(.catalog-page, .partner-page)) .header .brand-logo-img { filter: brightness(0); }
-body:has(:is(.catalog-page, .partner-page)) .header .nav-link { color: #292620; text-shadow: none; }
-body:has(:is(.catalog-page, .partner-page)) .header .nav-link.active::after { background: #795b35; }
-body:has(:is(.catalog-page, .partner-page)) .header :is(.select-trigger, .cabinet-btn, .mobile-toggle) {
-  color: #292620;
-  background: #f3efe9;
-  border-color: #e6e0d6;
-  box-shadow: none;
-  text-shadow: none;
-}
-body:has(:is(.catalog-page, .partner-page)) .header .select-trigger :is(.select-icon, .arrow-icon) { color: #5f574e; }
 .catalog-masthead {
   display: flex;
   align-items: end;
@@ -9226,8 +9189,7 @@ a.collection-gallery-item { cursor: pointer; color: inherit; }
 
 /* Shared frosted controls retain dark lettering even over bright photography. */
 body .header .header-container .header-right :is(.select-trigger, .cabinet-btn),
-.header .mobile-actions .btn-outline,
-.header .mobile-selectors :is(.lang-btn, .region-chip):not(.active) {
+.header .mobile-actions .btn-outline {
   color: #142a40;
   background: linear-gradient(125deg, #ffffffdc, #dceef6aa 57%, #f6fcffd1);
   border-color: #ffffffa6;

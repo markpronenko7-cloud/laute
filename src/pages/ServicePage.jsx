@@ -1,10 +1,10 @@
 
 import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
+import { Activity, Bath, Droplets, ShowerHead, GlassWater, CircleDot, Waves, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { serviceCopy as copy } from '../data/serviceCopy';
-import { diagnostics } from '../data/serviceDiagnostics';
+import { diagnostics, guideCopy, matchDiagnostic } from '../data/serviceDiagnostics';
 import { serviceApi, submitService } from '../services/serviceApi';
 import { defaults, fileTypes, local, maxBytes, publicSettings } from '../../supabase/functions/laute-service/settings.js';
 import { fieldLimits, format } from '../../supabase/functions/laute-service/validation.js';
@@ -17,42 +17,67 @@ const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && par
 const products = ['mixer', 'cabin'];
 const guidance = [['cause', Search], ['check', Eye], ['help', Wrench]];
 
-function ServiceDiagnostics({ lang }) {
-  const t = key => local(copy[key], lang);
-  const [product, setProduct] = useState('');
-  const [symptom, setSymptom] = useState('');
-  const result = diagnostics[product]?.[symptom];
+const productIcons = { mixer: Droplets, cabin: Bath, shower: ShowerHead, sink: Waves, bidet: GlassWater, aerator: CircleDot };
 
-  return <details className="service-diagnostics">
+function ServiceDiagnostics({ lang }) {
+  const t = key => local(guideCopy[key] || copy[key], lang);
+  const [query, setQuery] = useState('');
+  const [selection, select] = useState({});
+  const { product, symptom, notice } = selection;
+  const result = diagnostics[product]?.[symptom];
+  const feedback = useRef(null);
+  const show = next => {
+    select(next);
+    requestAnimationFrame(() => feedback.current?.focus());
+  };
+
+  return <details className="service-diagnostics" open>
     <summary>
-      <Activity size={24} aria-hidden="true" />
+      <Activity size={26} aria-hidden="true" />
       <span><strong>{t('diagnose')}</strong> {t('selfCheck')}</span>
       <ChevronDown size={20} aria-hidden="true" />
     </summary>
+    <div className="guide-query" role="search" aria-label={t('diagnose')}>
+      <label htmlFor="guide-query">{t('prompt')}</label>
+      <div>
+        <input id="guide-query" type="text" maxLength={300} autoComplete="off" placeholder={t('example')}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query.trim()) show(matchDiagnostic(query));
+          }}
+          value={query} onChange={event => { setQuery(event.target.value); select({}); }} />
+        <button type="button" disabled={!query.trim()} onClick={() => show(matchDiagnostic(query))}>{t('find')} <ArrowRight size={18}/></button>
+      </div>
+      <small>{t('local')}</small>
+    </div>
     <div className="service-guide">
-      <div className="service-options" role="group" aria-label={t('product')}>
-        {products.map(id => <button key={id} type="button" className="service-choice service-pill"
-          aria-pressed={product === id} onClick={() => {
-            if (product !== id) {
-              setProduct(id);
-              setSymptom('');
-            }
-          }}>{t(id)}</button>)}
-      </div>
-      {product && <div className="service-options" role="group" aria-label={t('symptom')}>
-        {Object.entries(diagnostics[product]).map(([id, item]) =>
-          <button key={id} type="button" className="service-choice service-pill"
-            aria-pressed={symptom === id} onClick={() => setSymptom(id)}>{local(item.label, lang)}</button>)}
-      </div>}
-      <div role="status" aria-atomic="true">
+      <div ref={feedback} tabIndex={-1} role="status" aria-atomic="true">
+        {notice && <p className="guide-notice" data-kind={notice}>{t(notice)}</p>}
         {product === 'cabin' && <p className="service-glass"><Info size={18} aria-hidden="true" />{t('glass')}</p>}
-        {result && <dl className="service-guidance">
-          {guidance.map(([id, Icon]) => <div key={id}>
-            <dt><Icon size={18} aria-hidden="true" />{t(id)}</dt>
-            <dd>{local(result[id], lang)}</dd>
-          </div>)}
-        </dl>}
+        {result && <>
+          <h3>{t(product)} · {local(result.label, lang)}</h3>
+          <dl className="service-guidance">
+            {guidance.map(([id, Icon]) => <div key={id}>
+              <dt><Icon size={18} aria-hidden="true" />{t(id)}</dt>
+              <dd>{local(result[id], lang)}</dd>
+            </div>)}
+          </dl>
+        </>}
       </div>
+      <h3>{t('product')}</h3>
+      <div className="guide-products" role="group" aria-label={t('product')}>
+        {Object.entries(productIcons).map(([id, Icon]) => <button key={id} type="button" className="service-choice"
+          aria-pressed={product === id} onClick={() => { setQuery(''); select({product:id}); }}>
+          <Icon size={23} aria-hidden="true"/>{t(id)}
+        </button>)}
+      </div>
+      {product && <>
+        <h3>{t('symptom')}</h3>
+        <div className="service-options" role="group" aria-label={t('symptom')}>
+          {Object.entries(diagnostics[product]).map(([id, item]) =>
+            <button key={id} type="button" className="service-choice service-pill"
+              aria-pressed={symptom === id} onClick={() => { setQuery(''); show({ product, symptom:id }); }}>{local(item.label, lang)}</button>)}
+        </div>
+      </>}
     </div>
   </details>;
 }

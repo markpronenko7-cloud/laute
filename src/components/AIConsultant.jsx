@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Eye, MessageCircle, Minus, RotateCcw, Scale, Send } from 'lucide-react';
+import { ArrowUpRight, Eye, Minus, RotateCcw, Scale, Send } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { withBrandWord } from '../utils/brandFormatter';
 import { createConsultantCatalog } from '../utils/consultantCatalog.js';
@@ -43,11 +43,10 @@ const labels = {
 };
 
 const baseUrl = import.meta.env.BASE_URL;
-const logo = baseUrl + 'official-laute-logo.png';
 
 function ConsultantPanel({ app }) {
   const {
-    isAIConsultantOpen, openAIConsultant, closeAIConsultant, products, region, lang, regionWarehouseMap,
+    isAIConsultantOpen, closeAIConsultant, products, region, lang, regionWarehouseMap,
     activeWarehouseId, getStockForSku, partnerAccount, partnerPrices, isB2BAuthorized, adminSession,
     openProductModal, startComparison,
   } = app;
@@ -61,7 +60,6 @@ function ConsultantPanel({ app }) {
   const nextId = useRef(1);
   const panelRef = useRef(null);
   const bodyRef = useRef(null);
-  const triggerRef = useRef(null);
   const restoreFocus = useRef(false);
   const canSeeStock = isB2BAuthorized || !!adminSession;
   const accountPricing = isB2BAuthorized && partnerAccount.role === 'partner';
@@ -125,7 +123,7 @@ function ConsultantPanel({ app }) {
   useEffect(() => {
     if (isAIConsultantOpen) panelRef.current?.focus({ preventScroll: true });
     else if (restoreFocus.current) {
-      triggerRef.current?.focus({ preventScroll: true });
+      document.querySelector('.header > .header-container .header-chat')?.focus({ preventScroll: true });
       restoreFocus.current = false;
     }
   }, [isAIConsultantOpen]);
@@ -151,13 +149,7 @@ function ConsultantPanel({ app }) {
     setMessages([]);
   };
 
-  if (!isAIConsultantOpen) return (
-    <button ref={triggerRef} type="button" className="ai-consultant-floating-trigger"
-      onClick={openAIConsultant} aria-label={ui.open} title={ui.open} aria-haspopup="dialog">
-      <MessageCircle size={24} aria-hidden="true" />
-      <img src={logo} alt="" width="59" height="19" />
-    </button>
-  );
+  if (!isAIConsultantOpen) return null;
 
   return (
     <aside ref={panelRef} tabIndex={-1} className="ai-consultant-floating-panel" role="dialog"

@@ -1,11 +1,4 @@
 /* Factory route and factory blocks only. Other public pages retain their theme. */
-body:has(.company-page-wrap) .header{background:#fffffff5;border-bottom:1px solid #e4e9ed;box-shadow:none;color:#202b34}
-body:has(.company-page-wrap) .header .brand-logo-img{filter:brightness(0)}
-body:has(.company-page-wrap) .header .nav-link{color:#354550;text-shadow:none}
-body:has(.company-page-wrap) .header .nav-link.active{color:#1d4ed8}
-body:has(.company-page-wrap) .header .nav-link.active::after{background:#1d4ed8}
-body:has(.company-page-wrap) .header :is(.select-trigger,.cabinet-btn,.mobile-toggle){background:#f2f5f7;color:#354550;border-color:#d8e0e6;box-shadow:none;text-shadow:none}
-body:has(.company-page-wrap) .header .select-trigger :is(.select-icon,.arrow-icon){color:#526471}
 .builder-block-wrapper.editor-mode:has(.factory-film,.factory-history){background:#fff!important}
 .company-page-wrap{background:#fff;color:#202b34;padding-top:calc(var(--header-height) + var(--sat,0px));--text-main:#202b34;--color-text-secondary:#626d75;--color-text:#202b34}
 .company-page-wrap>.builder-block-wrapper{background:#fff!important;padding:clamp(56px,5vw,80px) 0!important}

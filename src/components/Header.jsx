@@ -1,18 +1,20 @@
+import { CartTrigger } from './modals/CartModal';
 import { SiteAction } from './SiteAction';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Globe, MapPin, User, Menu, X, ChevronDown } from 'lucide-react';
+import { Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
 import { getNavigation } from '../utils/contentSettings';
 
 export const Header = () => {
-  const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal } = useApp();
+  const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal, openAIConsultant } = useApp();
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
-  const navigation = getNavigation(siteContent, lang, t);
+  const navigation = getNavigation(siteContent, lang, t).filter(item => item.route !== 'contacts');
+  const chatLabel = { ru: 'Консультант LAUTE', en: 'LAUTE consultant', kz: 'LAUTE кеңесшісі' }[lang];
 
   const langRef = useRef(null);
   const regionRef = useRef(null);
@@ -25,52 +27,37 @@ export const Header = () => {
   useLayoutEffect(() => {
     const bar = containerRef.current;
     let frame = 0;
-    let last = Math.max(0, window.scrollY);
-    let down = 0;
+    const position = () => Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+    let last = position();
+    let distance = 0;
     setHidden(false);
+    if (menuOpen) return;
+
     const update = () => {
       frame = 0;
-      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - innerHeight));
+      const y = position();
       const delta = y - last;
       last = y;
-      if (menuOpen || bar.parentElement.contains(document.activeElement) || y <= bar.offsetHeight || delta < 0) {
-        down = 0;
+      if (y <= bar.parentElement.offsetHeight || bar.querySelector(':focus-visible')) {
+        distance = 0;
         setHidden(false);
-      } else if ((down += delta) >= 24) {
-        setHidden(true);
         return;
       }
-      // Sample the section beneath each control. Photos have light lettering
-      // with a dark shadow, solid sections use the opposite foreground.
-      const controls = bar.querySelectorAll('.brand-logo,.nav-link,.select-trigger,.cabinet-btn,.mobile-toggle,.btn-partner-cta');
-      const tones = Array.from(controls, control => {
-        const rect = control.getBoundingClientRect();
-        if (!rect.width) return false;
-        const stack = document.elementsFromPoint(rect.left + rect.width / 2, bar.offsetHeight / 2);
-        for (const el of stack) {
-          if (bar.parentElement.contains(el)) continue;
-          if (el.matches('img,video,.buy-heading,.service-hero,.hero-slide-bg,.hero-slide-overlay')) return true;
-          const style = getComputedStyle(el);
-          if (style.backgroundImage.includes('url(')) return true;
-          const rgb = style.backgroundColor.match(/[\d.]+/g)?.map(Number);
-          if (rgb && (rgb[3] ?? 1) > .65) return .299*rgb[0] + .587*rgb[1] + .114*rgb[2] < 145;
-        }
-        return false;
-      });
-      controls.forEach((el,i) => el.toggleAttribute('data-light', tones[i]));
+      if (!delta) return;
+      if (delta * distance < 0) distance = 0;
+      distance += delta;
+      if (distance >= 16) setHidden(true);
+      if (distance <= -5) setHidden(false);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', schedule, { passive:true });
+    window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    document.addEventListener('load', schedule, true);
     return () => {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-      document.removeEventListener('load', schedule, true);
       cancelAnimationFrame(frame);
     };
-  }, [menuOpen, currentRoute, isDesktopNavVisible, lang, siteContent]);
+  }, [menuOpen, currentRoute]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -89,26 +76,42 @@ export const Header = () => {
     };
   }, []);
 
-  // Close mobile drawer on route change or escape key, and prevent body scroll when open
   useEffect(() => {
-    if (isMobileMenuOpen) {
+    setIsMobileMenuOpen(false);
+    setIsLangOpen(false);
+    setIsRegionOpen(false);
+  }, [currentRoute]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const drawer = document.getElementById('mobile-navigation');
+    const toggle = containerRef.current.querySelector('.mobile-toggle');
+    const previous = document.body.style.overflow;
+    if (drawer) {
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      drawer.querySelector('button')?.focus({ preventScroll: true });
     }
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        const opener = drawer ? toggle : (isLangOpen ? langRef : regionRef).current.querySelector('button');
+        opener.focus({ preventScroll: true });
         setIsMobileMenuOpen(false);
         setIsLangOpen(false);
         setIsRegionOpen(false);
       }
+      if (drawer && event.key === 'Tab') {
+        const items = [toggle, ...drawer.querySelectorAll('button:enabled')];
+        const index = items.indexOf(document.activeElement);
+        event.preventDefault();
+        items[(index + (event.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      if (drawer) document.body.style.overflow = previous;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isMobileMenuOpen]);
+  }, [menuOpen, isMobileMenuOpen, isLangOpen]);
 
   const languageOptions = [
     { code: 'ru', label: 'РУС', full: 'Русский' },
@@ -133,14 +136,6 @@ export const Header = () => {
     const active = currentRoute === item.route;
     const label = item.route === 'service' ? <span>{item.label}</span> : item.label;
     const classNames = `${className}${active ? ' active' : ''}`;
-    if (item.route === 'contacts') {
-      return <a className={classNames} href={`${import.meta.env.BASE_URL}contacts`} aria-current={active ? 'page' : undefined}
-        onClick={event => {
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          handleNavClick(item.route);
-        }}>{label}</a>;
-    }
     return <button type="button" className={classNames} data-route={item.route} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
   };
 
@@ -216,6 +211,9 @@ export const Header = () => {
 
         {/* Right: Selectors & Actions */}
         <div className="header-right">
+          <CartTrigger />
+          <button type="button" className="header-chat" title={chatLabel} aria-label={chatLabel}
+            aria-haspopup="dialog" onClick={openAIConsultant}><MessageCircle size={21} /></button>
           {/* Language Selector */}
           <div className="select-dropdown header-lang-dropdown" ref={measuring ? undefined : langRef}>
             <button
@@ -338,7 +336,12 @@ export const Header = () => {
   );
 
   return (
-    <header data-language={lang} onFocus={()=>setHidden(false)} className={`header ${hidden && !menuOpen ? 'header-hidden' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
+    <header data-language={lang} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) {
+        setIsLangOpen(false);
+        setIsRegionOpen(false);
+      }
+    }} onFocus={()=>setHidden(false)} className={`header ${hidden && !menuOpen ? 'header-hidden' : ''} ${isDesktopNavVisible ? 'header-desktop-mode' : 'header-compact-mode'}`}>
       {renderHeaderContents()}
 
       {/* Mobile Drawer */}
@@ -357,8 +360,9 @@ export const Header = () => {
                     <button
                       key={opt.code}
                       type="button"
-                      className={`lang-btn ${lang === opt.code ? 'active' : ''}`}
+                      aria-pressed={lang === opt.code} className={`lang-btn ${lang === opt.code ? 'active' : ''}`}
                       onClick={() => {
+                        containerRef.current.querySelector('.mobile-toggle').focus({ preventScroll: true });
                         setLang(opt.code);
                         setIsMobileMenuOpen(false);
                       }}
@@ -376,8 +380,9 @@ export const Header = () => {
                     <button
                       key={opt.code}
                       type="button"
-                      className={`region-chip ${country === opt.code ? 'active' : ''}`}
+                      aria-pressed={country === opt.code} className={`region-chip ${country === opt.code ? 'active' : ''}`}
                       onClick={() => {
+                        containerRef.current.querySelector('.mobile-toggle').focus({ preventScroll: true });
                         setCountry(opt.code);
                         setIsMobileMenuOpen(false);
                       }}

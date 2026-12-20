@@ -5,6 +5,29 @@ import { tr } from '../../supabase/functions/laute-service/settings.js';
 // https://solutions.moen.com/Article_Library/Bathroom_Faucet%3A_Leaking_Around_the_Handle_of_the_Faucet
 // https://solutions.moen.com/FAQ%27s/FAQ%27s-Troubleshooting/General/Low_water_flow_from_spout-_BOTH_hot_and_cold_water_on_sink_faucets
 // https://resources.kohler.com/webassets/kpna/catalog/pdf/en/1472438-2.pdf
+// Shared checks concern visible symptoms only, never disassembly or parts selection.
+// https://solutions.moen.com/Article_Library/Shower_Faucet%3A_Low_Flow-Standard_Valve
+// https://www.blanco.com/int/sinks/advisor/cleaning-and-care-of-dark-steel/
+// https://19january2017snapshot.epa.gov/www3/watersense/docs/detect-and-chase-down-checklist.pdf
+const hose = {
+  label: tr('Течёт шланг', 'Шлангтан су ағады', 'Leaking hose'),
+  cause: tr('Вода может идти из соединения или через повреждённую оболочку.', 'Су қосылған жерден немесе зақымдалған қабықтан ағуы мүмкін.', 'Water may escape at a joint or through a damaged hose.'),
+  check: tr('Прекратите пользоваться душем. С сухого места посмотрите, где остались капли. Не подтягивайте гайки.', 'Душты қолдануды тоқтатыңыз. Құрғақ жерден тамшы қалған тұсты қараңыз. Сомынды бұрамаңыз.', 'Stop using the shower. From a dry spot, look for drops at either end or along the hose. Leave the fittings alone.'),
+  help: tr('Попросите сантехника проверить шланг и соединения до следующего использования.', 'Қайта қолданар алдында шланг пен қосылыстарды сантехникке тексертіңіз.', 'Have a plumber inspect the hose and joints before using it again.')
+};
+const spray = {
+  label: tr('Струи бьют в стороны', 'Су жан-жаққа шашырайды', 'Uneven spray'),
+  cause: tr('Отдельные отверстия могут быть закрыты налётом.', 'Кейбір тесіктерді қақ бітеп қалуы мүмкін.', 'Deposits may block some openings.'),
+  check: tr('При выключенной воде осмотрите выходные отверстия. Не прочищайте их иглой и не разбирайте насадку.', 'Су өшірулі кезде тесіктерді қараңыз. Инемен тазаламаңыз, саптаманы бөлшектемеңіз.', 'With the water off, look at the openings. Avoid pins and leave the fitting assembled.'),
+  help: tr('Сверьте уход с инструкцией к изделию. Если видны повреждения или струя не выравнивается, обратитесь в сервис.', 'Күтім нұсқаулығын қараңыз. Зақым болса немесе су әлі шашыраса, сервиске жүгініңіз.', 'Check the care guide. Contact service if there is visible damage or the spray stays uneven.')
+};
+const showerFlow = {
+  label: tr('Слабый напор', 'Су қысымы төмен', 'Weak flow'),
+  cause: tr('Поток может быть ограничен в лейке или на участке подачи воды.', 'Су ағыны душ басында немесе су құбырында шектелуі мүмкін.', 'Flow may be restricted at the shower head or in the water supply.'),
+  check: tr('Вспомните, изменился ли напор у других кранов. При выключенной воде осмотрите шланг на перегибы и лейку на налёт.', 'Басқа крандардағы қысым өзгерді ме? Суды өшіріп, шлангтың бүгілген жері мен душ басындағы қақты тексеріңіз.', 'Has flow changed at other taps too? With the water off, look for kinks in the hose or scale on the head.'),
+  help: tr('Если слабый напор только в душе, сообщите мастеру, какая лейка затронута. Если везде, уточните у поставщика воды.', 'Тек душта болса, маманға қай душ басы екенін айтыңыз. Барлық жерде болса, су жеткізушіге хабарласыңыз.', 'If only the shower is affected, tell a plumber which head has low flow. Otherwise check with your water supplier.')
+};
+
 export const diagnostics = {
   mixer: {
     flow: {
@@ -81,5 +104,80 @@ export const diagnostics = {
         'Саңылау қалса, кабинаны қолдануды тоқтатып, орнатушыны шақырыңыз. Есіктерді де, тығыздағыштарды да шешпеңіз.',
         'If the gap remains, stop using the enclosure and call the installer. Leave the doors and seals in place.')
     }
-  }
+  },
+  shower: { flow: showerFlow, spray, hose },
+  sink: {
+    drain: {
+      label: tr('Вода не уходит', 'Су кетпейді', 'Slow or blocked drain'),
+      cause: tr('Слив может быть перекрыт пробкой или остатками пищи.', 'Су ағатын тесікті тығын немесе тағам қалдығы жауып қалуы мүмкін.', 'A stopper or food debris may obstruct the drain.'),
+      check: tr('Не добавляйте воду. Посмотрите, закрыта ли пробка, виден ли мусор на решётке. Не трогайте слив и не смешивайте чистящие средства.', 'Су қоспаңыз. Тығын жабық па, торда қоқыс бар ма, қараңыз. Суағарға тимеңіз, тазартқыштарды араластырмаңыз.', 'Stop adding water. Look for a closed stopper or debris on the grate. Leave the drain alone and never mix cleaners.'),
+      help: tr('Если вода стоит или возвращается, вызовите сантехника. Сообщите, использовали ли вы средство для труб.', 'Су тұрып қалса немесе кері ақса, сантехник шақырыңыз. Құбыр тазартқыш қолдансаңыз, айтыңыз.', 'Call a plumber if water stands or backs up. Mention any drain cleaner already used.')
+    },
+    stain: {
+      label: tr('Белые пятна', 'Ақ дақтар', 'White spots'),
+      cause: tr('После высыхания капель могут оставаться минеральные следы.', 'Су кепкенде минералды дақтар қалуы мүмкін.', 'Drying droplets may leave mineral marks.'),
+      check: tr('Если поверхность целая, протрите небольшой участок мягкой влажной тканью и вытрите насухо. Избегайте абразивов.', 'Беті бүтін болса, кішкене бөлігін жұмсақ дымқыл шүберекпен сүртіп, құрғатыңыз. Абразив қолданбаңыз.', 'On an intact surface, wipe a small area with a soft damp cloth and dry it. Avoid abrasives.'),
+      help: tr('Если пятно осталось, уточните материал мойки и допустимый уход у производителя.', 'Дақ кетпесе, өндірушіден материал мен күтім тәсілін нақтылаңыз.', 'If marks remain, ask the manufacturer about care for your specific sink material.')
+    },
+    leak: {
+      label: tr('Под мойкой мокро', 'Раковина асты су', 'Water under the sink'),
+      cause: tr('Вода может стекать с борта мойки или из соединений под ней.', 'Су раковина жиегінен немесе астындағы қосылыстардан ағуы мүмкін.', 'Water may run down from the rim or from a connection below.'),
+      check: tr('Не пользуйтесь мойкой. С сухого места отметьте, где видна влага. Не прикасайтесь к трубам и электроприборам.', 'Раковинаны қолданбаңыз. Құрғақ жерден ылғалдың орнын қараңыз. Құбыр мен электр құрылғыларына тимеңіз.', 'Stop using the sink. From a dry spot, note where moisture is visible. Do not touch pipes or appliances.'),
+      help: tr('До осмотра сантехником не включайте воду для проверки. При затоплении вызовите аварийную службу.', 'Сантехник келгенше суды тексеру үшін ашпаңыз. Су басса, апаттық қызмет шақырыңыз.', 'Keep the water off until a plumber inspects it. Call emergency maintenance if flooding occurs.')
+    }
+  },
+  bidet: { hose, flow: showerFlow, spray },
+  aerator: { spray }
 };
+diagnostics.aerator.flow = diagnostics.mixer.flow;
+
+export const guideCopy = {
+  shower: tr('Душевая система', 'Душ жүйесі', 'Shower system'),
+  sink: tr('Кухонная мойка', 'Асүй раковинасы', 'Kitchen sink'),
+  bidet: tr('Гигиенический душ', 'Гигиеналық душ', 'Bidet shower'),
+  aerator: tr('Аэратор', 'Аэратор', 'Aerator'),
+  prompt: tr('Опишите проблему своими словами', 'Мәселені өз сөзіңізбен сипаттаңыз', 'Describe the problem in your own words'),
+  example: tr('Капает из крана', 'Краннан су тамады', 'My tap keeps dripping'),
+  find: tr('Найти решение', 'Шешім табу', 'Find a solution'),
+  local: tr('Проверка на устройстве, без отправки данных', 'Деректер жіберілмейді, тексеру құрылғыда өтеді', 'Checked on this device. Nothing is sent.'),
+  clarify: tr('Уточните изделие и выберите один признак ниже.', 'Бұйымды нақтылап, төменде бір белгісін таңдаңыз.', 'Confirm the product and select one symptom below.'),
+  unknown: tr('Точного совпадения нет. Выберите признак ниже или обратитесь к специалисту. Не разбирайте изделие.', 'Нақты сәйкестік жоқ. Төменде белгіні таңдаңыз немесе маманға жүгініңіз. Бұйымды бөлшектемеңіз.', 'No exact match. Choose a symptom below or ask a professional. Do not dismantle the product.'),
+  danger: tr('Прекратите использование. Не касайтесь повреждённых деталей и электроприборов. Отойдите в безопасное место и вызовите специалиста. При непосредственной опасности вызовите экстренную службу.', 'Қолдануды тоқтатыңыз. Зақымдалған бөлшектер мен электр құрылғыларына тимеңіз. Қауіпсіз жерге барып, маман шақырыңыз. Қауіп төнсе, жедел қызмет шақырыңыз.', 'Stop use. Do not touch damaged parts or electrical equipment. Move to safety and call a professional. In immediate danger, call emergency services.')
+};
+
+// A symptom must be supported for the named product. Ambiguous phrases stay interactive.
+export function matchDiagnostic(input) {
+  const text = input.toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  if (/(?:^| )ток(?:ом|а| |$)|электр|розетк|затоп|залива|прорвал|кипят|ожог|обжига|тресну|трещин|разбил|оскол|скол(?: |$)|су бас|жарықш|сынды|күйік|electric|shock|flood|burst|scald|broken glass|crack|shatter/.test(text)) return { notice: 'danger' };
+  if (/не (кап|теч|заеда|подтека|слаб)|без протеч|no (leak|drip)|not (leak|drip)|тамбай|ақпайды|разобра|ремонт|разбор|replace|disassembl|бөлшекте/.test(text)) return { notice: 'unknown' };
+
+  const cabin = /кабин|огражден|душев[^ ]* двер|есік.*душ|enclosure|shower door|cubicle/.test(text);
+  const bidet = /гигиен|биде|bidet|гигиеналық/.test(text);
+  const names = {
+    cabin, bidet,
+    aerator: /аэратор|aerator/.test(text),
+    mixer: /смесител|(?:^| )кран|излив|гусак|араластырғыш|шүмек|faucet|mixer|\btap\b/.test(text),
+    sink: /мойк|мойц|раковин|sink/.test(text),
+    shower: !cabin && !bidet && /душ|лейк|shower/.test(text)
+  };
+  const products = Object.keys(names).filter(key => names[key]);
+  const wet = /теч|текут|потек|кап[ае]|вода (?:под|на полу)|под (?:мойкой|раковиной) вода|луж|мокр|сочит|протек|астында су|тамад|ағад|су бар|leak|drip|wet|puddle|water on|water under/.test(text);
+  const handle = /ручк|рычаг|вентил|тұтқа|handle|lever/.test(text);
+  const symptoms = {
+    flow: /слаб.*(?:напор|стру|вода|теч|поток)|(?:вода|напор|струя|поток).*слаб|маленьк.*напор|упал.*напор|напор.*(упал|низк|плох)|низк.*давлен|еле (идет|теч)|қысым.*төмен|әлсіз|weak.*(?:water|flow|pressure|spray|stream)|low (?:water )?(pressure|flow)|poor flow/.test(text),
+    spray: /брызг|в стороны|крив.*стру|шашыра|uneven|sideways|sprays everywhere|irregular spray/.test(text),
+    drain: /не (уходит|сливает)|вода стоит|плохо (уходит|сливает)|медленно.*(слив|уходит)|засор|стоит вода|су кетп|бітел|slow.*drain|drains slowly|won t drain|not draining|clog|blocked drain/.test(text),
+    stain: /бел.*пят|пят.*бел|налет|ақ дақ|white (spots|marks)|limescale/.test(text),
+    gap: /не (сход|закрыв|прилег)|щель|зазор|жабылма|gap|don t meet|won t close/.test(text),
+    slide: /заеда|заклин|застря|не открыв|туго|кептел|stuck|stick|jam/.test(text),
+    handle: handle && wet,
+    drip: !handle && !/шланг|hose/.test(text) && /кап[ае]|тамад|drip/.test(text),
+    hose: wet && /шланг|hose/.test(text),
+    leak: wet && /на полу|из (?:душевой )?кабин|под (мойк|раковин)|еденде|асты|floor|under.*sink/.test(text)
+  };
+  if (products.length !== 1) return { notice: products.length || wet || Object.values(symptoms).some(Boolean) ? 'clarify' : 'unknown' };
+  const product = products[0];
+  const matches = Object.keys(diagnostics[product]).filter(key => symptoms[key]);
+  if (matches.length === 1 && !(wet && !/еле теч|слабо теч/.test(text) && !['leak','hose','drip','handle'].includes(matches[0]))) return { product, symptom: matches[0] };
+  return { product, notice: matches.length || wet || Object.values(symptoms).some(Boolean) ? 'clarify' : 'unknown' };
+}

@@ -548,3 +548,43 @@
 .contact-settings summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 .contact-settings :is(p, summary) { line-height: 1.6; }
 @media (max-width: 620px) { .contact-settings-row { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* Keep the work area between the toolbar and the dock, including landscape cutouts. */
+.admin-login-screen, .admin-layout {
+  padding-top:env(safe-area-inset-top,0px);
+  padding-inline:max(var(--sal,0px),var(--sar,0px));
+}
+.admin-login-screen { min-height:100dvh; padding-block:max(16px,var(--sat)) max(16px,var(--sab)); overflow:auto; }
+.admin-login-screen .admin-login-card { max-width:calc(100% - 24px); margin:auto; }
+.admin-layout .studio-dock-panel { background:#e6eff9f7; max-height:calc(100dvh - 118px - var(--sat) - var(--sab)); overscroll-behavior:contain; }
+.admin-layout .admin-navbar .admin-btn-ghost { color:#1e3d54 !important; }
+.admin-layout :is(.admin-btn,.modal-tab-btn,.admin-nav-item) { border-radius:24px; min-height:44px; white-space:normal; line-height:1.3; }
+.admin-layout :is(.admin-btn,.modal-tab-btn) svg { flex:none; }
+.admin-layout :is(.admin-view,.admin-container,.admin-main-viewport,.admin-modal,.studio-page-card > *, .studio-category-card > *) { min-width:0; }
+.admin-layout :is(button,input,select,textarea):focus-visible,.visual-builder-root button:focus-visible { outline:2px solid #16639c; outline-offset:2px; }
+@media(max-width:960px) {
+  :is(.admin-layout,.admin-login-card,.visual-builder-root) :is(input,textarea,select):not([type=checkbox],[type=radio]) {
+    font-size:16px; min-width:0; max-width:100%;
+  }
+  .admin-layout :is(.admin-navbar,.admin-navbar-actions,.modal-footer,.studio-category-actions,.studio-page-actions,.image-action-buttons) { flex-wrap:wrap; gap:6px; }
+  .admin-layout .admin-modal { max-height:calc(96dvh - var(--sat) - var(--sab)); overflow:auto; }
+  .admin-layout .admin-navbar { max-height:32dvh; overflow:auto; }
+  .admin-layout .studio-dock-primary > button { padding:9px 10px; }
+  .admin-layout .studio-dock-groups button { min-height:44px; }
+  .admin-layout .studio-dock-search input { outline-offset:-2px; }
+}
+@media(max-width:480px) {
+  .admin-layout .admin-table-stack tbody tr,.admin-layout .studio-page-card { grid-template-columns:minmax(0,1fr); }
+  .admin-layout .studio-page-card > * { grid-column:1; grid-row:auto; }
+  .admin-layout .studio-dock-primary > button { padding:9px 7px; font-size:13px; }
+  .admin-layout .studio-dock-panel { padding:16px; }
+  .admin-layout .studio-dock-groups { grid-template-columns:minmax(0,1fr); }
+  .admin-layout .studio-dock-groups > section:last-child { grid-column:auto; }
+  .admin-layout .admin-navbar-left { min-width:0; flex:1; }
+  .admin-layout .admin-navbar-actions { max-width:100%; }
+}
+@media(max-height:500px) {
+  .admin-layout .admin-navbar { padding-block:5px; min-height:54px; }
+  .admin-layout .studio-dock { padding:4px; bottom:calc(4px + var(--sab)); }
+  .admin-layout .admin-container { padding-bottom:calc(66px + var(--sab)); }
+}

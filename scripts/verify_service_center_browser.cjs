@@ -41,7 +41,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     };
     const center = page.locator('.service-center');
     const form = center.locator('form');
-    const country = name => center.getByRole('button',{name,exact:true});
+    const country = name => center.locator('.service-step').getByRole('button',{name,exact:true});
     const options = async () => (await page.locator('#service-channel option').evaluateAll(nodes => nodes.slice(1).map(o => o.value)));
     const matrix = [
       ['РФ',['whatsapp','wechat','max','email']],
@@ -60,6 +60,12 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     const guide = center.locator('.service-diagnostics');
     const toggle = guide.locator('summary');
     const groups = guide.getByRole('group');
+    assert.equal(await guide.getAttribute('open'),'');
+    await guide.locator('#guide-query').fill('Из крана капает вода');
+    await guide.locator('#guide-query').press('Enter');
+    await guide.locator('dl').waitFor();
+    assert.match(await guide.locator('dd').first().textContent(),/излива/);
+    await toggle.press('Enter');
     assert.equal(await guide.getAttribute('open'),null);
     await toggle.press('Enter');
     for (const product of ['Смеситель','Душевая кабина']) {
@@ -121,6 +127,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await page.locator('#service-files').setInputFiles('public/media/digital-mixer-demo.mp4');
 
     async function switchLang(name) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior:'instant' }));
       await page.locator('button[aria-controls="mobile-navigation"]:visible').click();
       await page.locator('#mobile-navigation .lang-buttons').getByRole('button',{ name,exact:true }).click();
     }
@@ -194,7 +201,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await wide.getByRole('button',{name:'РФ',exact:true}).click();
     assert.ok(Math.abs(await footerGap()) <= 1, 'No gap after selecting a country');
     await desktop.setViewportSize({width:1440,height:1000});
-    await wide.getByRole('button',{name:'Смеситель',exact:true}).click();
+    await wide.locator('.service-step').getByRole('button',{name:'Смеситель',exact:true}).click();
     await desktop.locator('#service-channel').selectOption('email');
     await desktop.locator('#service-contact').fill('qa-wide@example.invalid');
     await wide.getByRole('button',{name:'Казахстан',exact:true}).click();
@@ -202,7 +209,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     assert.equal(await desktop.locator('#service-contact').inputValue(),'qa-wide@example.invalid');
     await desktop.evaluate(() => window.scrollTo(0,0));
     await desktop.screenshot({path:'.temp/service-center-qa/mixer-wide.png',fullPage:true,animations:'disabled'});
-    await wide.getByRole('button',{name:'Душевая кабина',exact:true}).click();
+    await wide.locator('.service-step').getByRole('button',{name:'Душевая кабина',exact:true}).click();
     assert.equal(await wide.locator('form').count(),0);
     await wide.getByRole('button',{name:'Нужна запчасть? Уточнить наличие и цену'}).click();
     await wide.locator('form').waitFor();
@@ -252,7 +259,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await desktop.setViewportSize({width:320,height:740});
     await desktop.goto(base + 'service',{waitUntil:'domcontentloaded'});
     await wide.getByRole('button',{name:'РФ',exact:true}).click();
-    await wide.getByRole('button',{name:'Смеситель',exact:true}).click();
+    await wide.locator('.service-step').getByRole('button',{name:'Смеситель',exact:true}).click();
     await wide.getByText(/48 часов/).waitFor();
     assert.match(await wide.locator('.service-panel > p').innerText(),/48 часов/);
     assert.match(await wide.locator('#service-file-limits').innerText(),/по 1 МБ/);

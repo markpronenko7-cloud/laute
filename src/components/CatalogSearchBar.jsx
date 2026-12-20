@@ -4,9 +4,9 @@ import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const searchLabels = {
-  ru: ['Поиск товаров', 'Артикул, название или коллекция', 'Обычный', 'Умный', 'Найти', 'Задай свой вопрос о товарах LAUTE'],
-  kz: ['Өнім іздеу', 'Артикул, атауы немесе топтама', 'Қалыпты', 'Ақылды', 'Іздеу', 'LAUTE туралы сұрақ қойыңыз'],
-  en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Ask a question about LAUTE products'],
+  ru: ['Поиск товаров', 'Артикул или название', 'Обычный', 'Умный', 'Найти', 'Вопрос о товарах'],
+  kz: ['Өнім іздеу', 'Артикул не атауы', 'Қалыпты', 'Ақылды', 'Іздеу', 'Өнім туралы сұрақ'],
+  en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Ask about a product'],
 };
 
 const smartSearchLabels = { ru: 'Умный поиск', kz: 'Ақылды іздеу', en: 'Smart search' };

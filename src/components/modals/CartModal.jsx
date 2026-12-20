@@ -25,12 +25,52 @@ import {
   getTerritoryRulesSync
 } from '../../services/adminApi';
 
+export function CartTrigger() {
+  const { t, region, cartDistinctCount, cartTotalUnits, cartCurrencyTotals, cartTotalKnownAmount, partnerAccount, openCartModal } = useApp();
+  const ct = t?.catalogPage || {};
+  const [cartPulse, setCartPulse] = useState(0);
+  const previousUnits = React.useRef(cartTotalUnits);
+
+  useEffect(() => {
+    if (cartTotalUnits > previousUnits.current) setCartPulse((value) => value + 1);
+    previousUnits.current = cartTotalUnits;
+  }, [cartTotalUnits]);
+
+  const formatCurrency = (val, currency = getRegionalCurrency(region)) => {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return ct.priceOnRequest || 'Цена по запросу';
+    return formatCatalogPrice(num, currency);
+  };
+
+  if (!cartDistinctCount) return null;
+  return (
+    <button
+      type="button"
+      className="laute-floating-cart-pill"
+      onClick={openCartModal}
+      aria-label={ct.openCartBtn || 'Корзина заявки'}
+    >
+      <span className="laute-floating-cart-icon">
+        <ShoppingBag size={18} />
+        <span key={cartPulse} className={`laute-floating-cart-badge${cartPulse ? ' cart-quantity-pop' : ''}`}>{cartTotalUnits}</span>
+      </span>
+      <span className="laute-floating-cart-info">
+        <span className="laute-floating-cart-title">{ct.openCartBtn || 'Корзина заявки'}</span>
+        <span className="laute-floating-cart-sum">
+          {partnerAccount?.role === 'partner' ? (Object.entries(cartCurrencyTotals).map(([c, v]) => `${v.toLocaleString('ru-RU')} ${c}`).join(' · ') || `${cartDistinctCount} поз.`) : cartTotalKnownAmount > 0
+            ? formatCurrency(cartTotalKnownAmount)
+            : `${cartDistinctCount} поз.`}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 const CartModal = () => {
   const {
     t,
     lang,
     isCartModalOpen,
-    openCartModal,
     closeCartModal,
     cartItems,
     updateCartQuantity,
@@ -39,7 +79,6 @@ const CartModal = () => {
     cartDistinctCount,
     cartTotalUnits,
     cartTotalKnownAmount,
-    cartCurrencyTotals,
     region,
     country, setCountry, geography, selectedCity: city, setSelectedCity: setCity,
     cartHasPriceOnRequest,
@@ -65,14 +104,6 @@ const CartModal = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState(null);
-  const [cartPulse, setCartPulse] = useState(0);
-  const previousUnits = React.useRef(cartTotalUnits);
-
-  useEffect(() => {
-    if (cartTotalUnits > previousUnits.current) setCartPulse((value) => value + 1);
-    previousUnits.current = cartTotalUnits;
-  }, [cartTotalUnits]);
-
   useEffect(() => {
     if (isCartModalOpen) {
       fetchTerritoryRules()
@@ -87,6 +118,10 @@ const CartModal = () => {
 
   const handleClose = () => {
     closeCartModal();
+    if (step === 'form') {
+      setStep('cart');
+      setFormError('');
+    }
     if (step === 'success') {
       setTimeout(() => {
         setStep('cart');
@@ -172,37 +207,7 @@ const CartModal = () => {
 
   if (isCartModalOpen && partnerAccount?.role === 'partner') return <PartnerCart />;
 
-  // Плавающая кнопка корзины, если модальное окно закрыто, но в корзине есть товары (и мы не в админке)
-  if (!isCartModalOpen) {
-    if (cartDistinctCount > 0 && currentRoute !== 'admin') {
-      return (
-        <button
-          type="button"
-          className="laute-floating-cart-pill"
-          onClick={() => {
-            setStep('cart');
-            setFormError('');
-            openCartModal();
-          }}
-          aria-label={ct.openCartBtn || 'Корзина заявки'}
-        >
-          <span className="laute-floating-cart-icon">
-            <ShoppingBag size={18} />
-            <span key={cartPulse} className={`laute-floating-cart-badge${cartPulse ? ' cart-quantity-pop' : ''}`}>{cartTotalUnits}</span>
-          </span>
-          <span className="laute-floating-cart-info">
-            <span className="laute-floating-cart-title">{ct.openCartBtn || 'Корзина заявки'}</span>
-            <span className="laute-floating-cart-sum">
-              {partnerAccount?.role === 'partner' ? (Object.entries(cartCurrencyTotals).map(([c, v]) => `${v.toLocaleString('ru-RU')} ${c}`).join(' · ') || `${cartDistinctCount} поз.`) : cartTotalKnownAmount > 0
-                ? formatCurrency(cartTotalKnownAmount)
-                : `${cartDistinctCount} поз.`}
-            </span>
-          </span>
-        </button>
-      );
-    }
-    return null;
-  }
+  if (!isCartModalOpen) return null;
 
   return (
     <div className="laute-cart-backdrop" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="laute-cart-title" onKeyDown={(event) => {

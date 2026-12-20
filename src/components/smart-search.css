@@ -1,6 +1,6 @@
 body:has(.smart-window[open]) { overflow:hidden; }
 .app-layout .catalog-search-bar[data-search-mode=smart] :is(.search-input,.catalog-search-modes,.btn,.catalog-search-modes button) {
-  border-radius:9px;
+  border-radius:999px;
 }
 .app-layout .catalog-search-bar[data-search-mode=smart] .search-input {
   background:white; border:1px solid #6b879b; color:#132e45;

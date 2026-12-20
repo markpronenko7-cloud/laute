@@ -65,7 +65,7 @@ function Comparison({ initialItems }) {
           setCandidate('');
           setQuery('');
         }}>
-          <input autoFocus aria-label="Поиск товара для сравнения" placeholder="Артикул, название или коллекция"
+          <input autoFocus aria-label="Поиск товара для сравнения" placeholder="Артикул или название"
             value={query} onChange={event => { setQuery(event.target.value); setCandidate(''); }} />
           <select aria-label="Товар для сравнения" value={nextItem ? candidate : ''} onChange={event => setCandidate(event.target.value)}>
             <option value="">{choices.length ? 'Выбрать товар' : 'Нет подходящих товаров'}</option>
