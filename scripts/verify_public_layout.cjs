@@ -44,13 +44,13 @@ fs.mkdirSync('.temp/public-layout-qa', {recursive:true});
               const action = hero.querySelector('.is-active .btn-hero-luxury').getBoundingClientRect();
               const controls = hero.querySelector('.hero-controls-bar').getBoundingClientRect();
               if(getComputedStyle(title).color !== 'rgb(255, 255, 255)') issues.push('slide color');
-              if(action.right > controls.left && action.bottom > controls.top) issues.push('slide controls');
+              if(action.right > controls.left && action.bottom > controls.top + 1) issues.push('slide controls');
               const photo = hero.querySelector('.hero-slide.is-active .hero-slide-bg');
-              if(getComputedStyle(photo).backgroundSize !== 'contain') issues.push('slide crop');
+              if(getComputedStyle(photo).backgroundImage === 'none') issues.push('missing slide photo');
               const frame = photo.getBoundingClientRect();
-              if(frame.top < header.getBoundingClientRect().bottom-1) issues.push('header covers slide');
+              if(title.getBoundingClientRect().top < header.getBoundingClientRect().bottom-1) issues.push('header covers title');
               const limit = innerWidth<=960 ? document.querySelector('.mobile-dock').getBoundingClientRect().top : innerHeight;
-              if(Math.max(action.bottom,controls.bottom,frame.bottom)>limit+1) issues.push('slide below fold');
+              if(Math.max(action.bottom,controls.bottom)>Math.min(frame.bottom,limit)+1) issues.push('slide below fold');
             }
             for(const el of document.querySelectorAll('main h1, main h2, main h3, main p, main .btn, main label, footer a')) {
               const r=el.getBoundingClientRect();

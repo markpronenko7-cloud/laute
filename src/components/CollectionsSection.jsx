@@ -1,5 +1,4 @@
 import { EditableNode, EditableSection, NativeSectionGate } from './builder/NativeContent';
-import { ArrowUpRight } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { withBrandWord } from '../utils/brandFormatter';
@@ -96,7 +95,6 @@ export const CollectionsSection = () => {
 
               {/* Floating Translucent Glass Caption */}
               <div className="collection-glass-caption">
-                {item.route && <ArrowUpRight size={23} aria-hidden="true"/>}
                 <div className="collection-caption-top">
                   <EditableNode as="span" editKey={"collectionssection-5" + ':' + String(index)} kind="text" className="collection-pill-tag">{item.route ? openLabel : item.categoryBadge}</EditableNode>
                 </div>

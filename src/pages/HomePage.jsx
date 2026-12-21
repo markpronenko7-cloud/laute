@@ -17,7 +17,6 @@ import {
 
 import { HeroCarousel } from '../components/HeroCarousel';
 import { CollectionsSection } from '../components/CollectionsSection';
-import { SectionLinks } from '../components/SectionLinks';
 import { CatalogSearchBar } from '../components/CatalogSearchBar';
 import { catalogRoute } from '../utils/catalogSearch';
 import { withBrandWord } from '../utils/brandFormatter';
@@ -93,7 +92,6 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
       <NativeSectionGate sectionKey="home-hero"><div className="container home-catalog-search">
         <CatalogSearchBar query={searchQuery} mode="smart" smartOnly onQuery={setSearchQuery}
           onSearch={() => navigateTo(catalogRoute({ q: searchQuery.trim(), mode: 'smart' }))} />
-        <SectionLinks />
       </div></NativeSectionGate>
       {/* 2. ФОТОГРАФИЧЕСКАЯ ГАЛЕРЕЯ «КОЛЛЕКЦИИ LAUTE» */}
       <NativeSectionGate sectionKey="home-collections"><CollectionsSection /></NativeSectionGate>

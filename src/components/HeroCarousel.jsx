@@ -4,7 +4,7 @@ import { slideImage } from '../data/pagePhotos';
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { resolveMediaUrl } from '../services/adminApi';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, Pause, Play, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { isSafeActionLink } from './SiteAction';
 import { withBrandWord } from '../utils/brandFormatter';
 import { catalogRoute } from '../utils/catalogSearch';
@@ -279,12 +279,8 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       aria-label={galleryLabel} onKeyDown={handleKeys}
     >
 
-      {totalSlides > 1 && [-1, 1].map(direction => (
-        <button key={direction} className="hero-neighbor" data-side={direction}
-          type="button" aria-hidden="true" tabIndex={-1} data-preview-control=""
-          style={{ backgroundImage: `url("${photoAt((activeSlide + direction + totalSlides) % totalSlides)}")` }}
-          onClick={() => move(direction)} />
-      ))}
+      {!reducedMotion && !editor && totalSlides > 1 && <button className="hero-motion" type="button"
+        onClick={() => setIsPaused(value => !value)}>{isPaused ? playLabel : pauseLabel}</button>}
 
       {/* Background Slides */}
       <div className="hero-slides-wrapper">
@@ -307,7 +303,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                 data-campaign-slide={image.match(/\/hero-(shower(?:-scene)?|six)\.webp(?:\?|$)/)?.[1]?.replace("-scene", "")}
                 style={{ backgroundImage: `url(${slide.image})` }}
               >
-
+                <div className="hero-slide-overlay" />
               </EditableNode>
             </div>
           );
@@ -328,7 +324,6 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                 aria-hidden={!isActive}
                 inert={isActive ? undefined : ''}
               >
-                <div className="hero-caption-row"><div className="hero-copy">
                 {slide.showLargeLogo ? (
                   <div className="hero-prominent-logo-wrap">
                     <EditableNode as="img" editKey={"herocarousel-2" + ':' + String(index)} kind="image"
@@ -361,7 +356,6 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
                   </EditableNode>
                 )}
 
-                </div></div>
                 <div className="hero-slide-action-wrap">
                   <EditableNode as="button" editKey={"herocarousel-7" + ':' + String(index)} kind="button"
                     type="button"
@@ -379,21 +373,16 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         </div>
       </div>
 
-      <div className="hero-tools">
-        {!reducedMotion && !editor && totalSlides > 1 && <button className="slide-pause" type="button"
-          aria-label={isPaused ? playLabel : pauseLabel} onClick={() => setIsPaused(value => !value)}>
-          {isPaused ? <Play size={16} fill="currentColor"/> : <Pause size={16} fill="currentColor"/>}
-        </button>}
-        {!editor && <button type="button" aria-haspopup="dialog" aria-label={expandLabel}
-          onClick={() => { setViewing(true); viewer.current.showModal(); }}>
-          <Maximize2 size={19}/>
-        </button>}
-      </div>
       {totalSlides > 1 && <div className="hero-controls-bar">
-        <div className="hero-controls-container">
+        <div className="container hero-controls-container">
           <button data-preview-control="" type="button" className="hero-arrow-btn prev-btn"
             onClick={() => move(-1)} aria-label={previousLabel}><ChevronLeft size={22}/></button>
-          <span className="slide-current" aria-live={autoplayPaused ? 'polite' : 'off'}>{counter}</span>
+          <span className="hero-tools" aria-live={autoplayPaused ? 'polite' : 'off'}>
+            {editor ? <span className="slide-current">{counter}</span> :
+              <button className="slide-current" type="button" aria-haspopup="dialog" title={expandLabel}
+                aria-label={expandLabel + ' · ' + counter}
+                onClick={() => { setViewing(true); viewer.current.showModal(); }}>{counter}</button>}
+          </span>
           <button data-preview-control="" type="button" className="hero-arrow-btn next-btn"
             onClick={() => move(1)} aria-label={nextLabel}><ChevronRight size={22}/></button>
         </div>
@@ -410,6 +399,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
           <button type="button" aria-label={closeLabel} onClick={() => viewer.current.close()}><X/></button>
         </div>
       </dialog>
+      <div className="hero-transition-edge" aria-hidden="true" />
     </section>
   );
 };
