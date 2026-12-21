@@ -29,6 +29,16 @@ import { CatalogSearchBar } from '../components/CatalogSearchBar';
 
 import { categoryPhotos, normalizeCategory } from '../utils/categoryPhotos';
 
+// Keep category cards usable when the external photo host is unavailable.
+const categoryCovers = {
+  'basin-mixers': 'leo101q',
+  'bath-mixers': 'leo123q',
+  'universal-mixers': 'eth103d',
+  'kitchen-mixers': 'btc103sgq',
+  'shower-systems': 'leo194h',
+  'shower-cabins': 'model-1'
+};
+
 const catalogShowcase = [
   { id: 'kitchen-mixers', labels: { ru: 'Смесители для кухни', kz: 'Асүй араластырғыштары', en: 'Kitchen mixers' } },
   { id: 'basin-mixers', labels: { ru: 'Смесители для раковины', kz: 'Қолжуғыш араластырғыштары', en: 'Basin mixers' } },
@@ -1014,7 +1024,12 @@ export const CatalogPage = () => {
               {filteredCategories.map(cItem => (
                 <article key={cItem.id} className="catalog-card">
                   <div className={`card-media ${cItem.image ? '' : 'card-media-empty'}`}>
-                    {cItem.image && <img data-photo={'category:' + cItem.sourceCategory} src={cItem.image} alt="" className="card-product-img" loading="lazy" />}
+                    {cItem.image && <img data-photo={'category:' + cItem.sourceCategory} src={cItem.image} alt="" className="card-product-img" loading="lazy"
+                      onError={({ currentTarget }) => {
+                        const cover = categoryCovers[cItem.id];
+                        const fallback = cover ? `${baseUrl}images/products/interiors/${cover}.webp` : `${baseUrl}laute-logo.png`;
+                        if (currentTarget.getAttribute('src') !== fallback) currentTarget.src = fallback;
+                      }} />}
                     <span className="card-badge">
                       {cItem.count} {lang === 'en' ? 'models' : lang === 'kz' ? 'модель' : 'мод.'}
                     </span>

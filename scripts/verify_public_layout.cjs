@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const base = process.argv[2] || 'http://127.0.0.1:5174/laute/';
 fs.mkdirSync('.temp/public-layout-qa', {recursive:true});
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:'chrome'});
   const findings = [], errors = [];
   let checks = 0;
   try {
@@ -15,16 +15,34 @@ fs.mkdirSync('.temp/public-layout-qa', {recursive:true});
       for (const route of ['', 'where-to-buy?country=KZ&city='+encodeURIComponent('Алматы'), 'catalog','company','partners','service','contacts']) {
         await page.goto(base+route);
         if (!route) {
-          await page.getByRole('tab',{name:/Слайд 2:/}).click();
+          await page.locator('.slide-track').click();
           await page.waitForFunction(() => document.querySelector('.hero-slide.is-active .hero-slide-bg')?.style.backgroundImage.includes('hero-shower-scene'));
           checks++;
         }
-        for (const [width,height] of [[320,740],[390,844],[768,1024],[1440,900],[1920,1080],[844,390]]) {
+        for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[960,768],[961,720],[1280,720],[1440,900],[1920,1080],[568,320],[844,390]]) {
           await page.setViewportSize({width,height});
           await page.evaluate(() => {scrollTo(0,0);document.querySelectorAll('.reveal-on-scroll').forEach(el=>el.classList.add('is-visible'));});
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
           const overflow = await page.evaluate(() => {
             const issues=[];
             if(document.documentElement.scrollWidth>innerWidth+1)issues.push('document');
+            const header = document.querySelector('.header > .header-container');
+            if(header.scrollWidth>header.clientWidth+1) issues.push('header');
+            const hero = document.querySelector('.hero-carousel-section');
+            if(hero) {
+              const title = hero.querySelector('.is-active .hero-slide-title');
+              const action = hero.querySelector('.is-active .btn-hero-luxury').getBoundingClientRect();
+              const controls = hero.querySelector('.hero-controls-bar').getBoundingClientRect();
+              if(getComputedStyle(title).color !== 'rgb(255, 255, 255)') issues.push('slide color');
+              if(action.right > controls.left && action.bottom > controls.top) issues.push('slide controls');
+              if(innerWidth<=960) {
+                const photo = hero.querySelector('.hero-slide.is-active .hero-slide-bg');
+                const dock = document.querySelector('.mobile-dock').getBoundingClientRect();
+                if(action.bottom > dock.top) issues.push('dock covers slide action');
+                if(getComputedStyle(photo).backgroundSize !== 'contain') issues.push('slide crop');
+                if(photo.getBoundingClientRect().top < header.getBoundingClientRect().bottom-1) issues.push('header covers slide');
+              }
+            }
             for(const el of document.querySelectorAll('main h1, main h2, main h3, main p, main .btn, main label, footer a')) {
               const r=el.getBoundingClientRect();
               if(!r.width||!r.height||el.closest('[aria-hidden=true]')||getComputedStyle(el).visibility==='hidden')continue;

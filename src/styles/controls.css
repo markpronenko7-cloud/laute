@@ -220,9 +220,6 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
 @media(min-width:1800px) {
   .header .laute-floating-cart-info { display:flex; padding-right:10px; }
 }
-@media(max-width:460px) {
-  .header-right:has(.laute-floating-cart-pill) .header-lang-dropdown { display:none; }
-}
 
 .app-layout .modal-overlay { max-height:100dvh; }
 .app-layout .modal-content { max-height:100%; overscroll-behavior:contain; }

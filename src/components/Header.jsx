@@ -5,10 +5,21 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { SmartSearch } from './SmartSearch';
 import { catalogRoute } from '../utils/catalogSearch';
-import { House, LayoutGrid, Info, Handshake, Wrench, Phone, ChevronRight, FileText, Search, Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
+import { House, LayoutGrid, Info, Handshake, Wrench, Phone, ChevronRight, FileText, Search, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
 import { getNavigation } from '../utils/contentSettings';
 
 const menuIcons = {home:House, catalog:LayoutGrid, company:Info, partners:Handshake, service:Wrench, contacts:Phone, 'where-to-buy':MapPin};
+
+const languageOptions = [
+  { code: 'ru', label: 'РУС', full: 'Русский' },
+  { code: 'kz', label: 'КАЗ', full: 'Қазақша' },
+  { code: 'en', flag: 'gb', label: 'ENG', full: 'English' }
+];
+
+function LanguageIcon({ option }) {
+  return <img className="language-icon" width="22" height="22" alt=""
+    src={`${import.meta.env.BASE_URL}images/flags/${option.flag || option.code}.svg`} />;
+}
 
 export const Header = () => {
   const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal, openAIConsultant } = useApp();
@@ -129,12 +140,7 @@ export const Header = () => {
     };
   }, [menuOpen, isMobileMenuOpen, isLangOpen]);
 
-  const languageOptions = [
-    { code: 'ru', label: 'РУС', full: 'Русский' },
-    { code: 'kz', label: 'КАЗ', full: 'Қазақша' },
-    { code: 'en', label: 'ENG', full: 'English' }
-  ];
-
+  const language = languageOptions.find(option => option.code === lang) || languageOptions[0];
   const currentRegionObj = geography.find(item => item.id === country);
   const currentRegionLabel = currentRegionObj?.names?.[lang] || currentRegionObj?.names?.ru || country;
 
@@ -265,10 +271,10 @@ export const Header = () => {
                 });
               }}
               aria-expanded={isLangOpen}
-              aria-label={t.nav.language || 'Язык сайта'}
+              aria-label={`${t.nav.language || 'Язык сайта'} · ${language.full}`}
             >
-              <Globe size={19} className="select-icon" />
-              <span className="select-val">{lang === 'ru' ? 'РУС' : lang === 'kz' ? 'КАЗ' : 'ENG'}</span>
+              <LanguageIcon option={language} />
+              <span className="select-val">{language.label}</span>
               <ChevronDown size={13} className={`arrow-icon ${isLangOpen ? 'open' : ''}`} />
             </button>
 
@@ -278,13 +284,14 @@ export const Header = () => {
                   <button
                     key={opt.code}
                     type="button"
+                    aria-pressed={lang === opt.code}
                     className={`dropdown-option ${lang === opt.code ? 'active' : ''}`}
                     onClick={() => {
                       setLang(opt.code);
                       setIsLangOpen(false);
                     }}
                   >
-                    <span className="opt-code">{opt.label}</span>
+                    <LanguageIcon option={opt} />
                     <span className="opt-label">{opt.full}</span>
                   </button>
                 ))}
@@ -408,14 +415,14 @@ export const Header = () => {
                     <button
                       key={opt.code}
                       type="button"
-                      aria-pressed={lang === opt.code} className={`lang-btn ${lang === opt.code ? 'active' : ''}`}
+                      aria-label={opt.full} aria-pressed={lang === opt.code} className={`lang-btn ${lang === opt.code ? 'active' : ''}`}
                       onClick={() => {
                         containerRef.current.querySelector('.mobile-toggle').focus({ preventScroll: true });
                         setLang(opt.code);
                         setIsMobileMenuOpen(false);
                       }}
                     >
-                      {opt.label}
+                      <LanguageIcon option={opt} />{opt.label}
                     </button>
                   ))}
                 </div>

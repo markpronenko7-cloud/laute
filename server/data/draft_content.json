@@ -73,7 +73,7 @@
     },
     {
       "id": "nav-catalog",
-      "label": "Каталок",
+      "label": "Каталог",
       "route": "catalog",
       "order": 2,
       "isVisible": true

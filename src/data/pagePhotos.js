@@ -38,7 +38,7 @@ export function fixedPhoto(page, slug, key) {
 }
 
 export function slideImage(slide) {
-  const path = slide.image?.replace(/^\//, '');
+  const path = slide.image?.replace(/^\//, '').split('?', 1)[0];
   if ((slide.id === 'slide-2' && path === 'images/hero/hero-slide-2.jpg') || path === 'images/campaign/hero-shower.webp') return 'images/campaign/hero-shower-scene.webp';
   if (slide.id === 'slide-6' && path === 'images/hero/hero-slide-6.jpg') return 'images/campaign/hero-six.webp';
   return slide.image || 'images/hero/hero-slide-1.jpg';
