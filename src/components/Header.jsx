@@ -39,7 +39,7 @@ export const Header = () => {
   const containerRef = useRef(null);
   const measureRef = useRef(null);
 
-  const [compactActions, setCompactActions] = useState(false);
+  const [stacked, setStacked] = useState(false);
   const [isDesktopNavVisible, setIsDesktopNavVisible] = useState(false);
 
   useLayoutEffect(() => {
@@ -66,7 +66,7 @@ export const Header = () => {
       if (!delta) return;
       if (delta * distance < 0) distance = 0;
       distance += delta;
-      if (distance >= 16) setHidden(window.innerHeight < 540);
+      if (distance >= 16) setHidden(window.innerHeight < 540 || window.innerWidth <= 960);
       if (distance <= -5) setHidden(false);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -177,7 +177,7 @@ export const Header = () => {
       const needed = measureRef.current.getBoundingClientRect().width;
       const available = containerRef.current.getBoundingClientRect().width;
       setIsDesktopNavVisible(window.innerWidth > 960);
-      setCompactActions(window.innerWidth > 960 && available < Math.ceil(needed) + 2);
+      setStacked(window.innerWidth > 960 && available < Math.ceil(needed) + 2);
     };
     const scheduleCheck = () => {
       if (disposed) return;
@@ -202,10 +202,10 @@ export const Header = () => {
   }, [lang, region, currentRoute, currentRegionLabel, t, siteContent]);
 
   useEffect(() => {
-    if (isDesktopNavVisible && !compactActions && isMobileMenuOpen) {
+    if (isDesktopNavVisible && isMobileMenuOpen) {
       setIsMobileMenuOpen(false);
     }
-  }, [isDesktopNavVisible, compactActions]);
+  }, [isDesktopNavVisible]);
 
   const logoSrc = `${import.meta.env.BASE_URL}laute-logo.png`;
 
@@ -363,7 +363,6 @@ export const Header = () => {
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
             >
-              {compactActions && <span>{{ru:"Ещё",en:"More",kz:"Тағы"}[lang]}</span>}
               {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           )}
@@ -377,7 +376,7 @@ export const Header = () => {
       placeholder={{ru:'Артикул или вопрос',kz:'Артикул немесе сұрақ',en:'SKU or question'}[lang]}
       onSearch={()=>navigateTo(catalogRoute({q:query.trim(), mode:'smart'}))}
       close={()=>setSearchOpen(false)} />}
-    <header data-compact-actions={compactActions} data-at-top={!scrolled && !menuOpen} data-language={lang} onBlur={event => {
+    <header data-stacked={stacked} data-at-top={!scrolled && !menuOpen} data-language={lang} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) {
         setIsLangOpen(false);
         setIsRegionOpen(false);
@@ -390,7 +389,7 @@ export const Header = () => {
         <div className="drawer-shade" {...exitProps(isMobileMenuOpen)} onClick={() => setIsMobileMenuOpen(false)} />
         <div {...exitProps(isMobileMenuOpen)} id="mobile-navigation" className="mobile-nav-drawer" role="dialog" aria-label={{ ru:'Меню', en:'Menu', kz:'Мәзір' }[lang]} aria-modal="true">
           <ul className="mobile-nav-links">
-            {routes.filter(item => !compactActions || item.route === "contacts").map(item => <li key={item.route}>{renderNavItem(item, 'mobile-nav-link')}</li>)}
+            {routes.map(item => <li key={item.route}>{renderNavItem(item, 'mobile-nav-link')}</li>)}
             <li><button type="button" className="mobile-nav-link drawer-chat" onClick={()=>{
               setIsMobileMenuOpen(false);
               openAIConsultant();

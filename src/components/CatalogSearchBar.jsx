@@ -33,7 +33,7 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
     <button className="search-launch" type="button" ref={trigger} aria-haspopup="dialog" aria-keyshortcuts="/"
       onClick={() => setOpen(true)}>
       <span className="search-prompt"><strong>{searchLabel}</strong><span>{query || hint}</span></span>
-      <kbd>/</kbd><span className="search-go"><Search size={22} aria-hidden="true"/></span>
+      <span className="search-go"><Search size={22} aria-hidden="true"/></span>
     </button>
     {open && <SmartSearch query={query} onQuery={onQuery} label={searchLabel} placeholder={hint}
       onSearch={onSearch} close={() => {setOpen(false);trigger.current?.focus({preventScroll:true});}}/>}
