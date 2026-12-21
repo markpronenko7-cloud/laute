@@ -32,7 +32,6 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
   if (smartOnly) return <>
     <button className="search-launch" type="button" ref={trigger} aria-haspopup="dialog" aria-keyshortcuts="/"
       onClick={() => setOpen(true)}>
-      <span className="search-gem"><Sparkles size={24} aria-hidden="true"/></span>
       <span className="search-prompt"><strong>{searchLabel}</strong><span>{query || hint}</span></span>
       <kbd>/</kbd><span className="search-go"><Search size={22} aria-hidden="true"/></span>
     </button>
