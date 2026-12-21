@@ -3,11 +3,15 @@ import { CartTrigger } from './modals/CartModal';
 import { SiteAction } from './SiteAction';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { Globe, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
-import { getNavigation } from '../utils/contentSettings';
+import { Globe, MapPin, User, Search, Menu, X } from 'lucide-react';
+import { SmartSearch } from './SmartSearch';
+import { smartSearchLabels, smartHints } from './CatalogSearchBar';
+import { catalogRoute } from '../utils/catalogSearch';
+import { useGlassSlide } from './useGlassSlide';
+import { getNavigation, shortNavLabel } from '../utils/contentSettings';
 
 export const Header = () => {
-  const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal, openAIConsultant } = useApp();
+  const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal } = useApp();
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isRegionOpen, setIsRegionOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -18,7 +22,10 @@ export const Header = () => {
   const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
   const navigation = getNavigation(siteContent, lang, t).filter(item => item.route !== 'contacts');
-  const chatLabel = { ru: 'Консультант LAUTE', en: 'LAUTE consultant', kz: 'LAUTE кеңесшісі' }[lang];
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const navSlide = useGlassSlide('.nav-link');
+  const actionSlide = useGlassSlide('.header-search,.select-trigger,.mobile-toggle,.cabinet-btn,.btn-partner-cta');
 
   const langRef = useRef(null);
   const regionRef = useRef(null);
@@ -138,7 +145,7 @@ export const Header = () => {
 
   const renderNavItem = (item, className) => {
     const active = currentRoute === item.route;
-    const label = item.route === 'service' ? <span>{item.label}</span> : item.label;
+    const label = shortNavLabel(item.label);
     const classNames = `${className}${active ? ' active' : ''}`;
     return <button type="button" className={classNames} data-route={item.route} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>{label}</button>;
   };
@@ -207,17 +214,21 @@ export const Header = () => {
           </a>
 
           <nav className="nav-desktop" aria-label="Основная навигация">
-            <ul className="nav-links">
+            <ul className="nav-links glass-slide" {...(measuring ? {} : navSlide)}>
               {navigation.map(item => <li key={item.route}>{renderNavItem(item, 'nav-link')}</li>)}
             </ul>
           </nav>
         </div>
 
         {/* Right: Selectors & Actions */}
-        <div className="header-right">
+        <div className="header-right glass-slide" {...(measuring ? {} : actionSlide)}>
           <CartTrigger />
-          <button type="button" className="header-chat" title={chatLabel} aria-label={chatLabel}
-            aria-haspopup="dialog" onClick={openAIConsultant}><MessageCircle size={21} /></button>
+          <button type="button" className="header-search" title={smartSearchLabels[lang]} aria-label={smartSearchLabels[lang]}
+            aria-haspopup="dialog" onClick={() => {
+              setIsLangOpen(false);
+              setIsRegionOpen(false);
+              setSearchOpen(true);
+            }}><Search size={21} aria-hidden="true" /></button>
           {/* Language Selector */}
           <div className="select-dropdown header-lang-dropdown" ref={measuring ? undefined : langRef}>
             <button
@@ -231,11 +242,10 @@ export const Header = () => {
                 });
               }}
               aria-expanded={isLangOpen}
-              aria-label={t.nav.language || 'Язык сайта'}
+              aria-label={(t.nav.language || 'Язык сайта') + ' · ' + languageOptions.find(opt => opt.code === lang)?.full}
             >
               <Globe size={19} className="select-icon" />
               <span className="select-val">{lang === 'ru' ? 'РУС' : lang === 'kz' ? 'КАЗ' : 'ENG'}</span>
-              <ChevronDown size={13} className={`arrow-icon ${isLangOpen ? 'open' : ''}`} />
             </button>
 
             {!measuring && langVisible && (
@@ -274,8 +284,7 @@ export const Header = () => {
               title={currentRegionLabel} aria-label={(t.regions?.selectRegion || t.nav.region || 'Ваш регион') + ' · ' + currentRegionLabel}
             >
               <MapPin size={19} className="select-icon" />
-              <span className="select-val">{currentRegionLabel}</span>
-              <ChevronDown size={13} className={`arrow-icon ${isRegionOpen ? 'open' : ''}`} />
+              <span className="select-val">{country === "OTHER" ? "…" : country}</span>
             </button>
 
             {!measuring && regionVisible && (
@@ -340,6 +349,10 @@ export const Header = () => {
   );
 
   return (
+    <>
+    {searchOpen && <SmartSearch label={smartSearchLabels[lang]} placeholder={smartHints[lang]}
+      query={query} onQuery={setQuery} close={() => setSearchOpen(false)}
+      onSearch={() => navigateTo(catalogRoute({ q:query.trim(), mode:'smart' }))} />}
     <header data-language={lang} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget) {
         setIsLangOpen(false);
@@ -435,5 +448,6 @@ export const Header = () => {
         {renderHeaderContents(true)}
       </div>
     </header>
+    </>
   );
 };

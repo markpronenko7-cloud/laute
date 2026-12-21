@@ -9,7 +9,9 @@ const searchLabels = {
   en: ['Product search', 'SKU, name or collection', 'Standard', 'Smart', 'Search', 'Ask about a product'],
 };
 
-const smartSearchLabels = { ru: 'Умный поиск', kz: 'Ақылды іздеу', en: 'Smart search' };
+export const smartSearchLabels = { ru: 'Умный поиск', kz: 'Ақылды іздеу', en: 'Smart search' };
+
+export const smartHints = { ru:'Модель, артикул или вопрос', kz:'Модель, артикул немесе сұрақ', en:'Model, SKU or question' };
 
 export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onSearch, smartOnly = false }) {
   const { lang } = useApp();
@@ -17,7 +19,7 @@ export function CatalogSearchBar({ candidates, query, mode, onQuery, onMode, onS
   const [open, setOpen] = useState(false);
   const trigger = useRef();
   const searchLabel = smartSearchLabels[lang] || smartSearchLabels.ru;
-  const hint = { ru:'Модель, артикул или вопрос', kz:'Модель, артикул немесе сұрақ', en:'Model, SKU or question' }[lang];
+  const hint = smartHints[lang];
   useEffect(() => {
     if (!smartOnly) return;
     const shortcut = event => {

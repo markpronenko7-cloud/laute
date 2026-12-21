@@ -1,6 +1,7 @@
 import React from 'react';
 import { House, LayoutGrid, ShoppingBag, Wrench, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useGlassSlide } from './useGlassSlide';
 import { getNavigation } from '../utils/contentSettings';
 
 const tabs = [
@@ -14,10 +15,13 @@ const tabs = [
 export function MobileDock() {
   const { currentRoute, navigateTo, openCartModal, cartTotalUnits, siteContent, lang, t } = useApp();
   const routes = getNavigation(siteContent, lang, t);
-  return <nav className="mobile-dock" aria-label={{ru:'Быстрый доступ',kz:'Жылдам қол жеткізу',en:'Quick access'}[lang]}>
-    {tabs.map(([route, Icon, ru, kz, en]) => {
+  const slide = useGlassSlide('button');
+  const visible = tabs.filter(([key]) => key === 'cart' || routes.some(item => item.route === key));
+  const index = visible.findIndex(([key]) => key === currentRoute);
+  return <nav className="mobile-dock glass-slide" {...slide}
+    style={{'--tabs':visible.length,'--active':Math.max(0,index)}} aria-label={{ru:'Быстрый доступ',kz:'Жылдам қол жеткізу',en:'Quick access'}[lang]}>
+    {visible.map(([route, Icon, ru, kz, en]) => {
       const cart = route === 'cart';
-      if (!cart && !routes.some(item => item.route === route)) return null;
       const label = {ru,kz,en}[lang];
       return <button key={route} type="button" className={'dock-' + route}
         aria-current={currentRoute === route ? 'page' : undefined}

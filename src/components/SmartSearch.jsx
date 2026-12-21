@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, MessageCircle, Package, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Package, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchCategories } from '../services/adminApi';
 import { getStudioProductPhoto, getInteriorProductPhoto } from '../data/studioProductPhotos';
@@ -20,12 +20,12 @@ const guide = {
   en: ['Quick picks', 'Try asking', 'Site sections']
 };
 const categories = [
-  ['Кухонные смесители','Асүй араластырғыштары','Kitchen faucets','products/interiors/btc103sgq.webp'],
-  ['Смесители для раковины','Қолжуғыш араластырғыштары','Basin faucets','products/interiors/leo101q.webp'],
-  ['Смесители для ванны','Ванна араластырғыштары','Bath faucets','products/interiors/leo123q.webp'],
-  ['Душевые системы и гарнитуры','Душ жүйесі','Shower systems','products/interiors/leo194h.webp'],
-  ['Бюджетные душевые кабины','Душ кабинасы','Shower cabins','products/interiors/model-1.webp'],
-  ['Картриджи','Картридж','Cartridges','sedal_cartridge_macro.jpg'],
+  ['Кухонные смесители','Асүй араластырғыштары','Kitchen faucets'],
+  ['Смесители для раковины','Қолжуғыш араластырғыштары','Basin faucets'],
+  ['Смесители для ванны','Ванна араластырғыштары','Bath faucets'],
+  ['Душевые системы и гарнитуры','Душ жүйесі','Shower systems'],
+  ['Бюджетные душевые кабины','Душ кабинасы','Shower cabins'],
+  ['Картриджи','Картридж','Cartridges'],
 ];
 
 const prompts = {
@@ -46,8 +46,8 @@ function ResultImage({ product }) {
   return <img alt="" src={src} onError={() => setUnavailable(src)}/>;
 }
 
-export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, close, label, placeholder }) {
-  const { products, lang, lastArticle, openProductModal, openAIConsultant, siteContent, t, navigateTo } = useApp();
+export function SmartSearch({ candidates, query, onQuery, onSearch, close, label, placeholder }) {
+  const { products, lang, lastArticle, openProductModal, siteContent, t, navigateTo } = useApp();
   const [picks, examples, sections] = guide[lang];
   const [submitted,setSubmitted] = useState(false);
   const term = normalizeSearch(query);
@@ -63,6 +63,20 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
   useLayoutEffect(()=>{
     if (!dialog.current.open) dialog.current.showModal();
     input.current.focus();
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const syncViewport = () => {
+      if (viewport.scale !== 1) return;
+      dialog.current.style.setProperty('--visible-height', viewport.height + 'px');
+      dialog.current.style.setProperty('--visible-top', viewport.offsetTop + 'px');
+    };
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+    };
   },[]);
   useEffect(()=>{
     if (!candidates) fetchCategories().then(setSettings);
@@ -96,10 +110,11 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
     dialog.current.classList.add('leaving');
     setTimeout(()=>{dialog.current?.close();close();action?.();},window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 140);
   };
-  return <dialog className="smart-window" data-header-search={fromHeader || undefined} aria-label={label} ref={dialog} onCancel={e=>{e.preventDefault();exit();}}
+  return <dialog className="smart-window" aria-label={label} ref={dialog} onCancel={e=>{e.preventDefault();exit();}}
     onClick={e=>{if(e.target === dialog.current) exit();}}>
     <section>
-      <header><strong><Sparkles size={22} aria-hidden="true"/>{label}</strong><button aria-label={dismiss} onClick={()=>exit()}><X size={21}/></button></header>
+      <div className="smart-top">
+      <header><strong>{label}</strong><button aria-label={dismiss} onClick={()=>exit()}><X size={21}/></button></header>
       <label htmlFor="smart-question">{question}</label>
       <form onSubmit={event => {
         event.preventDefault();
@@ -123,15 +138,12 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
           }}/>
         <button aria-label={ask} type="submit"><span>{ask}</span><ArrowRight size={20}/></button>
       </form>
-      {fromHeader && <button className="consult-link" onClick={()=>exit(openAIConsultant)}>
-        <MessageCircle size={18}/>{{ru:'Консультант LAUTE',kz:'LAUTE кеңесшісі',en:'LAUTE consultant'}[lang]}
-      </button>}
+      </div>
       {!query.trim() && <>
         {!!available.length && <><h3>{picks}</h3>
           <div className="smart-picks">{available.map(row => {
             const name = row[lang === 'kz' ? 1 : lang === 'en' ? 2 : 0];
             return <button key={row[0]} onClick={() => update(name,true)}>
-              <img alt="" src={import.meta.env.BASE_URL + 'images/' + row[3]} />
               <span>{name}</span>
             </button>;
           })}</div></>}

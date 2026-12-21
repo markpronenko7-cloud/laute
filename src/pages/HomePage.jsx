@@ -11,8 +11,7 @@ import {
   HardHat,
   Wrench,
   CheckCircle2,
-  Headphones,
-  Sparkles
+  Headphones
 } from 'lucide-react';
 
 import { HeroCarousel } from '../components/HeroCarousel';
@@ -23,7 +22,7 @@ import { withBrandWord } from '../utils/brandFormatter';
 import { submitLeadInquiry } from '../services/adminApi';
 
 export const HomePage = ({ heroSlidesOverride } = {}) => {
-  const { navigateTo, openPartnerModal, startAIPartnerAnalysis, t, siteContent, lang, region } = useApp();
+  const { navigateTo, openPartnerModal, t, siteContent, lang, region } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -388,33 +387,6 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
             </div>
           </div>
 
-          {/* AI PARTNERSHIP CONSULTATION CTA BANNER */}
-          <div className="partnership-ai-cta-banner reveal-on-scroll">
-            <div className="ai-cta-banner-content">
-              <div className="ai-cta-badge">
-                <Sparkles size={16} className="ai-cta-icon-sparkle" />
-                <span>ИНТЕЛЛЕКТУАЛЬНЫЙ АНАЛИЗ ВОЗМОЖНОСТЕЙ</span>
-              </div>
-              <h3 className="ai-cta-title">
-                {withBrandWord(h.aiPartnershipTitle || 'Проанализируйте свои возможности с AI LAUTE')}
-              </h3>
-              <p className="ai-cta-desc">
-                {withBrandWord(h.aiPartnershipDesc || 'Цифровой интеллект LAUTE задаст несколько уточняющих вопросов, поможет сформулировать профиль потребностей вашего бизнеса и определит формат взаимодействия без лишней бюрократии.')}
-              </p>
-            </div>
-            <div className="ai-cta-banner-action">
-              <button
-                type="button"
-                className="btn btn-primary btn-luxury btn-ai-start"
-                onClick={startAIPartnerAnalysis}
-                id="btn-partner-ai-analysis"
-              >
-                <Sparkles size={18} />
-                <span>{h.aiPartnershipBtn || 'Начать анализ'}</span>
-                <ArrowRight size={18} />
-              </button>
-            </div>
-          </div>
         </div>
       </EditableSection>
 
