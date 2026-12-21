@@ -20,6 +20,13 @@ export const getNavTranslation = (content, lang, item) => {
   return values?.nav?.[navigationKey(item.route)] || values?.[`nav_${item.id}`] || legacy?.nav?.[navigationKey(item.route)] || legacy?.[`nav_${item.id}`] || '';
 };
 
+// Only abbreviate known default labels. Keep names supplied by the editor.
+const shortLabels = new Map([
+  ['Первый цифровой сервис','Сервис'], ['First Digital Service','Service'],
+  ['Алғашқы цифрлық сервис','Сервис'], ['Қайдан сатып алуға болады','Дүкендер']
+]);
+export const shortNavLabel = label => shortLabels.get(label) || label;
+
 export const getNavigation = (content, lang, t) => {
   const routes = ['home', 'catalog', 'company', 'partners', 'where-to-buy', 'service', 'contacts'];
   const defaults = ['Главная', 'Каталог', 'О LAUTE', 'Партнёрам', 'Где купить', 'Первый цифровой сервис', 'Контакты'];

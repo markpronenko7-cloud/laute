@@ -15,7 +15,17 @@ fs.mkdirSync('.temp/public-layout-qa', {recursive:true});
       for (const route of ['', 'where-to-buy?country=KZ&city='+encodeURIComponent('Алматы'), 'catalog','company','partners','service','contacts']) {
         await page.goto(base+route);
         if (!route) {
-          await page.locator('.slide-track').click();
+          await page.locator('.hero-tools [aria-haspopup="dialog"]').click();
+          const viewer = page.locator('.hero-viewer[open]');
+          await viewer.locator('img').evaluate(img => img.decode());
+          assert.equal(await viewer.locator('img').evaluate(img => getComputedStyle(img).objectFit),'contain');
+          await page.keyboard.press('Escape');
+          await page.locator('.search-launch').click();
+          await page.locator('#smart-question').fill({ru:'Контакты',kz:'Сервис',en:'Service'}[lang]);
+          await page.locator('.smart-chips button').first().waitFor();
+          await page.keyboard.press('Escape');
+          await page.locator('.smart-window').waitFor({state:'detached'});
+          await page.locator('.hero-controls-bar .next-btn').click();
           await page.waitForFunction(() => document.querySelector('.hero-slide.is-active .hero-slide-bg')?.style.backgroundImage.includes('hero-shower-scene'));
           checks++;
         }
@@ -35,13 +45,12 @@ fs.mkdirSync('.temp/public-layout-qa', {recursive:true});
               const controls = hero.querySelector('.hero-controls-bar').getBoundingClientRect();
               if(getComputedStyle(title).color !== 'rgb(255, 255, 255)') issues.push('slide color');
               if(action.right > controls.left && action.bottom > controls.top) issues.push('slide controls');
-              if(innerWidth<=960) {
-                const photo = hero.querySelector('.hero-slide.is-active .hero-slide-bg');
-                const dock = document.querySelector('.mobile-dock').getBoundingClientRect();
-                if(action.bottom > dock.top) issues.push('dock covers slide action');
-                if(getComputedStyle(photo).backgroundSize !== 'contain') issues.push('slide crop');
-                if(photo.getBoundingClientRect().top < header.getBoundingClientRect().bottom-1) issues.push('header covers slide');
-              }
+              const photo = hero.querySelector('.hero-slide.is-active .hero-slide-bg');
+              if(getComputedStyle(photo).backgroundSize !== 'contain') issues.push('slide crop');
+              const frame = photo.getBoundingClientRect();
+              if(frame.top < header.getBoundingClientRect().bottom-1) issues.push('header covers slide');
+              const limit = innerWidth<=960 ? document.querySelector('.mobile-dock').getBoundingClientRect().top : innerHeight;
+              if(Math.max(action.bottom,controls.bottom,frame.bottom)>limit+1) issues.push('slide below fold');
             }
             for(const el of document.querySelectorAll('main h1, main h2, main h3, main p, main .btn, main label, footer a')) {
               const r=el.getBoundingClientRect();

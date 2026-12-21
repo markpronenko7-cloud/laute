@@ -2,8 +2,9 @@ import { EditableNode, NativeContentScope, NativeEditorScope } from './builder/N
 import { usePagePhoto } from './usePagePhoto';
 import { slideImage } from '../data/pagePhotos';
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react';
+import { resolveMediaUrl } from '../services/adminApi';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, Pause, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Pause, Play, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { isSafeActionLink } from './SiteAction';
 import { withBrandWord } from '../utils/brandFormatter';
 import { catalogRoute } from '../utils/catalogSearch';
@@ -35,6 +36,8 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const touchStart = useRef(null);
   const touchEnd = useRef(null);
   const sectionRef = useRef(null);
+  const viewer = useRef(null);
+  const [viewing, setViewing] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [isDocumentVisible, setIsDocumentVisible] = useState(() => !document.hidden);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -55,7 +58,7 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     };
   }, []);
 
-  const autoplayPaused = !!editor || isPaused || hasKeyboardFocus || !isInView || !isDocumentVisible || reducedMotion;
+  const autoplayPaused = viewing || !!editor || isPaused || hasKeyboardFocus || !isInView || !isDocumentVisible || reducedMotion;
   const previousLabel = lang === 'en' ? 'Previous slide' : lang === 'kz' ? 'Алдыңғы слайд' : 'Предыдущий слайд';
   const nextLabel = lang === 'en' ? 'Next slide' : lang === 'kz' ? 'Келесі слайд' : 'Следующий слайд';
   const pauseLabel = lang === 'en' ? 'Pause slides' : lang === 'kz' ? 'Слайдтарды кідірту' : 'Приостановить слайды';
@@ -175,6 +178,13 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     : defaultSlides;
 
   const totalSlides = slidesData.length;
+  const [expandLabel, closeLabel, galleryLabel] = {
+    ru: ['Открыть фото целиком', 'Закрыть фото', 'Галерея LAUTE'],
+    kz: ['Суретті толық ашу', 'Суретті жабу', 'LAUTE галереясы'],
+    en: ['View full photo', 'Close photo', 'LAUTE gallery']
+  }[lang];
+  const photoAt = index => resolveMediaUrl(content?.edits?.['herocarousel-1:' + index]?.[lang]?.src ?? slidesData[index]?.image);
+  const counter = [activeSlide + 1, totalSlides].map(n => String(n).padStart(2, '0')).join(' / ');
 
   useEffect(() => {
     const hero = sectionRef.current;
@@ -241,6 +251,19 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     }
   };
 
+  const move = direction => {
+    setIsPaused(true);
+    if (direction > 0) nextSlide();
+    else prevSlide();
+  };
+  const handleKeys = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    setIsPaused(true);
+    setActiveSlide(event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides - 1 :
+      (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides);
+  };
+
   return (
     <section
       className="hero-carousel-section" data-brand={!!slidesData[activeSlide]?.showLargeLogo}
@@ -253,8 +276,15 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onTouchCancel={() => { touchStart.current = null; touchEnd.current = null; }}
-      aria-label="LAUTE Hero Презентация"
+      aria-label={galleryLabel} onKeyDown={handleKeys}
     >
+
+      {totalSlides > 1 && [-1, 1].map(direction => (
+        <button key={direction} className="hero-neighbor" data-side={direction}
+          type="button" aria-hidden="true" tabIndex={-1} data-preview-control=""
+          style={{ backgroundImage: `url("${photoAt((activeSlide + direction + totalSlides) % totalSlides)}")` }}
+          onClick={() => move(direction)} />
+      ))}
 
       {/* Background Slides */}
       <div className="hero-slides-wrapper">
@@ -349,33 +379,37 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
         </div>
       </div>
 
-      {totalSlides > 1 && <div className="hero-controls-bar" onKeyDown={event=>{
-        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-        event.preventDefault();
-        setIsPaused(true);
-        setActiveSlide(event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides-1 :
-          (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides);
-      }}>
-        <div className="container hero-controls-container">
+      <div className="hero-tools">
+        {!reducedMotion && !editor && totalSlides > 1 && <button className="slide-pause" type="button"
+          aria-label={isPaused ? playLabel : pauseLabel} onClick={() => setIsPaused(value => !value)}>
+          {isPaused ? <Play size={16} fill="currentColor"/> : <Pause size={16} fill="currentColor"/>}
+        </button>}
+        {!editor && <button type="button" aria-haspopup="dialog" aria-label={expandLabel}
+          onClick={() => { setViewing(true); viewer.current.showModal(); }}>
+          <Maximize2 size={19}/>
+        </button>}
+      </div>
+      {totalSlides > 1 && <div className="hero-controls-bar">
+        <div className="hero-controls-container">
           <button data-preview-control="" type="button" className="hero-arrow-btn prev-btn"
-            onClick={()=>{setIsPaused(true);prevSlide();}} aria-label={previousLabel}><ChevronLeft size={24}/></button>
-          <button className="slide-track" type="button" aria-label={nextLabel} data-preview-control=""
-            onClick={()=>{setIsPaused(true);nextSlide();}}>
-            {slidesData.map((item,i)=><i key={item.id} data-current={i===activeSlide}/>)}
-          </button>
-          <span className="slide-current" aria-live={autoplayPaused ? 'polite' : 'off'} aria-atomic="true">
-            {String(activeSlide+1).padStart(2,'0')} / {String(totalSlides).padStart(2,'0')}
-          </span>
+            onClick={() => move(-1)} aria-label={previousLabel}><ChevronLeft size={22}/></button>
+          <span className="slide-current" aria-live={autoplayPaused ? 'polite' : 'off'}>{counter}</span>
           <button data-preview-control="" type="button" className="hero-arrow-btn next-btn"
-            onClick={()=>{setIsPaused(true);nextSlide();}} aria-label={nextLabel}><ChevronRight size={24}/></button>
-          {!reducedMotion && !editor && <button className="slide-pause" type="button"
-            aria-label={isPaused ? playLabel : pauseLabel} onClick={() => setIsPaused(value => !value)}>
-            {isPaused ? <Play size={17} fill="currentColor"/> : <Pause size={17} fill="currentColor"/>}
-          </button>}
+            onClick={() => move(1)} aria-label={nextLabel}><ChevronRight size={22}/></button>
         </div>
       </div>}
 
-
+      <dialog ref={viewer} className="hero-viewer" aria-label={galleryLabel} onClose={() => setViewing(false)}>
+        {viewing && <img alt={slidesData[activeSlide]?.title} src={photoAt(activeSlide)} />}
+        <div>
+          {totalSlides > 1 && <>
+            <button type="button" aria-label={previousLabel} onClick={() => move(-1)}><ChevronLeft/></button>
+            <span aria-live="polite">{counter}</span>
+            <button type="button" aria-label={nextLabel} onClick={() => move(1)}><ChevronRight/></button>
+          </>}
+          <button type="button" aria-label={closeLabel} onClick={() => viewer.current.close()}><X/></button>
+        </div>
+      </dialog>
     </section>
   );
 };

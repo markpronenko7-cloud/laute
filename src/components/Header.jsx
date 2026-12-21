@@ -5,21 +5,16 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { SmartSearch } from './SmartSearch';
 import { catalogRoute } from '../utils/catalogSearch';
-import { House, LayoutGrid, Info, Handshake, Wrench, Phone, ChevronRight, FileText, Search, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
-import { getNavigation } from '../utils/contentSettings';
+import { House, LayoutGrid, Info, Handshake, Wrench, Phone, ChevronRight, Globe, Check, FileText, Search, MapPin, User, MessageCircle, Menu, X, ChevronDown } from 'lucide-react';
+import { getNavigation, shortNavLabel } from '../utils/contentSettings';
 
 const menuIcons = {home:House, catalog:LayoutGrid, company:Info, partners:Handshake, service:Wrench, contacts:Phone, 'where-to-buy':MapPin};
 
 const languageOptions = [
   { code: 'ru', label: 'РУС', full: 'Русский' },
   { code: 'kz', label: 'КАЗ', full: 'Қазақша' },
-  { code: 'en', flag: 'gb', label: 'ENG', full: 'English' }
+  { code: 'en', label: 'ENG', full: 'English' }
 ];
-
-function LanguageIcon({ option }) {
-  return <img className="language-icon" width="22" height="22" alt=""
-    src={`${import.meta.env.BASE_URL}images/flags/${option.flag || option.code}.svg`} />;
-}
 
 export const Header = () => {
   const { lang, setLang, region, country, setCountry, geography, currentRoute, navigateTo, t, siteContent, openPartnerModal, openAuthModal, openAIConsultant } = useApp();
@@ -37,7 +32,6 @@ export const Header = () => {
   const menuOpen = isLangOpen || isRegionOpen || isMobileMenuOpen;
 
   const routes = getNavigation(siteContent, lang, t);
-  const navigation = routes.filter(item => item.route !== 'contacts');
   const chatLabel = { ru: 'Консультант LAUTE', en: 'LAUTE consultant', kz: 'LAUTE кеңесшісі' }[lang];
 
   const langRef = useRef(null);
@@ -158,15 +152,10 @@ export const Header = () => {
     const active = currentRoute === item.route;
     const Icon = menuIcons[item.route] || FileText;
     const mobile = className === 'mobile-nav-link';
-    // Shorten only the built-in desktop labels. Preserve custom CMS copy.
-    const short = {
-      'Первый цифровой сервис':'Сервис', 'First Digital Service':'Service',
-      'Алғашқы цифрлық сервис':'Сервис', 'Қайдан сатып алуға болады':'Дүкендер'
-    };
-    const label = className === 'nav-link' ? short[item.label] || item.label : item.label;
+    const label = shortNavLabel(item.label);
     const classNames = `${className}${active ? ' active' : ''}`;
     return <button type="button" className={classNames} data-route={item.route} title={label !== item.label ? item.label : undefined} aria-current={active ? 'page' : undefined} onClick={() => handleNavClick(item.route)}>
-      {mobile && <Icon size={20} aria-hidden="true"/>}
+      <Icon size={19} aria-hidden="true"/>
       <span>{label}</span>
       {mobile && <ChevronRight size={17} aria-hidden="true"/>}
     </button>;
@@ -246,7 +235,7 @@ export const Header = () => {
 
           <nav className="nav-desktop" aria-label="Основная навигация">
             <ul className="nav-links">
-              {navigation.map(item => <li key={item.route}>{renderNavItem(item, 'nav-link')}</li>)}
+              {routes.map(item => <li key={item.route}>{renderNavItem(item, 'nav-link')}</li>)}
             </ul>
           </nav>
         </div>
@@ -273,7 +262,7 @@ export const Header = () => {
               aria-expanded={isLangOpen}
               aria-label={`${t.nav.language || 'Язык сайта'} · ${language.full}`}
             >
-              <LanguageIcon option={language} />
+              <Globe size={20} aria-hidden="true" />
               <span className="select-val">{language.label}</span>
               <ChevronDown size={13} className={`arrow-icon ${isLangOpen ? 'open' : ''}`} />
             </button>
@@ -291,8 +280,9 @@ export const Header = () => {
                       setIsLangOpen(false);
                     }}
                   >
-                    <LanguageIcon option={opt} />
+                    <span className="language-code">{opt.label}</span>
                     <span className="opt-label">{opt.full}</span>
+                    {lang === opt.code && <Check size={18} aria-hidden="true" />}
                   </button>
                 ))}
               </div>
@@ -422,7 +412,7 @@ export const Header = () => {
                         setIsMobileMenuOpen(false);
                       }}
                     >
-                      <LanguageIcon option={opt} />{opt.label}
+                      {opt.label}
                     </button>
                   ))}
                 </div>

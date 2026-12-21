@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, MessageCircle, Search, X } from 'lucide-react';
+import { ArrowRight, MessageCircle, Package, Search, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fetchCategories } from '../services/adminApi';
-import { getStudioProductPhoto } from '../data/studioProductPhotos';
+import { getStudioProductPhoto, getInteriorProductPhoto } from '../data/studioProductPhotos';
 import { classifyProductImages } from '../utils/imageHelper';
-import { searchCatalog, similarRequest, hasStyleRequest } from '../utils/catalogSearch';
+import { normalizeSearch, searchCatalog, similarRequest, hasStyleRequest } from '../utils/catalogSearch';
+import { getNavigation, shortNavLabel } from '../utils/contentSettings';
 import { catalogAnswer } from '../utils/catalogAnswer';
 import './smart-search.css';
 
@@ -13,13 +14,18 @@ const labels = {
   kz:['Жабу','Өнім табылмады. Басқа санатты немесе артикулды таңда.','Ұқсас модельдер','Алдымен өнімді аш.','Стиль барлық үлгілерде көрсетілмеген. Түрі мен сипаттамалары бойынша нәтижелер.','Табылды'],
   en:['Close','No matches. Try another category or SKU.','Similar models','Open a product first.','Style is not listed for every model. Results include matches by type and specifications.','Matches'],
 };
+const guide = {
+  ru: ['Быстрый выбор', 'Примеры вопросов', 'Разделы сайта'],
+  kz: ['Жылдам таңдау', 'Сұрақ үлгілері', 'Сайт бөлімдері'],
+  en: ['Quick picks', 'Try asking', 'Site sections']
+};
 const categories = [
-  ['Кухонные смесители','Асүй араластырғыштары','Kitchen faucets'],
-  ['Смесители для раковины','Қолжуғыш араластырғыштары','Basin faucets'],
-  ['Смесители для ванны','Ванна араластырғыштары','Bath faucets'],
-  ['Душевые системы и гарнитуры','Душ жүйесі','Shower systems'],
-  ['Бюджетные душевые кабины','Душ кабинасы','Shower cabins'],
-  ['Картриджи','Картридж','Cartridges'],
+  ['Кухонные смесители','Асүй араластырғыштары','Kitchen faucets','products/interiors/btc103sgq.webp'],
+  ['Смесители для раковины','Қолжуғыш араластырғыштары','Basin faucets','products/interiors/leo101q.webp'],
+  ['Смесители для ванны','Ванна араластырғыштары','Bath faucets','products/interiors/leo123q.webp'],
+  ['Душевые системы и гарнитуры','Душ жүйесі','Shower systems','products/interiors/leo194h.webp'],
+  ['Бюджетные душевые кабины','Душ кабинасы','Shower cabins','products/interiors/model-1.webp'],
+  ['Картриджи','Картридж','Cartridges','sedal_cartridge_macro.jpg'],
 ];
 
 const prompts = {
@@ -31,11 +37,24 @@ const prompts = {
     'Which kitchen faucet works with a filter and why?', 'What should I choose for a small basin?', 'Show black kitchen faucets', 'How do these models differ?'],
 };
 
+function ResultImage({ product }) {
+  const base = import.meta.env.BASE_URL;
+  const src = getStudioProductPhoto(product,base) || getInteriorProductPhoto(product,base) ||
+    classifyProductImages(product,base).mainPhoto;
+  const [unavailable, setUnavailable] = useState();
+  if (!src || unavailable === src) return <span className="smart-placeholder"><Package size={28} aria-hidden="true"/></span>;
+  return <img alt="" src={src} onError={() => setUnavailable(src)}/>;
+}
+
 export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, close, label, placeholder }) {
-  const { products, lang, lastArticle, openProductModal, openAIConsultant } = useApp();
+  const { products, lang, lastArticle, openProductModal, openAIConsultant, siteContent, t, navigateTo } = useApp();
+  const [picks, examples, sections] = guide[lang];
+  const [submitted,setSubmitted] = useState(false);
+  const term = normalizeSearch(query);
+  const matches = term && !submitted ? getNavigation(siteContent, lang, t).filter(item =>
+    [item.label, shortNavLabel(item.label)].some(name => normalizeSearch(name).includes(term))) : [];
   const [dismiss, empty, similar, missing, style, count] = labels[lang] || labels.ru;
   const [question,ask,heading,view,all,refine,kitchen,basin,finish,compare] = prompts[lang] || prompts.ru;
-  const [submitted,setSubmitted] = useState(false);
   const [previous,setPrevious] = useState([]);
   const dialog = useRef();
   const input = useRef();
@@ -64,6 +83,12 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
     if (send && value.trim()) input.current.blur();
     else input.current.focus();
   };
+  const available = categories.filter(row => pool.some(p => p.category === row[0]));
+  const suggested = available.includes(categories[0]) ? [kitchen,basin,finish] : [
+    basin,
+    {ru:'Какие есть смесители для ванны?', kz:'Ваннаға қандай араластырғыштар бар?', en:'Which bath faucets are available?'}[lang],
+    {ru:'Покажи смесители в цвете хром', kz:'Хром түсті араластырғыштарды көрсет', en:'Show chrome faucets'}[lang],
+  ];
   const hasContext = !!lastArticle && pool.some(p=>p.article === lastArticle);
   const choose = product => { dialog.current.close(); close(); openProductModal(product); };
   const exit = action => {
@@ -74,9 +99,14 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
   return <dialog className="smart-window" data-header-search={fromHeader || undefined} aria-label={label} ref={dialog} onCancel={e=>{e.preventDefault();exit();}}
     onClick={e=>{if(e.target === dialog.current) exit();}}>
     <section>
-      <header><strong>{label}</strong><button aria-label={dismiss} onClick={()=>exit()}><X size={21}/></button></header>
+      <header><strong><Sparkles size={22} aria-hidden="true"/>{label}</strong><button aria-label={dismiss} onClick={()=>exit()}><X size={21}/></button></header>
       <label htmlFor="smart-question">{question}</label>
-      <form onSubmit={e=>{e.preventDefault(); if(options[active]) choose(options[active]); else update(query,true);}}>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (options[active]) choose(options[active]);
+        else if (!options.length && matches.length === 1) exit(() => navigateTo(matches[0].route));
+        else update(query,true);
+      }}>
         <Search size={22}/>
         <textarea id="smart-question" ref={input} rows={1} enterKeyHint="send" autoComplete="off" maxLength={180} placeholder={placeholder} value={query} aria-label={question}
           role="combobox" aria-expanded={!!options.length} aria-controls="smart-results" aria-autocomplete="list"
@@ -97,20 +127,30 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
         <MessageCircle size={18}/>{{ru:'Консультант LAUTE',kz:'LAUTE кеңесшісі',en:'LAUTE consultant'}[lang]}
       </button>}
       {!query.trim() && <>
-        <div className="smart-examples">{[kitchen,basin,finish].map(text=>
+        {!!available.length && <><h3>{picks}</h3>
+          <div className="smart-picks">{available.map(row => {
+            const name = row[lang === 'kz' ? 1 : lang === 'en' ? 2 : 0];
+            return <button key={row[0]} onClick={() => update(name,true)}>
+              <img alt="" src={import.meta.env.BASE_URL + 'images/' + row[3]} />
+              <span>{name}</span>
+            </button>;
+          })}</div></>}
+        <h3>{examples}</h3>
+        <div className="smart-examples">{suggested.map(text=>
           <button key={text} onClick={()=>update(text,true)}>{text}<ArrowRight size={16}/></button>)}</div>
         <div className="smart-chips">
           {hasContext && <button onClick={()=>update(similar,true)}>{similar} · {lastArticle}</button>}
-          {categories.filter(row=>pool.some(p=>p.category === row[0])).map(row=>{
-            const name = row[lang === 'kz' ? 1 : lang === 'en' ? 2 : 0];
-            return <button key={name} onClick={()=>update(name,true)}>{name}</button>;
-          })}
         </div>
       </>}
+      {!!matches.length && <><h3>{sections}</h3><div className="smart-chips">
+        {matches.map(item => <button key={item.route} onClick={() => exit(() => navigateTo(item.route))}>
+          {item.label}<ArrowRight size={16} aria-hidden="true"/>
+        </button>)}
+      </div></>}
       <div role="status" aria-busy={waiting}>
         {waiting ? '…' : answer ? <div className="smart-answer">
           <strong>{heading}</strong><p>{similarRequest(query) && !hasContext ? missing : answer.text}</p>
-        </div> : query.trim() && !options.length && <p>{empty}</p>}
+        </div> : query.trim() && !matches.length && !options.length && <p>{empty}</p>}
       </div>
       {answer && !waiting && <div className="smart-follow">
         <button onClick={()=>{update(query);input.current.select();}}>{refine}</button>
@@ -119,9 +159,8 @@ export function SmartSearch({ fromHeader, candidates, query, onQuery, onSearch, 
       {hasStyleRequest(query) && <p>{style}</p>}
       {!!options.length && <p className="smart-count">{answer ? view : count} · {options.length}</p>}
       <div id="smart-results" role="listbox" aria-label={label}>{options.map((p,i)=>{
-        const src = getStudioProductPhoto(p,import.meta.env.BASE_URL) || classifyProductImages(p,import.meta.env.BASE_URL).mainPhoto;
         return <button role="option" aria-selected={i===active} key={p.article} id={'match-'+i} onClick={()=>choose(p)}>
-          {src && <img alt="" src={src} onError={e=>{e.currentTarget.hidden=true;}}/>}<span><b>{p.article}</b><small>{p.name || p.category}</small>
+          <ResultImage product={p}/><span><b>{p.article}</b><small>{p.name || p.category}</small>
             {answer && <small>{[p.dimensions,p.material,p.name ? '' : p.color].filter(Boolean).join(' · ')}</small>}</span>
           {answer && <ArrowRight size={18}/>}
         </button>;
