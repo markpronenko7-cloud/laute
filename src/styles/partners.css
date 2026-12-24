@@ -367,10 +367,11 @@
 }
 .partner-discount-search input::placeholder { color: #526176; opacity: 1; }
 .partner-discount-search input:focus { outline: none; }
+.partner-discount-panel { container-type: inline-size; }
 .partner-discount-list { margin: 6px 0 16px; padding: 0; list-style: none; }
 .partner-discount-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(90px, auto);
+  grid-template-columns: minmax(0, 1fr) auto 48%;
   align-items: center;
   gap: 14px;
   padding: 13px 0;
@@ -389,15 +390,38 @@
   padding: 0;
   cursor: pointer;
 }
-.partner-discount-product small, .partner-discount-price del { display: block; color: #465466; }
-.partner-discount-price { text-align: end; font-variant-numeric: tabular-nums; }
+.partner-discount-product small { display: block; color: #465466; margin-top: 4px; }
+.partner-discount-price {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.partner-discount-price > div { flex: 1 1 112px; min-width: 0; }
+.partner-discount-price small { display: block; font-size: 13px; margin-bottom: 3px; }
+.partner-personal-price {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eaf3fc;
+  color: #143c62;
+}
+.partner-personal-price strong { font-size: 19px; line-height: 1.25; }
+.partner-retail-price { color: #465466; text-align: end; }
+.partner-retail-price span { font-size: 16px; }
 .partner-discount-rate {
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 999px;
-  background: #e8eff7;
-  color: #173e63;
+  background: #daf5eb;
+  color: #096249;
   font-weight: 700;
   white-space: nowrap;
+}
+@container (max-width: 600px) {
+  .partner-discount-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .partner-discount-price { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .partner-dashboard-layout { grid-template-columns: minmax(0, 1fr); }
@@ -405,6 +429,4 @@
 }
 @media (max-width: 480px) {
   .partner-dashboard .portal-section { padding: 16px; }
-  .partner-discount-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
-  .partner-discount-price { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; text-align: start; }
 }

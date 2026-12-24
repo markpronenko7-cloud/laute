@@ -32,13 +32,13 @@ export function AccountPage() {
   const [discountSearch, setDiscountSearch] = useState("");
   const [discountOrder, setDiscountOrder] = useState("discount");
   const [discountsExpanded, setDiscountsExpanded] = useState(false);
-  const discounts = Object.values(partnerPrices)
-    .filter((item) => Number(item.discount) > 0)
+  const productsByArticle = new Map(products.map((product) => [product.article, product]));
+  const prices = Object.values(partnerPrices)
     .sort((a, b) => discountOrder === "article"
       ? a.article.localeCompare(b.article, "ru", { numeric: true })
       : b.discount - a.discount || a.article.localeCompare(b.article));
   const discountQuery = discountSearch.trim().toLocaleLowerCase("ru");
-  const matchingDiscounts = discounts.filter((item) =>
+  const matchingPrices = prices.filter((item) =>
     `${item.article} ${item.title}`.toLocaleLowerCase("ru").includes(discountQuery),
   );
   const reload = useCallback(async () => {
@@ -204,9 +204,9 @@ export function AccountPage() {
               <section className="portal-section partner-discount-panel">
                 <div className="portal-heading">
                   <div>
-                    <h2><Tag size={21} aria-hidden="true" /> Твои скидки</h2>
-                    {!partnerLoading && !partnerError && discounts.length > 0 && (
-                      <p>Товаров со скидкой: {discounts.length}</p>
+                    <h2><Tag size={21} aria-hidden="true" /> Твои цены и скидки</h2>
+                    {!partnerLoading && !partnerError && prices.length > 0 && (
+                      <p>Товаров со скидкой: {prices.filter((item) => item.discount > 0).length} из {prices.length}</p>
                     )}
                   </div>
                   <button className="btn btn-primary" onClick={() => navigateTo("catalog")}>
@@ -215,18 +215,18 @@ export function AccountPage() {
                 </div>
                 {partnerLoading ? <p role="status">Загружаем персональные цены…</p>
                   : partnerError ? <button type="button" className="btn btn-outline" onClick={() => refreshPartner().catch(() => {})}>Обновить цены</button>
-                  : discounts.length === 0 ? <p>Персональные скидки пока не назначены.</p>
+                  : prices.length === 0 ? <p>Прайс-лист пока пуст.</p>
                   : <>
                     <div className="partner-discount-controls">
                     <label className="partner-discount-search">
                       <Search size={18} aria-hidden="true" />
-                      <input type="search" aria-label="Поиск по товарам со скидкой" placeholder="Название или артикул"
+                      <input type="search" aria-label="Поиск по товарам" placeholder="Название или артикул"
                         value={discountSearch} onChange={(event) => {
                           setDiscountSearch(event.target.value);
                           setDiscountsExpanded(false);
                         }} />
                     </label>
-                    <select aria-label="Порядок сортировки скидок" value={discountOrder} onChange={(event) => {
+                    <select aria-label="Порядок сортировки товаров" value={discountOrder} onChange={(event) => {
                       setDiscountOrder(event.target.value);
                       setDiscountsExpanded(false);
                     }}>
@@ -235,30 +235,40 @@ export function AccountPage() {
                     </select>
                     </div>
                     <ul className="partner-discount-list">
-                      {(discountsExpanded ? matchingDiscounts : matchingDiscounts.slice(0, 8)).map((item) => {
-                        const product = products.find((entry) => entry.article === item.article);
+                      {(discountsExpanded ? matchingPrices : matchingPrices.slice(0, 8)).map((item) => {
+                        const product = productsByArticle.get(item.article);
                         return (
                           <li key={item.article}>
                             <div className="partner-discount-product">
                               {product ? <button type="button" onClick={() => openProductModal(product)}>{item.title}</button> : <strong>{item.title}</strong>}
                               <small>{item.article}</small>
                             </div>
-                            <span className="partner-discount-rate">−{item.discount}%</span>
+                            {item.discount > 0 && (
+                              <span className="partner-discount-rate">−{Number(item.discount).toLocaleString("ru-RU")}%</span>
+                            )}
                             <div className="partner-discount-price">
                               {item.price == null ? <span>Цена по запросу</span> : <>
-                                <strong>{money(item.price, item.currency)}</strong>
-                                <del>{money(item.basePrice, item.currency)}</del>
+                                <div className="partner-personal-price">
+                                  <small>Твоя цена</small>
+                                  <strong>{money(item.price, item.currency)}</strong>
+                                </div>
+                                {item.basePrice > 0 && (
+                                  <div className="partner-retail-price">
+                                    <small>Розничная цена</small>
+                                    <span>{money(item.basePrice, item.currency)}</span>
+                                  </div>
+                                )}
                               </>}
                             </div>
                           </li>
                         );
                       })}
                     </ul>
-                    {matchingDiscounts.length === 0 && <p>Товары не найдены.</p>}
-                    {matchingDiscounts.length > 8 && (
+                    {matchingPrices.length === 0 && <p>Товары не найдены.</p>}
+                    {matchingPrices.length > 8 && (
                       <button type="button" className="btn btn-outline btn-sm" aria-expanded={discountsExpanded}
                         onClick={() => setDiscountsExpanded((expanded) => !expanded)}>
-                        {discountsExpanded ? "Свернуть список" : `Показать все (${matchingDiscounts.length})`}
+                        {discountsExpanded ? "Свернуть список" : `Показать все (${matchingPrices.length})`}
                       </button>
                     )}
                   </>}
