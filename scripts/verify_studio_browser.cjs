@@ -158,13 +158,13 @@ fs.mkdirSync(output, { recursive: true });
           await dialog.locator('.close-btn').click();
         }
         if (label === 'Кабинеты') {
-          await page.getByRole('button', { name: 'Создать кабинет', exact: true }).first().click();
+          await page.getByRole('button', { name: 'Добавить клиента', exact: true }).first().click();
           await assertLayout(page, width + ' partner form');
           const area = page.locator('.account-admin');
           const click = name => area.getByRole('button', {name,exact:true}).click({timeout:5000});
           const confirm = accept => page.once('dialog', d => accept ? d.accept() : d.dismiss());
           await click('Отмена');
-          await click('Создать кабинет');
+          await click('Добавить клиента');
           await area.getByLabel('Имя или название компании').fill('QA Клиент');
           await area.getByLabel('Логин').fill('qa-client-' + width);
           await area.locator('.portal-discounts summary').click();
@@ -173,7 +173,7 @@ fs.mkdirSync(output, { recursive: true });
           await click('Добавить скидку');
           await area.locator('.portal-discount-row select').last().selectOption('CHECK-1');
           await area.getByLabel('Скидка в процентах').fill('12');
-          await click('Создать кабинет');
+          await click('Сохранить клиента');
           await area.locator('.portal-credentials').waitFor({timeout:5000});
           await page.context().grantPermissions(['clipboard-write','clipboard-read']);
           await click('Копировать доступы');
@@ -207,7 +207,34 @@ fs.mkdirSync(output, { recursive: true });
           await click('Заказы');
           await click('Обновить');
           await click('Кабинеты');
-          await area.getByText('Создай первый кабинет.').waitFor({timeout:5000});
+          await click('Добавить менеджера');
+          await area.getByLabel('Имя менеджера').fill('Анна Петрова');
+          await area.getByLabel('Логин').fill('anna-' + width);
+          await area.getByLabel('Телефон').fill('+70000000000');
+          await area.getByLabel('Email').fill('qa@example.invalid');
+          await assertLayout(page, width + ' manager form');
+          await page.screenshot({path: `${output}/${width}-manager.png`});
+          await click('Сохранить менеджера');
+          await area.getByText('Менеджер добавлен').waitFor({timeout:5000});
+          await click('Скрыть');
+          await click('Добавить клиента этому менеджеру');
+          assert.match(await area.locator('select option:checked').first().innerText(),/Анна Петрова/);
+          await area.getByLabel('Имя или название компании').fill('Тестовый клиент');
+          await area.getByLabel('Логин').fill('assigned-' + width);
+          await click('Сохранить клиента');
+          await click('Скрыть');
+          await area.getByText('Менеджер — Анна Петрова').waitFor({timeout:5000});
+          await click('Заказы');
+          await click('Кабинеты');
+          await area.getByText('Менеджер — Анна Петрова').waitFor({timeout:5000});
+          await assertLayout(page, width + ' assigned client');
+          await page.screenshot({path: `${output}/${width}-team.png`});
+          for (const login of ['assigned-', 'anna-']) {
+            confirm(true);
+            await area.locator('article').filter({hasText:login + width}).getByText('Удалить').click();
+            await area.locator('article').filter({hasText:login + width}).waitFor({state:'detached',timeout:5000});
+          }
+          checks += 3;
           checks += 6;
         }
       }

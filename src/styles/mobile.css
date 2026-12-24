@@ -205,7 +205,7 @@ body:has(.app-layout :is(.modal-overlay,.laute-cart-backdrop)) { overflow:hidden
 }
 
 /* Edge reflections stay on the glass. Page content scrolls behind the blur. */
-.header::before,.app-layout .mobile-dock {
+.app-layout .mobile-dock {
   background-image:radial-gradient(ellipse 52% 12px at 28% top,#fff9,transparent),
     radial-gradient(ellipse 41% 10px at 86% bottom,#ffffff87,transparent),
     linear-gradient(125deg,#ffffff73,#f5fcff16 37%,#b5dfef24 77%,#ffffff75);

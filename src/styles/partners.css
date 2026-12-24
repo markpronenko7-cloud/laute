@@ -457,3 +457,22 @@
   .account-admin .portal-actions svg { flex: none; }
   .account-tools > * { flex: 1 1 100%; }
 }
+.account-admin .portal-heading > div:first-child { flex: 1 1 360px; }
+.account-admin .account-create { flex-wrap: wrap; }
+.account-admin .account-add-client {
+  display: block;
+  background: none;
+  border: none;
+  padding: 10px 0;
+  color: #104ba8;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (max-width: 550px) {
+  .account-admin .account-create, .account-admin .account-create button,
+  .account-admin button[type=submit] { width: 100%; }
+}

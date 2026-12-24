@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Plus,
+  UserPlus,
+  BriefcaseBusiness,
   RefreshCw,
   Pencil,
   KeyRound,
@@ -13,11 +14,11 @@ import { useApp } from "../../context/AppContext";
 import { PartnerOrders } from "./PartnerOrders";
 import "../../styles/partners.css";
 
-const emptyAccount = () => ({
+const emptyAccount = (role = "partner", managerId = "") => ({
   login: "",
-  role: "partner",
+  role,
   active: true,
-  managerId: "",
+  managerId,
   maxDiscount: 30,
   discountPolicy: "reject",
   discounts: [],
@@ -47,6 +48,16 @@ const discountLabels = {
   brand: "Бренд",
   article: "Товар",
 };
+
+function ContactFields({ manager, children }) {
+  if (manager) return children;
+  return (
+    <details className="portal-form-details">
+      <summary>Контакты и реквизиты</summary>
+      {children}
+    </details>
+  );
+}
 
 export function PartnerManagement({ admin = false }) {
   const { partnerAccount } = useApp();
@@ -112,6 +123,8 @@ export function PartnerManagement({ admin = false }) {
   const showCredentials = (result) => {
     if (result.temporaryPassword)
       setCredentials({
+        role: result.account.role,
+        name: result.account.profile.name,
         login: result.account.login,
         password: result.temporaryPassword,
       });
@@ -124,7 +137,13 @@ export function PartnerManagement({ admin = false }) {
       setForm(null);
       setSearch("");
       setFilter("all");
-      setNotice(form.id ? "Изменения сохранены" : "Кабинет создан");
+      setNotice(
+        form.id
+          ? "Изменения сохранены"
+          : form.role === "manager"
+            ? "Менеджер добавлен"
+            : "Клиент добавлен",
+      );
       await reload();
     });
   };
@@ -252,19 +271,33 @@ export function PartnerManagement({ admin = false }) {
         <div className="portal-heading">
           <div>
             <h1>Кабинеты и заказы</h1>
-            <p>
-              Клиент видит свои цены. Для отправки заказов ему нужен активный
-              менеджер.
-            </p>
+            {admin && view === "accounts" && (
+              <p>
+                Менеджер получает заказы своих клиентов. Чтобы назначить его
+                действующему клиенту, нажми «Изменить» рядом с клиентом и выбери
+                менеджера.
+              </p>
+            )}
           </div>
           {view === "accounts" && (
-            <button
-              className="btn btn-primary"
-              disabled={busy || loading}
-              onClick={() => openForm(emptyAccount())}
-            >
-              <Plus size={18} /> Создать кабинет
-            </button>
+            <div className="portal-actions account-create">
+              {admin && (
+                <button
+                  className="btn btn-primary"
+                  disabled={busy || loading}
+                  onClick={() => openForm(emptyAccount("manager"))}
+                >
+                  <BriefcaseBusiness size={18} /> Добавить менеджера
+                </button>
+              )}
+              <button
+                className={admin ? "btn btn-outline" : "btn btn-primary"}
+                disabled={busy || loading}
+                onClick={() => openForm(emptyAccount())}
+              >
+                <UserPlus size={18} /> Добавить клиента
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -299,10 +332,11 @@ export function PartnerManagement({ admin = false }) {
       {notice && <p role="status">{notice}</p>}
       {credentials && (
         <section className="portal-section">
-          <h2>Данные для входа</h2>
+          <h2>Данные для входа · {credentials.name}</h2>
           <p>
-            Скопируй данные сейчас. Временный пароль показывается только один
-            раз.
+            Передай ссылку, логин и временный пароль{" "}
+            {credentials.role === "manager" ? "менеджеру" : "клиенту"}. Пароль
+            показывается только один раз.
           </p>
           <pre className="portal-credentials">{accessText}</pre>
           <div className="portal-actions">
@@ -343,7 +377,15 @@ export function PartnerManagement({ admin = false }) {
           }}
         >
           <div className="portal-heading">
-            <h2>{form.id ? "Изменить кабинет" : "Новый кабинет"}</h2>
+            <h2>
+              {form.role === "manager"
+                ? form.id
+                  ? "Изменить данные менеджера"
+                  : "Новый менеджер"
+                : form.id
+                  ? "Изменить данные клиента"
+                  : "Новый клиент"}
+            </h2>
             <button
               type="button"
               className="btn btn-outline btn-sm"
@@ -354,31 +396,14 @@ export function PartnerManagement({ admin = false }) {
             </button>
           </div>
           <fieldset disabled={busy}>
-            <p>
-              {form.role === "manager"
-                ? "Укажи имя, логин, телефон и email менеджера."
-                : "Для создания достаточно имени и логина. Скидки и реквизиты можно добавить позже."}
-            </p>
+            {!form.id && (
+              <p>
+                {form.role === "manager"
+                  ? "Заполни имя, логин, почту и телефон. После сохранения появится временный пароль для менеджера."
+                  : "Укажи имя и логин. Клиент увидит свои цены сразу, а отправлять заказы сможет после назначения менеджера."}
+              </p>
+            )}
             <div className="portal-grid">
-              {admin && !form.id && (
-                <label>
-                  Роль
-                  <select
-                    value={form.role}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        role: e.target.value,
-                        discounts: [],
-                        managerId: "",
-                      })
-                    }
-                  >
-                    <option value="partner">Клиент</option>
-                    <option value="manager">Менеджер</option>
-                  </select>
-                </label>
-              )}
               <label>
                 {form.role === "manager"
                   ? "Имя менеджера"
@@ -386,6 +411,11 @@ export function PartnerManagement({ admin = false }) {
                 <input
                   required
                   maxLength={200}
+                  placeholder={
+                    form.role === "manager"
+                      ? "Анна Петрова"
+                      : "Название компании"
+                  }
                   value={form.profile.name || ""}
                   onChange={(e) => profile("name", e.target.value)}
                 />
@@ -396,6 +426,9 @@ export function PartnerManagement({ admin = false }) {
                   required
                   pattern="[a-zA-Z0-9@._+\-]{3,100}"
                   autoComplete="off"
+                  placeholder={
+                    form.role === "manager" ? "anna.petrova" : "client01"
+                  }
                   value={form.login}
                   onChange={(e) => patch("login", e.target.value.trim())}
                 />
@@ -417,23 +450,19 @@ export function PartnerManagement({ admin = false }) {
                       )}
                     {managers.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.profile.name}
+                        {m.profile.name} · {m.login}
                       </option>
                     ))}
                   </select>
-                  <small>Менеджер нужен для отправки заказов.</small>
+                  <small>
+                    {!managers.length
+                      ? "Активных менеджеров пока нет. Сохрани клиента и нажми «Добавить менеджера»."
+                      : "Этот менеджер будет получать заказы клиента."}
+                  </small>
                 </label>
               )}
             </div>
-            <details
-              className="portal-form-details"
-              open={form.role === "manager" || undefined}
-            >
-              <summary>
-                {form.role === "manager"
-                  ? "Контакты и настройки"
-                  : "Контакты и реквизиты"}
-              </summary>
+            <ContactFields manager={form.role === "manager"}>
               <div className="portal-grid">
                 <label>
                   Email
@@ -535,13 +564,20 @@ export function PartnerManagement({ admin = false }) {
                       required
                       value={form.maxDiscount}
                       onChange={(e) =>
-                        patch("maxDiscount", Number(e.target.value))
+                        patch(
+                          "maxDiscount",
+                          e.target.value === "" ? "" : Number(e.target.value),
+                        )
                       }
                     />
+                    <small>
+                      Менеджер не сможет дать клиенту скидку выше этого
+                      значения.
+                    </small>
                   </label>
                 )}
               </div>
-            </details>
+            </ContactFields>
             {form.role === "partner" && (
               <details
                 className="portal-form-details portal-discounts"
@@ -703,7 +739,13 @@ export function PartnerManagement({ admin = false }) {
               </label>
             )}
             <button className="btn btn-primary" type="submit">
-              {busy ? "Сохранение…" : form.id ? "Сохранить" : "Создать кабинет"}
+              {busy
+                ? "Сохранение…"
+                : form.id
+                  ? "Сохранить"
+                  : form.role === "manager"
+                    ? "Сохранить менеджера"
+                    : "Сохранить клиента"}
             </button>
           </fieldset>
         </form>
@@ -741,7 +783,9 @@ export function PartnerManagement({ admin = false }) {
             <p>
               {accounts.length
                 ? "По этим условиям кабинетов нет."
-                : "Создай первый кабинет."}
+                : admin
+                  ? "Начни с кнопки «Добавить менеджера». Затем добавь клиента."
+                  : "Нажми «Добавить клиента», чтобы создать первый кабинет."}
             </p>
           )}
           <div className="portal-account-list">
@@ -773,6 +817,18 @@ export function PartnerManagement({ admin = false }) {
                       account.discounts.length > 0 && (
                         <small>Скидок — {account.discounts.length}</small>
                       )}
+                    {admin && account.role === "manager" && account.active && (
+                      <button
+                        type="button"
+                        className="account-add-client"
+                        disabled={busy || loading}
+                        onClick={() =>
+                          openForm(emptyAccount("partner", account.id))
+                        }
+                      >
+                        Добавить клиента этому менеджеру
+                      </button>
+                    )}
                   </div>
                   <fieldset
                     disabled={busy || loading}

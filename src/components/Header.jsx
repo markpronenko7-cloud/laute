@@ -208,7 +208,7 @@ export const Header = () => {
                 if (e.target.nextSibling) e.target.nextSibling.style.display = 'inline-block';
               }}
             />
-            <span className="brand-name-fallback" style={{ display: 'none', fontWeight: 800, fontSize: '1.6rem', letterSpacing: '0.05em', color: '#FFFFFF' }}>
+            <span className="brand-name-fallback" style={{ display: 'none', fontWeight: 800, fontSize: '1.6rem', letterSpacing: '0.05em', color: '#0f172a' }}>
               LAUTE
             </span>
           </a>

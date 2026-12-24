@@ -12,7 +12,7 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .app-layout { --glass-tint:linear-gradient(125deg,#ffffff73,#f5fcff16 37%,#b5dfef24 77%,#ffffff75),#edf7ff8f; }
-  .header::before,.app-layout .mobile-dock,.app-layout .header .mobile-nav-drawer {
+  .app-layout .mobile-dock,.app-layout .header .mobile-nav-drawer {
     -webkit-backdrop-filter:blur(18px) saturate(175%);
     backdrop-filter:blur(18px) saturate(175%);
   }
@@ -20,9 +20,9 @@ body .app-layout .header[data-language] { background:none; border:none; box-shad
 .header::before {
   content:""; position:absolute; inset:calc(var(--sat) + 8px) max(10px,var(--sal),var(--sar)) 8px;
   max-width:1920px; margin:auto; z-index:-1; border-radius:60px;
-  border:1px solid #ffffff94; background:var(--glass-tint); box-shadow:var(--glass-line);
+  background:#fff; box-shadow:0 4px 18px #102e471a;
 }
-.app-layout .header .header-container .brand-logo-img { filter:brightness(0) saturate(100%) invert(13%) sepia(16%) saturate(1684%) hue-rotate(166deg); }
+.app-layout .header .header-container .brand-logo-img { filter:none; }
 .app-layout .header .header-container .brand-logo { padding-left:6px; }
 .app-layout .header .header-container :is(.nav-link,.select-trigger,.cabinet-btn,.mobile-toggle,.btn-partner-cta,.header-search) {
   color:#102a40; border:1px solid #ffffff70; border-radius:999px;
