@@ -10,8 +10,13 @@ fs.mkdirSync(output, { recursive: true });
   const { createBuyTestDatabase, buyFixtures, buyRpc } = await import('./verify_where_to_buy.js');
   const db = await createBuyTestDatabase();
   await buyFixtures(db);
+  await db.exec(`CREATE TABLE laute_products(article text PRIMARY KEY,name text,brand text,category text,price numeric,currency text,status text,raw_data jsonb DEFAULT '{}');
+    INSERT INTO laute_products VALUES('CHECK-1','Смеситель','LAUTE','Смесители',100,'₽','АКТИВЕН','{}');`);
+  for (const migration of ['20261019_partner_portal','20261113081837_simplify_partner_setup','20261224033506_delete_partner_account']) {
+    await db.exec(fs.readFileSync('supabase/migrations/' + migration + '.sql','utf8'));
+  }
   const content = JSON.parse(fs.readFileSync('public/data/content.json', 'utf8'));
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
   const findings = [], errors = [];
   let checks = 0;
   const assertLayout = async (page, label) => {
@@ -61,7 +66,8 @@ fs.mkdirSync(output, { recursive: true });
               ? { valid: true, session: { role: 'admin', expiresAt: new Date(Date.now()+3600000).toISOString() } }
               : await buyRpc(db, p.p_action, p.p_data, p.p_token);
           } else if (fn === 'laute_get_admin_data') result = { draft: content, backups: [], logs: [] };
-          else if (fn === 'laute_portal') result = { success: true, accounts: [], orders: [], products: [] };
+          else if (fn === 'laute_portal') result = (await db.query('select laute_portal($1,$2,$3) result',
+            [p.p_action,p.p_token,JSON.stringify(p.p_data)])).rows[0].result;
           else if (fn === 'laute_get_orders') result = { success: true, orders: [] };
           else throw new Error('Unmocked administrative RPC: ' + fn);
           await route.fulfill({ json: result });
@@ -154,6 +160,55 @@ fs.mkdirSync(output, { recursive: true });
         if (label === 'Кабинеты') {
           await page.getByRole('button', { name: 'Создать кабинет', exact: true }).first().click();
           await assertLayout(page, width + ' partner form');
+          const area = page.locator('.account-admin');
+          const click = name => area.getByRole('button', {name,exact:true}).click({timeout:5000});
+          const confirm = accept => page.once('dialog', d => accept ? d.accept() : d.dismiss());
+          await click('Отмена');
+          await click('Создать кабинет');
+          await area.getByLabel('Имя или название компании').fill('QA Клиент');
+          await area.getByLabel('Логин').fill('qa-client-' + width);
+          await area.locator('.portal-discounts summary').click();
+          await click('Добавить скидку');
+          await click('Убрать');
+          await click('Добавить скидку');
+          await area.locator('.portal-discount-row select').last().selectOption('CHECK-1');
+          await area.getByLabel('Скидка в процентах').fill('12');
+          await click('Создать кабинет');
+          await area.locator('.portal-credentials').waitFor({timeout:5000});
+          await page.context().grantPermissions(['clipboard-write','clipboard-read']);
+          await click('Копировать доступы');
+          await area.getByText('Доступы скопированы').waitFor({timeout:5000});
+          await click('Скрыть');
+          await click('Обновить');
+          await assertLayout(page, width + ' account row');
+          await page.screenshot({path: `${output}/${width}-account.png`});
+          await area.getByLabel('Поиск кабинета').fill('no-match');
+          assert.equal(await area.locator('article').count(),0);
+          await area.getByLabel('Поиск кабинета').fill('QA');
+          confirm(true);
+          await click('Сбросить пароль');
+          await click('Скрыть');
+          await click('Изменить');
+          await area.getByLabel('Имя или название компании').fill('QA Обновлён');
+          await click('Сохранить');
+          await area.getByText('QA Обновлён').waitFor({timeout:5000});
+          confirm(true);
+          await click('Отключить');
+          await area.getByLabel('Фильтр кабинетов').selectOption('inactive');
+          confirm(true);
+          await click('Включить');
+          await area.getByLabel('Фильтр кабинетов').selectOption('all');
+          confirm(false);
+          await click('Удалить');
+          assert.equal(await area.locator('article').count(),1);
+          confirm(true);
+          await click('Удалить');
+          await area.getByText('Кабинет удалён').waitFor({timeout:5000});
+          await click('Заказы');
+          await click('Обновить');
+          await click('Кабинеты');
+          await area.getByText('Создай первый кабинет.').waitFor({timeout:5000});
+          checks += 6;
         }
       }
       // Test full-screen editor, its inspector and nested menus without saving.

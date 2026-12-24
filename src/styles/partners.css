@@ -430,3 +430,30 @@
 @media (max-width: 480px) {
   .partner-dashboard .portal-section { padding: 16px; }
 }
+
+.account-admin { scroll-margin-top: 20px; }
+.account-admin .portal-heading h1 { font-size: clamp(24px, 3vw, 34px); }
+.account-admin .portal-form fieldset > p { margin-bottom: 20px; }
+.account-admin .portal-form-details summary { color: #104ba8; }
+.account-admin .portal-actions { min-width: 0; border: none; padding: 0; margin: 0; }
+.account-admin .portal-account-list article { flex-wrap: wrap; }
+.account-admin .account-info { overflow-wrap: anywhere; min-width: 0; }
+.account-info strong { font-size: 17px; margin-right: 10px; }
+.account-info span { font-size: 12px; font-weight: 650; display: inline-block; padding: 4px 9px; border-radius: 20px; }
+.account-info .access-on { color: #05634b; background: #d7f8ea; }
+.account-info .access-off { color: #a3203b; background: #ffebef; }
+.account-info .needs-manager { color: #8d5000; }
+.account-admin button:disabled { opacity: .6; cursor: not-allowed; }
+.account-tabs { display: flex; gap: 6px; }
+.account-tabs button { font: inherit; font-weight: 600; padding: 12px 20px; border: 0; border-radius: 12px; color: #154384; background: white; cursor: pointer; }
+.account-tabs button[aria-pressed=true] { background: #10366c; color: white; }
+.account-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.account-tools input { flex: 1 1 240px; }
+.account-tools :is(input, select) { min-width: 0; max-width: 100%; padding: 10px; border: 1px solid #bad5f7; border-radius: 10px; background: white; color: #102c56; }
+@media (max-width: 650px) {
+  .account-admin .portal-section { padding: 14px; }
+  .account-admin .portal-account-list .portal-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-admin .portal-actions button { padding-inline: 5px; overflow-wrap: anywhere; }
+  .account-admin .portal-actions svg { flex: none; }
+  .account-tools > * { flex: 1 1 100%; }
+}

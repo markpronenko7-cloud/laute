@@ -1772,7 +1772,7 @@ const AdminPageInner = () => {
         <nav className="studio-dock" aria-label="Разделы CMS" ref={dockRef}>
           <div className="studio-dock-water" aria-hidden="true"><i/><i/></div>
           <div className="studio-dock-primary">
-            {['dashboard','catalog','service','pages','where-to-buy','orders'].map(id => {
+            {['dashboard','catalog','partner-accounts','service','pages','orders'].map(id => {
               const item = navItems.find(item => item.id === id);
               return <button type="button" key={id} className={'admin-nav-item studio-dock-item ' + (activeTab === id ? 'active' : '')}
                 aria-current={activeTab === id ? 'page' : undefined} onClick={() => {setActiveTab(id);setDockOpen(false);}}>{id === 'service' ? 'Сервис' : item.label}</button>;
@@ -1806,7 +1806,7 @@ const AdminPageInner = () => {
             media: 'Выбери страницу и блок. Фото товаров доступны в каталоге.',
             'where-to-buy': 'Опубликованные контакты видны посетителям. Получатели и правила заявок остаются внутренними.',
             orders: 'Открой обращение, чтобы увидеть контакт клиента и изменить его статус.',
-            'partner-accounts': 'Выбери кабинет для настройки доступа и условий. Новые данные сохраняются кнопкой формы.',
+            'partner-accounts': 'Отключение можно отменить. Удаление освобождает логин и сохраняет историю заказов.',
             history: 'Проверь дату и содержимое версии перед восстановлением.',
             settings: 'Настройки доступа, резервная копия и диагностика подключения.',
             drafts: 'Здесь можно сравнить и опубликовать сохранённый черновик или вернуться к прежней версии.',
@@ -1825,7 +1825,7 @@ const AdminPageInner = () => {
               <section className="overview-task"><h2>Обновить каталог</h2><p>{catalogList.length} товаров · цены, характеристики и наличие</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('catalog')}>Открыть товары</button><small>Карточки товаров и складские остатки обновляются после сохранения.</small></section>
               <section className="overview-task"><h2>Работать с обращениями</h2><p>Заказы, контакты и запросы покупателей</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('orders')}>Открыть заявки</button><small>Запросы по городам и оптовому прайсу находятся в разделе «Где купить».</small></section>
             </div>
-            <section className="overview-utilities"><h2>Частые задачи</h2><div>{[{id:'stock',title:'Остатки на складах',note:'Наличие по филиалам'},{id:'excel',title:'Импорт и экспорт',note:'Товары и остатки в Excel'},{id:'media',title:'Фотографии',note:'Файлы для страниц и товаров'},{id:'where-to-buy',title:'Точки и контакты',note:'Публикация и заявки по городам'}].map(({id,title,note})=><button key={id} onClick={()=>setActiveTab(id)}><strong>{title}</strong><small>{note}</small></button>)}</div></section>
+            <section className="overview-utilities"><h2>Частые задачи</h2><div>{[{id:'partner-accounts',title:'Кабинеты',note:'Создать доступ, настроить скидки и принять заказ'},{id:'stock',title:'Остатки на складах',note:'Наличие по филиалам'},{id:'excel',title:'Импорт и экспорт',note:'Товары и остатки в Excel'},{id:'media',title:'Фотографии',note:'Файлы для страниц и товаров'},{id:'where-to-buy',title:'Точки и контакты',note:'Публикация и заявки по городам'}].map(({id,title,note})=><button key={id} onClick={()=>setActiveTab(id)}><strong>{title}</strong><small>{note}</small></button>)}</div></section>
             <div className="overview-status-row"><div><strong>{draftContent?.hasUnpublishedChanges?'Есть сохранённый черновик контента':'Публикации и история'}</strong><p>Проверяй изменения перед публикацией. Предыдущие версии доступны в истории.</p></div><button className="admin-btn admin-btn-outline" onClick={()=>setActiveTab(draftContent?.hasUnpublishedChanges?'drafts':'history')}>{draftContent?.hasUnpublishedChanges?'Посмотреть черновик':'История изменений'}</button></div>
           </div>}
 

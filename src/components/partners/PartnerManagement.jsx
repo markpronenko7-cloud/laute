@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Plus,
+  RefreshCw,
+  Pencil,
+  KeyRound,
+  Trash2,
+  LockKeyhole,
+  LockKeyholeOpen,
+} from "lucide-react";
 import { portal } from "../../services/partnerApi";
 import { useApp } from "../../context/AppContext";
 import { PartnerOrders } from "./PartnerOrders";
@@ -41,6 +50,10 @@ const discountLabels = {
 
 export function PartnerManagement({ admin = false }) {
   const { partnerAccount } = useApp();
+  const [view, setView] = useState("accounts");
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const panel = useRef(null);
   const [accounts, setAccounts] = useState([]),
     [orders, setOrders] = useState([]);
   const [form, setForm] = useState(null),
@@ -62,24 +75,29 @@ export function PartnerManagement({ admin = false }) {
   };
   const reload = useCallback(async () => {
     setError("");
+    setLoading(true);
     try {
-      const [a, o] = await Promise.all([
-        portal("accounts", {}, admin),
-        portal("orders", {}, admin),
-      ]);
-      setAccounts(a.accounts);
-      setOrders(o.orders);
+      if (view === "orders")
+        setOrders((await portal("orders", {}, admin)).orders);
+      else setAccounts((await portal("accounts", {}, admin)).accounts);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
-  }, [admin]);
+  }, [admin, view]);
   useEffect(() => {
     reload();
   }, [reload]);
+  useEffect(() => {
+    if (form || error || credentials || notice)
+      panel.current?.scrollIntoView?.({ block: "start" });
+  }, [Boolean(form), error, credentials, notice]);
   const patch = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const profile = (key, value) =>
     setForm((f) => ({ ...f, profile: { ...f.profile, [key]: value } }));
   const run = async (operation) => {
+    if (busy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -104,7 +122,9 @@ export function PartnerManagement({ admin = false }) {
       const result = await portal("save_account", form, admin);
       showCredentials(result);
       setForm(null);
-      setNotice("Сохранено");
+      setSearch("");
+      setFilter("all");
+      setNotice(form.id ? "Изменения сохранены" : "Кабинет создан");
       await reload();
     });
   };
@@ -120,7 +140,95 @@ export function PartnerManagement({ admin = false }) {
         await portal("reset_password", { id: account.id }, admin),
       );
       setNotice("Временный пароль создан");
+      await reload();
     });
+  const openForm = (account) => {
+    setError("");
+    setNotice("");
+    setCredentials(null);
+    setForm(account);
+  };
+  const changeAccess = (account, remove = false) => {
+    if (remove && account.role === "manager") {
+      const clients = accounts.filter((a) => a.managerId === account.id);
+      if (clients.length) {
+        setFilter("partner");
+        setSearch(account.login);
+        setError(
+          "Сначала смени менеджера у этих клиентов. Открой «Изменить», выбери менеджера и сохрани.",
+        );
+        return;
+      }
+    }
+    const action = remove
+      ? "Удалить кабинет"
+      : account.active
+        ? "Отключить доступ"
+        : "Включить доступ";
+    const details = remove
+      ? "Восстановить кабинет нельзя. Заказы с именем клиента останутся у администратора."
+      : account.active && account.role === "manager"
+        ? "Клиенты этого менеджера не смогут отправлять заказы до включения доступа или смены менеджера."
+        : account.active
+          ? "Текущие сеансы завершатся. Доступ можно вернуть."
+          : "Вход снова будет доступен.";
+    if (
+      !window.confirm(
+        `${action} «${account.profile.name}» (${account.login})?\n${details}`,
+      )
+    )
+      return;
+    run(async () => {
+      setCredentials(null);
+      if (remove) {
+        await portal(
+          "delete_account",
+          { id: account.id, revision: account.revision },
+          admin,
+        );
+      } else if (admin) {
+        await portal(
+          "set_access",
+          {
+            id: account.id,
+            revision: account.revision,
+            active: !account.active,
+          },
+          true,
+        );
+      } else {
+        await portal(
+          "save_account",
+          { ...account, active: !account.active },
+          admin,
+        );
+      }
+      setNotice(
+        remove
+          ? "Кабинет удалён"
+          : account.active
+            ? "Доступ отключён"
+            : "Доступ включён",
+      );
+      await reload();
+    });
+  };
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const visible = accounts.filter(
+    (a) =>
+      (filter === "all" ||
+        filter === a.role ||
+        (filter === "inactive" && !a.active)) &&
+      [
+        a.profile.name,
+        a.login,
+        byId.get(a.managerId)?.login,
+        byId.get(a.managerId)?.profile.name,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
   const accessText = credentials
     ? `LAUTE\n${new URL(`${import.meta.env.BASE_URL}account`, window.location.origin).href}\nЛогин: ${credentials.login}\nВременный пароль: ${credentials.password}\nПри первом входе задай свой пароль.`
     : "";
@@ -132,29 +240,57 @@ export function PartnerManagement({ admin = false }) {
     const choices = new Map();
     for (const product of discountProducts || []) {
       const key = product[kind];
-      if (key) choices.set(key, kind === "article" ? `${key} — ${product.name}` : key);
+      if (key)
+        choices.set(key, kind === "article" ? `${key} — ${product.name}` : key);
     }
     if (current && !choices.has(current)) choices.set(current, current);
     return [...choices].sort((a, b) => a[0].localeCompare(b[0], "ru"));
   };
   return (
-    <div className="partner-workspace">
-      <div className="portal-heading">
-        <div>
-          <h1>Кабинеты партнёров</h1>
-          <p>Клиенты, персональные цены и заказы</p>
+    <div className="partner-workspace account-admin" ref={panel}>
+      {!form && (
+        <div className="portal-heading">
+          <div>
+            <h1>Кабинеты и заказы</h1>
+            <p>
+              Клиент видит свои цены. Для отправки заказов ему нужен активный
+              менеджер.
+            </p>
+          </div>
+          {view === "accounts" && (
+            <button
+              className="btn btn-primary"
+              disabled={busy || loading}
+              onClick={() => openForm(emptyAccount())}
+            >
+              <Plus size={18} /> Создать кабинет
+            </button>
+          )}
         </div>
-        <button
-          className="btn btn-primary btn-sm"
-          disabled={busy}
-          onClick={() => {
-            setCredentials(null);
-            setForm(emptyAccount());
-          }}
-        >
-          Создать кабинет
-        </button>
-      </div>
+      )}
+      {!form && (
+        <div className="account-tabs">
+          {[
+            ["accounts", "Кабинеты"],
+            ["orders", "Заказы"],
+          ].map(([key, title]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={view === key}
+              disabled={busy || loading}
+              onClick={() => {
+                if (view !== key) {
+                  openForm(null);
+                  setView(key);
+                } else reload();
+              }}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
       {error && (
         <p role="alert" className="portal-error">
           {error}
@@ -163,15 +299,24 @@ export function PartnerManagement({ admin = false }) {
       {notice && <p role="status">{notice}</p>}
       {credentials && (
         <section className="portal-section">
-          <h2>Доступы для передачи клиенту</h2>
-          <p>Сохрани сейчас: временный пароль повторно не отображается.</p>
+          <h2>Данные для входа</h2>
+          <p>
+            Скопируй данные сейчас. Временный пароль показывается только один
+            раз.
+          </p>
           <pre className="portal-credentials">{accessText}</pre>
           <div className="portal-actions">
             <button
               className="btn btn-primary btn-sm"
               onClick={() =>
                 run(async () => {
-                  await navigator.clipboard.writeText(accessText);
+                  try {
+                    await navigator.clipboard.writeText(accessText);
+                  } catch {
+                    throw new Error(
+                      "Браузер запретил копирование. Выдели и скопируй текст с доступами вручную.",
+                    );
+                  }
                   setNotice("Доступы скопированы");
                 })
               }
@@ -188,30 +333,46 @@ export function PartnerManagement({ admin = false }) {
         </section>
       )}
       {form && (
-        <form key={form.id || "new"} className="portal-section portal-form" onSubmit={save}
+        <form
+          key={form.id || "new"}
+          className="portal-section portal-form"
+          onSubmit={save}
           onInvalidCapture={(event) => {
             const details = event.target.closest("details");
             if (details) details.open = true;
-          }}>
+          }}
+        >
           <div className="portal-heading">
-            <h2>{form.id ? "Карточка" : "Новый кабинет"}</h2>
+            <h2>{form.id ? "Изменить кабинет" : "Новый кабинет"}</h2>
             <button
               type="button"
               className="btn btn-outline btn-sm"
               disabled={busy}
-              onClick={() => setForm(null)}
+              onClick={() => openForm(null)}
             >
-              Закрыть
+              Отмена
             </button>
           </div>
           <fieldset disabled={busy}>
+            <p>
+              {form.role === "manager"
+                ? "Укажи имя, логин, телефон и email менеджера."
+                : "Для создания достаточно имени и логина. Скидки и реквизиты можно добавить позже."}
+            </p>
             <div className="portal-grid">
               {admin && !form.id && (
                 <label>
                   Роль
                   <select
                     value={form.role}
-                    onChange={(e) => patch("role", e.target.value)}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        role: e.target.value,
+                        discounts: [],
+                        managerId: "",
+                      })
+                    }
                   >
                     <option value="partner">Клиент</option>
                     <option value="manager">Менеджер</option>
@@ -236,161 +397,185 @@ export function PartnerManagement({ admin = false }) {
                   pattern="[a-zA-Z0-9@._+\-]{3,100}"
                   autoComplete="off"
                   value={form.login}
-                  onChange={(e) => patch("login", e.target.value)}
+                  onChange={(e) => patch("login", e.target.value.trim())}
                 />
+                <small>3–100 символов, латиница, цифры или @ . _ + -</small>
               </label>
-            </div>
-            <details className="portal-form-details" open={form.role === "manager" || undefined}>
-              <summary>{form.role === "manager" ? "Контакты и настройки" : "Контакты, реквизиты и менеджер"}</summary>
-              <div className="portal-grid">
-              <label>
-                Email
-                <input
-                  type="email"
-                  required={form.role === "manager"}
-                  maxLength={200}
-                  value={form.profile.email || ""}
-                  onChange={(e) => profile("email", e.target.value)}
-                />
-              </label>
-              <label>
-                Телефон
-                <input
-                  type="tel"
-                  required={form.role === "manager"}
-                  maxLength={60}
-                  value={form.profile.phone || ""}
-                  onChange={(e) => profile("phone", e.target.value)}
-                />
-              </label>
-              {form.role === "partner" && (
-                <>
-                  <label>
-                    Страна
-                    <input
-                      required={Boolean(form.profile.taxId?.trim())}
-                      pattern="[A-Za-z]{2}"
-                      maxLength={2}
-                      list="portal-countries"
-                      value={form.profile.country || ""}
-                      onChange={(e) =>
-                        profile("country", e.target.value.toUpperCase())
-                      }
-                      placeholder="RU, KZ, CN, AE, US"
-                    />
-                    <datalist id="portal-countries">
-                      {["RU", "KZ", "CN", "AE", "US"].map((c) => (
-                        <option key={c} value={c} />
-                      ))}
-                    </datalist>
-                  </label>
-                  <label>
-                    Форма организации
-                    <input
-                      maxLength={100}
-                      placeholder="ООО / ИП / ТОО / LLC"
-                      value={form.profile.organizationForm || ""}
-                      onChange={(e) =>
-                        profile("organizationForm", e.target.value)
-                      }
-                    />
-                  </label>
-                  <label>
-                    {taxLabel(form.profile.country)}
-                    <input
-                      maxLength={100}
-                      value={form.profile.taxId || ""}
-                      onChange={(e) => profile("taxId", e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Регистрационный номер
-                    <input
-                      maxLength={200}
-                      value={form.profile.registrationId || ""}
-                      onChange={(e) =>
-                        profile("registrationId", e.target.value)
-                      }
-                    />
-                  </label>
-                  <label>
-                    Контактное лицо
-                    <input
-                      maxLength={200}
-                      value={form.profile.contactName || ""}
-                      onChange={(e) => profile("contactName", e.target.value)}
-                    />
-                  </label>
-                  {admin && (
-                    <label>
-                      Менеджер
-                      <select
-                        value={form.managerId || ""}
-                        onChange={(e) => patch("managerId", e.target.value)}
-                      >
-                        <option value="">Назначить позже</option>
-                        {form.managerId && !managers.some((m) => m.id === form.managerId) && (
-                          <option value={form.managerId} disabled>Менеджер неактивен</option>
-                        )}
-                        {managers.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.profile.name}
-                          </option>
-                        ))}
-                      </select>
-                      <small>Менеджер нужен для отправки заказов.</small>
-                    </label>
-                  )}
-                  <label className="portal-wide">
-                    Банковские реквизиты страны · необязательно
-                    <textarea
-                      maxLength={2000}
-                      value={form.profile.bankDetails || ""}
-                      placeholder="Банк, счёт / IBAN, BIC / SWIFT"
-                      onChange={(e) => profile("bankDetails", e.target.value)}
-                    />
-                  </label>
-                </>
-              )}
-              {admin && form.role === "manager" && (
+              {admin && form.role === "partner" && (
                 <label>
-                  Максимальная скидка, %
-                  <input
-                    type="number"
-                    min="0"
-                    max="99"
-                    step="0.01"
-                    required
-                    value={form.maxDiscount}
-                    onChange={(e) =>
-                      patch("maxDiscount", Number(e.target.value))
-                    }
-                  />
+                  Менеджер
+                  <select
+                    value={form.managerId || ""}
+                    onChange={(e) => patch("managerId", e.target.value)}
+                  >
+                    <option value="">Назначить позже</option>
+                    {form.managerId &&
+                      !managers.some((m) => m.id === form.managerId) && (
+                        <option value={form.managerId} disabled>
+                          Менеджер неактивен
+                        </option>
+                      )}
+                    {managers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.profile.name}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Менеджер нужен для отправки заказов.</small>
                 </label>
               )}
-              <label className="portal-checkbox">
-                <input
-                  type="checkbox"
-                  checked={form.active}
-                  onChange={(e) => patch("active", e.target.checked)}
-                />
-                Доступ активен
-              </label>
+            </div>
+            <details
+              className="portal-form-details"
+              open={form.role === "manager" || undefined}
+            >
+              <summary>
+                {form.role === "manager"
+                  ? "Контакты и настройки"
+                  : "Контакты и реквизиты"}
+              </summary>
+              <div className="portal-grid">
+                <label>
+                  Email
+                  <input
+                    type="email"
+                    required={form.role === "manager"}
+                    maxLength={200}
+                    value={form.profile.email || ""}
+                    onChange={(e) => profile("email", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Телефон
+                  <input
+                    type="tel"
+                    required={form.role === "manager"}
+                    maxLength={60}
+                    value={form.profile.phone || ""}
+                    onChange={(e) => profile("phone", e.target.value)}
+                  />
+                </label>
+                {form.role === "partner" && (
+                  <>
+                    <label>
+                      Страна
+                      <input
+                        required={Boolean(form.profile.taxId?.trim())}
+                        pattern="[A-Za-z]{2}"
+                        maxLength={2}
+                        list="portal-countries"
+                        value={form.profile.country || ""}
+                        onChange={(e) =>
+                          profile("country", e.target.value.toUpperCase())
+                        }
+                        placeholder="RU, KZ, CN, AE, US"
+                      />
+                      <datalist id="portal-countries">
+                        {["RU", "KZ", "CN", "AE", "US"].map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <label>
+                      Форма организации
+                      <input
+                        maxLength={100}
+                        placeholder="ООО / ИП / ТОО / LLC"
+                        value={form.profile.organizationForm || ""}
+                        onChange={(e) =>
+                          profile("organizationForm", e.target.value)
+                        }
+                      />
+                    </label>
+                    <label>
+                      {taxLabel(form.profile.country)}
+                      <input
+                        maxLength={100}
+                        value={form.profile.taxId || ""}
+                        onChange={(e) => profile("taxId", e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Регистрационный номер
+                      <input
+                        maxLength={200}
+                        value={form.profile.registrationId || ""}
+                        onChange={(e) =>
+                          profile("registrationId", e.target.value)
+                        }
+                      />
+                    </label>
+                    <label>
+                      Контактное лицо
+                      <input
+                        maxLength={200}
+                        value={form.profile.contactName || ""}
+                        onChange={(e) => profile("contactName", e.target.value)}
+                      />
+                    </label>
+                    <label className="portal-wide">
+                      Банковские реквизиты страны · необязательно
+                      <textarea
+                        maxLength={2000}
+                        value={form.profile.bankDetails || ""}
+                        placeholder="Банк, счёт / IBAN, BIC / SWIFT"
+                        onChange={(e) => profile("bankDetails", e.target.value)}
+                      />
+                    </label>
+                  </>
+                )}
+                {admin && form.role === "manager" && (
+                  <label>
+                    Максимальная скидка, %
+                    <input
+                      type="number"
+                      min="0"
+                      max="99"
+                      step="0.01"
+                      required
+                      value={form.maxDiscount}
+                      onChange={(e) =>
+                        patch("maxDiscount", Number(e.target.value))
+                      }
+                    />
+                  </label>
+                )}
               </div>
             </details>
             {form.role === "partner" && (
-              <details className="portal-form-details portal-discounts" onToggle={(event) => {
-                if (event.currentTarget.open && discountProducts === null && !discountError) {
-                  loadDiscountProducts();
-                }
-              }}>
-                <summary>Скидки{form.discounts.length ? ` (${form.discounts.length})` : ""} · лимит {limit}%</summary>
+              <details
+                className="portal-form-details portal-discounts"
+                onToggle={(event) => {
+                  if (
+                    event.currentTarget.open &&
+                    discountProducts === null &&
+                    !discountError
+                  ) {
+                    loadDiscountProducts();
+                  }
+                }}
+              >
+                <summary>
+                  Скидки
+                  {form.discounts.length ? ` (${form.discounts.length})` : ""} ·
+                  лимит {limit}%
+                </summary>
                 {discountError ? (
                   <div role="alert">
                     <p>{discountError}</p>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={loadDiscountProducts}>Повторить загрузку</button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={loadDiscountProducts}
+                    >
+                      Повторить загрузку
+                    </button>
                   </div>
-                ) : discountProducts === null ? <p role="status">Загружаем товары…</p> : null}
+                ) : discountProducts === null ? (
+                  <p role="status">Загружаем товары…</p>
+                ) : !discountProducts.length ? (
+                  <p>Сначала добавь активные товары в каталог.</p>
+                ) : null}
                 {form.discounts.map((d, index) => (
                   <div className="portal-discount-row" key={index}>
                     <select
@@ -425,10 +610,11 @@ export function PartnerManagement({ admin = false }) {
                       }
                     >
                       <option value="">Выбрать</option>
-                      {discountChoices(d.kind, d.key)
-                        .map(([key, label]) => (
-                          <option key={key} value={key}>{label}</option>
-                        ))}
+                      {discountChoices(d.kind, d.key).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="number"
@@ -443,7 +629,13 @@ export function PartnerManagement({ admin = false }) {
                           "discounts",
                           form.discounts.map((x, i) =>
                             i === index
-                              ? { ...x, percent: e.target.value === "" ? "" : Number(e.target.value) }
+                              ? {
+                                  ...x,
+                                  percent:
+                                    e.target.value === ""
+                                      ? ""
+                                      : Number(e.target.value),
+                                }
                               : x,
                           ),
                         )
@@ -477,20 +669,38 @@ export function PartnerManagement({ admin = false }) {
                   Добавить скидку
                 </button>
                 {form.discounts.some((d) => d.kind === "brand") &&
-                  form.discounts.some((d) => d.kind === "category") && <label>
-                  Если совпали бренд и категория
-                  <select
-                    value={form.discountPolicy}
-                    onChange={(e) => patch("discountPolicy", e.target.value)}
-                  >
-                    <option value="reject">Запретить пересечение</option>
-                    <option value="brand">Применить скидку бренда</option>
-                    <option value="category">Применить скидку категории</option>
-                    <option value="best">Применить большую скидку</option>
-                  </select>
-                </label>}
-                {form.discounts.length > 0 && <small>Скидка на отдельный товар имеет приоритет.</small>}
+                  form.discounts.some((d) => d.kind === "category") && (
+                    <label>
+                      Если совпали бренд и категория
+                      <select
+                        value={form.discountPolicy}
+                        onChange={(e) =>
+                          patch("discountPolicy", e.target.value)
+                        }
+                      >
+                        <option value="reject">Запретить пересечение</option>
+                        <option value="brand">Применить скидку бренда</option>
+                        <option value="category">
+                          Применить скидку категории
+                        </option>
+                        <option value="best">Применить большую скидку</option>
+                      </select>
+                    </label>
+                  )}
+                {form.discounts.length > 0 && (
+                  <small>Скидка на отдельный товар имеет приоритет.</small>
+                )}
               </details>
+            )}
+            {form.id && (
+              <label className="portal-checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) => patch("active", e.target.checked)}
+                />
+                Доступ активен
+              </label>
             )}
             <button className="btn btn-primary" type="submit">
               {busy ? "Сохранение…" : form.id ? "Сохранить" : "Создать кабинет"}
@@ -498,64 +708,122 @@ export function PartnerManagement({ admin = false }) {
           </fieldset>
         </form>
       )}
-      <section className="portal-section">
-        <div className="portal-heading">
-          <h2>{admin ? 'Клиенты и сотрудники' : 'Клиенты'}</h2>
-          <button
-            className="btn btn-outline btn-sm"
-            onClick={reload}
-            disabled={busy}
-          >
-            Обновить
-          </button>
-        </div>
-        <input
-          aria-label="Поиск кабинета"
-          placeholder="Название или логин"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+      {loading && <p role="status">Загрузка…</p>}
+      {!form && view === "accounts" && (
+        <section className="portal-section">
+          <div className="account-tools">
+            <input
+              type="search"
+              aria-label="Поиск кабинета"
+              placeholder="Имя, логин или менеджер"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <select
+              aria-label="Фильтр кабинетов"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            >
+              <option value="all">Все кабинеты ({accounts.length})</option>
+              <option value="partner">Клиенты</option>
+              {admin && <option value="manager">Менеджеры</option>}
+              <option value="inactive">Отключённые</option>
+            </select>
+            <button
+              className="btn btn-outline btn-sm"
+              onClick={reload}
+              disabled={busy || loading}
+            >
+              <RefreshCw size={16} /> Обновить
+            </button>
+          </div>
+          {!loading && !error && !visible.length && (
+            <p>
+              {accounts.length
+                ? "По этим условиям кабинетов нет."
+                : "Создай первый кабинет."}
+            </p>
+          )}
+          <div className="portal-account-list">
+            {visible.map((account) => {
+              const manager = byId.get(account.managerId);
+              return (
+                <article key={account.id}>
+                  <div className="account-info">
+                    <strong>{account.profile.name}</strong>
+                    <span
+                      className={account.active ? "access-on" : "access-off"}
+                    >
+                      {account.active ? "Активен" : "Отключён"}
+                    </span>
+                    <small>
+                      {account.role === "manager" ? "Менеджер" : "Клиент"} ·
+                      Логин {account.login}
+                    </small>
+                    {admin && account.role === "partner" && (
+                      <small
+                        className={!manager?.active ? "needs-manager" : ""}
+                      >
+                        {manager?.active
+                          ? `Менеджер — ${manager.profile.name}`
+                          : "Заказы недоступны. Назначь активного менеджера."}
+                      </small>
+                    )}
+                    {account.role === "partner" &&
+                      account.discounts.length > 0 && (
+                        <small>Скидок — {account.discounts.length}</small>
+                      )}
+                  </div>
+                  <fieldset
+                    disabled={busy || loading}
+                    className="portal-actions"
+                  >
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => openForm(structuredClone(account))}
+                    >
+                      <Pencil size={15} /> Изменить
+                    </button>
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => reset(account)}
+                    >
+                      <KeyRound size={15} /> Сбросить пароль
+                    </button>
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => changeAccess(account)}
+                    >
+                      {account.active ? (
+                        <LockKeyhole size={15} />
+                      ) : (
+                        <LockKeyholeOpen size={15} />
+                      )}
+                      {account.active ? "Отключить" : "Включить"}
+                    </button>
+                    {admin && (
+                      <button
+                        className="btn btn-sm account-remove"
+                        onClick={() => changeAccess(account, true)}
+                      >
+                        <Trash2 size={15} /> Удалить
+                      </button>
+                    )}
+                  </fieldset>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {view === "orders" && !loading && (
+        <PartnerOrders
+          orders={orders}
+          reload={reload}
+          admin={admin}
+          management
         />
-        {!accounts.length && <p>Создай первый кабинет клиента.</p>}
-        <div className="portal-account-list">
-          {accounts
-            .filter((a) =>
-              `${a.profile.name} ${a.login}`
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-            )
-            .map((account) => (
-              <article key={account.id}>
-                <div>
-                  <strong>{account.profile.name}</strong>
-                  <small>
-                    {account.role === "manager" ? "Менеджер" : "Клиент"} ·{" "}
-                    {account.login} · {account.active ? "Активен" : "Отключён"}
-                  </small>
-                </div>
-                <div className="portal-actions">
-                  <button
-                    className="btn btn-outline btn-sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setCredentials(null);
-                      setForm(structuredClone(account));
-                    }}
-                  >
-                    Изменить
-                  </button>
-                  <button
-                    className="btn btn-outline btn-sm"
-                    disabled={busy}
-                    onClick={() => reset(account)}
-                  >
-                    Сбросить пароль
-                  </button>
-                </div>
-              </article>
-            ))}
-        </div>
-      </section>
-      <PartnerOrders orders={orders} reload={reload} admin={admin} management />
+      )}
     </div>
   );
 }

@@ -48,6 +48,9 @@ try {
   await db.exec(await fs.readFile(
     "supabase/migrations/20261113081837_simplify_partner_setup.sql", "utf8",
   ));
+  await db.exec(await fs.readFile(
+    "supabase/migrations/20261224033506_delete_partner_account.sql", "utf8",
+  ));
   const profile = {
     name: "QA company",
     country: "RU",
@@ -369,6 +372,34 @@ try {
     ).rows[0].enabled,
     "RLS on every private table",
   );
+  const allAccounts = async () => (await rpc("accounts", "qa-admin")).accounts;
+  const toggle = async (active) => {
+    const acc = (await allAccounts()).find(x => x.id === quick.account.id);
+    await denied("set_access", mt, { ...acc, active });
+    await rpc("set_access", "qa-admin", { ...acc, active });
+    check((await allAccounts()).find(x => x.id === acc.id).active === active, "Access updated");
+  };
+  await toggle(false);
+  await denied("catalog", quickLogin.token);
+  await toggle(true);
+  const resumed = await rpc("login", null, {login: "qa-quick", password: "QA-quick-new-password-123"});
+  const before = await allAccounts();
+  const client = before.find(x => x.id === c1.account.id);
+  const quickClient = before.find(x => x.id === quick.account.id);
+  await denied("delete_account", null, client);
+  await denied("delete_account", mt, client);
+  await denied("delete_account", resumed.token, quickClient);
+  await denied("delete_account", "qa-admin", { ...client, revision: 0 });
+  await denied("delete_account", "qa-admin", before.find(x => x.id === m1.account.id));
+  await rpc("delete_account", "qa-admin", quickClient);
+  await denied("catalog", resumed.token);
+  await denied("save_account", "qa-admin", quickClient);
+  await rpc("delete_account", "qa-admin", client);
+  await denied("reset_password", "qa-admin", client);
+  await denied("save_account", "qa-admin", client);
+  check(!(await allAccounts()).some(x => [client.id,quickClient.id].includes(x.id)), "Deleted accounts hidden");
+  check((await rpc("orders", "qa-admin")).orders.some(x => x.id === order.id && x.customerName === client.profile.name), "Order history retained");
+  check((await create(client.login)).account.id !== client.id, "Login released");
   await rpc("logout", mt);
   await denied("accounts", mt);
   console.log(
