@@ -1,5 +1,6 @@
 // Isolated PostgreSQL integration checks. Install the test runtime in .temp/qa;
 // it is never bundled with the website and is not an application dependency.
+import { discountSummary, previewDiscounts } from "../src/utils/partnerDiscounts.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -82,6 +83,15 @@ try {
   const discountOptions = (await rpc("discount_options", mt)).products;
   check(discountOptions.some((p) => p.article === "QA-RUB" && p.category === "Mixers"), "Discount picker lists active products");
   check(!discountOptions.some((p) => p.article === "QA-HIDDEN"), "Discount picker excludes hidden products");
+  const brandRule = { kind: "brand", key: "laute", percent: 15 };
+  const full = previewDiscounts(discountOptions, [brandRule], "reject", 30);
+  check(discountSummary(full.prices).title === "Скидка на всю продукцию LAUTE", "Whole brand in mixed catalog");
+  const exception = previewDiscounts(discountOptions, [
+    brandRule, { kind: "article", key: "qa-rub", percent: 0 },
+  ], "reject", 30);
+  check(discountSummary(exception.prices).title === "Скидки на выбранные товары", "Zero override excludes article");
+  check(previewDiscounts(discountOptions, [brandRule], "reject", 10).error, "Preview respects manager limit");
+  check(previewDiscounts(discountOptions, [brandRule, brandRule], "reject", 30).error, "Preview rejects duplicates");
   const quick = await create("qa-quick", "partner", {
     profile: { name: "QA quick" },
     discounts: [{ kind: "article", key: "QA-RUB", percent: 12 }, { kind: "category", key: "Mixers", percent: 5 }],
@@ -301,8 +311,12 @@ try {
         discountPolicy: policy,
       })
     ).account;
+    const preview = previewDiscounts(discountOptions, overlap, policy, 30);
+    const serverPrices = (await rpc("catalog", ct)).prices;
+    check(preview.prices.every(p => serverPrices.find(x => x.article === p.article)?.discount === p.discount),
+      "Preview matches server for " + policy);
     check(
-      (await rpc("catalog", ct)).prices.find((x) => x.article === "QA-RUB")
+      serverPrices.find((x) => x.article === "QA-RUB")
         .price === expected,
       `Explicit overlap rule ${policy}`,
     );

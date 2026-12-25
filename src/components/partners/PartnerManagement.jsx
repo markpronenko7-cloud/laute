@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { portal } from "../../services/partnerApi";
 import { useApp } from "../../context/AppContext";
+import { DiscountPreview } from "./DiscountPreview";
 import { PartnerOrders } from "./PartnerOrders";
 import "../../styles/partners.css";
 
@@ -255,6 +256,8 @@ export function PartnerManagement({ admin = false }) {
   const limit = admin
     ? (managers.find((a) => a.id === form?.managerId)?.maxDiscount ?? 99)
     : (partnerAccount?.maxDiscount ?? 0);
+  const laute = discountProducts?.find(p => p.brand?.toUpperCase() === "LAUTE");
+  const hasLaute = form?.discounts.some(d => d.kind === "brand" && d.key.toUpperCase() === "LAUTE");
   const discountChoices = (kind, current) => {
     const choices = new Map();
     for (const product of discountProducts || []) {
@@ -612,6 +615,14 @@ export function PartnerManagement({ admin = false }) {
                 ) : !discountProducts.length ? (
                   <p>Сначала добавь активные товары в каталог.</p>
                 ) : null}
+                {laute && !hasLaute && (
+                  <button type="button" className="discount-quick"
+                    onClick={() => patch("discounts", [
+                      ...form.discounts, { kind: "brand", key: laute.brand, percent: "" },
+                    ])}>
+                    + Скидка на всю продукцию LAUTE
+                  </button>
+                )}
                 {form.discounts.map((d, index) => (
                   <div className="portal-discount-row" key={index}>
                     <select
@@ -648,7 +659,7 @@ export function PartnerManagement({ admin = false }) {
                       <option value="">Выбрать</option>
                       {discountChoices(d.kind, d.key).map(([key, label]) => (
                         <option key={key} value={key}>
-                          {label}
+                          {d.kind === "brand" ? "Вся продукция " + label : label}
                         </option>
                       ))}
                     </select>
@@ -725,6 +736,9 @@ export function PartnerManagement({ admin = false }) {
                   )}
                 {form.discounts.length > 0 && (
                   <small>Скидка на отдельный товар имеет приоритет.</small>
+                )}
+                {discountProducts?.length > 0 && form.discounts.length > 0 && (
+                  <DiscountPreview products={discountProducts} form={form} limit={limit} />
                 )}
               </details>
             )}

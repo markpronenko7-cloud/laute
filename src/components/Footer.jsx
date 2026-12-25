@@ -1,3 +1,4 @@
+import { translations } from '../i18n/translations';
 import { SiteAction } from './SiteAction';
 import { getNavigation } from '../utils/contentSettings';
 import React from 'react';
@@ -15,6 +16,8 @@ export const Footer = () => {
 
   const logoSrc = `${import.meta.env.BASE_URL}laute-logo.png`;
   const f = t.footer || {};
+  const legal = siteContent?.footer?.legalText;
+  const legalText = legal && legal !== translations.ru.footer.legal ? legal : f.legal;
 
   return (
     <footer className="footer" data-expanded={expanded}>
@@ -67,47 +70,6 @@ export const Footer = () => {
                   }}>{item.label}</a>
               </li>)}
             </ul>
-            {/* Language & Region Controls */}
-            <div className="footer-controls">
-              <div className="footer-control-item">
-                <Globe size={14} className="control-icon" />
-                <span className="control-text">{t.nav.language || f.langLabel || 'Язык сайта'}:</span>
-                <div className="footer-pill-row">
-                  {[
-                    { code: 'ru', label: 'РУС' },
-                    { code: 'kz', label: 'КАЗ' },
-                    { code: 'en', label: 'ENG' }
-                  ].map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      aria-pressed={lang === item.code}
-                      onClick={() => setLang(item.code)}
-                      className={`footer-pill-btn ${lang === item.code ? 'active' : ''}`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="footer-control-item">
-                <MapPin size={14} className="control-icon" />
-                <span className="control-text">{t.nav.region || t.regions?.currentRegion || 'Ваш регион'}:</span>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="footer-region-select"
-                  aria-label={t.regions?.selectRegion || t.nav.region || 'Ваш регион'}
-                >
-                  {geography.filter(item => item.kind === 'country').map((reg) => (
-                    <option key={reg.id} value={reg.id}>
-                      {reg.names[lang] || reg.names.ru}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
           </div>
 
           {/* Wholesale Partner Action */}
@@ -176,6 +138,48 @@ export const Footer = () => {
           </div>
         </div>
 
+        {/* Language & Region Controls */}
+        <div className="footer-controls">
+          <div className="footer-control-item">
+            <Globe size={14} className="control-icon" />
+            <span className="control-text">{t.nav.language || f.langLabel || 'Язык сайта'}</span>
+            <div className="footer-pill-row">
+              {[
+                { code: 'ru', label: 'РУС' },
+                { code: 'kz', label: 'КАЗ' },
+                { code: 'en', label: 'ENG' }
+              ].map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  aria-pressed={lang === item.code}
+                  onClick={() => setLang(item.code)}
+                  className={`footer-pill-btn ${lang === item.code ? 'active' : ''}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="footer-control-item">
+            <MapPin size={14} className="control-icon" />
+            <span className="control-text">{t.nav.region || t.regions?.currentRegion || 'Ваш регион'}</span>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className="footer-region-select"
+              aria-label={t.regions?.selectRegion || t.nav.region || 'Ваш регион'}
+            >
+              {geography.filter(item => item.kind === 'country').map((reg) => (
+                <option key={reg.id} value={reg.id}>
+                  {reg.names[lang] || reg.names.ru}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {/* Footer Bottom Bar */}
         <div className="footer-bottom">
           <div className="footer-bottom-left">
@@ -183,7 +187,7 @@ export const Footer = () => {
               © 1998 LAUTE LTD. {f.rights || 'Все права защищены.'}
             </p>
             <div className="footer-legal-links">
-              <span>{siteContent?.footer?.legalText || f.legal || 'Политика конфиденциальности • Пользовательское соглашение'}</span>
+              <span>{legalText}</span>
             </div>
           </div>
 

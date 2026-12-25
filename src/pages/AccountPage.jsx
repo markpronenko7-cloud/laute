@@ -5,6 +5,7 @@ import { portal, clearPartnerToken, money } from "../services/partnerApi";
 import { PartnerManagement } from "../components/partners/PartnerManagement";
 import { PartnerLogin } from "../components/partners/PartnerLogin";
 import { PartnerOrders } from "../components/partners/PartnerOrders";
+import { discountSummary } from "../utils/partnerDiscounts";
 import "../styles/partners.css";
 
 export function AccountPage() {
@@ -33,12 +34,15 @@ export function AccountPage() {
   const [discountOrder, setDiscountOrder] = useState("discount");
   const [discountsExpanded, setDiscountsExpanded] = useState(false);
   const productsByArticle = new Map(products.map((product) => [product.article, product]));
+  const [priceView, setPriceView] = useState(null);
   const prices = Object.values(partnerPrices)
+    .map(item => ({ ...item, brand: productsByArticle.get(item.article)?.brand }))
     .sort((a, b) => discountOrder === "article"
       ? a.article.localeCompare(b.article, "ru", { numeric: true })
       : b.discount - a.discount || a.article.localeCompare(b.article));
   const discountQuery = discountSearch.trim().toLocaleLowerCase("ru");
-  const matchingPrices = prices.filter((item) =>
+  const { discounted, title, rate } = discountSummary(prices);
+  const matchingPrices = (priceView === "sale" ? discounted : prices).filter((item) =>
     `${item.article} ${item.title}`.toLocaleLowerCase("ru").includes(discountQuery),
   );
   const reload = useCallback(async () => {
@@ -51,6 +55,9 @@ export function AccountPage() {
   }, []);
   useEffect(() => {
     setOrders([]);
+    setPriceView(null);
+    setDiscountSearch("");
+    setDiscountsExpanded(false);
     if (partnerAccount?.role === "partner" && !partnerAccount.mustChange)
       reload();
   }, [partnerAccount?.id, partnerAccount?.mustChange, reload]);
@@ -205,9 +212,6 @@ export function AccountPage() {
                 <div className="portal-heading">
                   <div>
                     <h2><Tag size={21} aria-hidden="true" /> Твои цены и скидки</h2>
-                    {!partnerLoading && !partnerError && prices.length > 0 && (
-                      <p>Товаров со скидкой: {prices.filter((item) => item.discount > 0).length} из {prices.length}</p>
-                    )}
                   </div>
                   <button className="btn btn-primary" onClick={() => navigateTo("catalog")}>
                     Открыть каталог <ArrowRight size={16} aria-hidden="true" />
@@ -217,60 +221,80 @@ export function AccountPage() {
                   : partnerError ? <button type="button" className="btn btn-outline" onClick={() => refreshPartner().catch(() => {})}>Обновить цены</button>
                   : prices.length === 0 ? <p>Прайс-лист пока пуст.</p>
                   : <>
-                    <div className="partner-discount-controls">
-                    <label className="partner-discount-search">
-                      <Search size={18} aria-hidden="true" />
-                      <input type="search" aria-label="Поиск по товарам" placeholder="Название или артикул"
-                        value={discountSearch} onChange={(event) => {
-                          setDiscountSearch(event.target.value);
-                          setDiscountsExpanded(false);
-                        }} />
-                    </label>
-                    <select aria-label="Порядок сортировки товаров" value={discountOrder} onChange={(event) => {
-                      setDiscountOrder(event.target.value);
-                      setDiscountsExpanded(false);
-                    }}>
-                      <option value="discount">Сначала большая скидка</option>
-                      <option value="article">По артикулу</option>
-                    </select>
+                    <div className="discount-overview">
+                      {rate && <strong>{rate}</strong>}
+                      <div><b>{title}</b><p>Со скидкой {discounted.length} из {prices.length}</p></div>
                     </div>
-                    <ul className="partner-discount-list">
-                      {(discountsExpanded ? matchingPrices : matchingPrices.slice(0, 8)).map((item) => {
-                        const product = productsByArticle.get(item.article);
-                        return (
-                          <li key={item.article}>
-                            <div className="partner-discount-product">
-                              {product ? <button type="button" onClick={() => openProductModal(product)}>{item.title}</button> : <strong>{item.title}</strong>}
-                              <small>{item.article}</small>
-                            </div>
-                            {item.discount > 0 && (
-                              <span className="partner-discount-rate">−{Number(item.discount).toLocaleString("ru-RU")}%</span>
-                            )}
-                            <div className="partner-discount-price">
-                              {item.price == null ? <span>Цена по запросу</span> : <>
-                                <div className="partner-personal-price">
-                                  <small>Твоя цена</small>
-                                  <strong>{money(item.price, item.currency)}</strong>
-                                </div>
-                                {item.basePrice > 0 && (
-                                  <div className="partner-retail-price">
-                                    <small>Розничная цена</small>
-                                    <span>{money(item.basePrice, item.currency)}</span>
+                    <div className="price-switch">
+                      {[...(discounted.length ? [["sale", "Товары со скидкой", discounted.length]] : []),
+                        ["all", "Весь прайс", prices.length]].map(([key, label, count]) => (
+                        <button key={key} type="button" aria-expanded={priceView === key}
+                          aria-controls="partner-prices"
+                          onClick={() => {
+                            setPriceView(priceView === key ? null : key);
+                            setDiscountSearch("");
+                            setDiscountsExpanded(false);
+                          }}>
+                          {label} · {count} <span aria-hidden="true">{priceView === key ? "−" : "+"}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div id="partner-prices" hidden={!priceView}>
+                      <div className="partner-discount-controls">
+                      <label className="partner-discount-search">
+                        <Search size={18} aria-hidden="true" />
+                        <input type="search" aria-label="Поиск по товарам" placeholder="Название или артикул"
+                          value={discountSearch} onChange={(event) => {
+                            setDiscountSearch(event.target.value);
+                            setDiscountsExpanded(false);
+                          }} />
+                      </label>
+                      <select aria-label="Порядок сортировки товаров" value={discountOrder} onChange={(event) => {
+                        setDiscountOrder(event.target.value);
+                        setDiscountsExpanded(false);
+                      }}>
+                        <option value="discount">Сначала большая скидка</option>
+                        <option value="article">По артикулу</option>
+                      </select>
+                      </div>
+                      <ul className="partner-discount-list">
+                        {(discountsExpanded ? matchingPrices : matchingPrices.slice(0, 8)).map((item) => {
+                          const product = productsByArticle.get(item.article);
+                          return (
+                            <li key={item.article}>
+                              <div className="partner-discount-product">
+                                {product ? <button type="button" onClick={() => openProductModal(product)}>{item.title}</button> : <strong>{item.title}</strong>}
+                                <small>{item.article}</small>
+                              </div>
+                              {item.discount > 0 && (
+                                <span className="partner-discount-rate">−{Number(item.discount).toLocaleString("ru-RU")}%</span>
+                              )}
+                              <div className="partner-discount-price">
+                                {item.price == null ? <span>Цена по запросу</span> : <>
+                                  <div className="partner-personal-price">
+                                    <small>Твоя цена</small>
+                                    <strong>{money(item.price, item.currency)}</strong>
                                   </div>
-                                )}
-                              </>}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    {matchingPrices.length === 0 && <p>Товары не найдены.</p>}
-                    {matchingPrices.length > 8 && (
-                      <button type="button" className="btn btn-outline btn-sm" aria-expanded={discountsExpanded}
-                        onClick={() => setDiscountsExpanded((expanded) => !expanded)}>
-                        {discountsExpanded ? "Свернуть список" : `Показать все (${matchingPrices.length})`}
-                      </button>
-                    )}
+                                  {item.basePrice > 0 && (
+                                    <div className="partner-retail-price">
+                                      <small>Розничная цена</small>
+                                      <span>{money(item.basePrice, item.currency)}</span>
+                                    </div>
+                                  )}
+                                </>}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {matchingPrices.length === 0 && <p>Товары не найдены.</p>}
+                      {matchingPrices.length > 8 && (
+                        <button type="button" className="btn btn-outline btn-sm" aria-expanded={discountsExpanded}
+                          onClick={() => setDiscountsExpanded((expanded) => !expanded)}>
+                          {discountsExpanded ? "Свернуть список" : `Показать все (${matchingPrices.length})`}
+                        </button>
+                      )}
+                    </div>
                   </>}
               </section>
               <PartnerOrders orders={orders} reload={reload} repeat={repeat} />

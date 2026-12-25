@@ -366,7 +366,7 @@
   font: inherit;
 }
 .partner-discount-search input::placeholder { color: #526176; opacity: 1; }
-.partner-discount-search input:focus { outline: none; }
+.partner-dashboard .partner-discount-search input:focus { outline: none; box-shadow: none; }
 .partner-discount-panel { container-type: inline-size; }
 .partner-discount-list { margin: 6px 0 16px; padding: 0; list-style: none; }
 .partner-discount-list li {
@@ -475,4 +475,68 @@
 @media (max-width: 550px) {
   .account-admin .account-create, .account-admin .account-create button,
   .account-admin button[type=submit] { width: 100%; }
+}
+.partner-dashboard-header {
+  background: linear-gradient(105deg, #0d233bea 20%, #112c45b8 65%, #112c4555),
+    url('/images/partnership/ethereum-interior-v2.webp') center 53% / cover;
+}
+.discount-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: clamp(16px, 3vw, 28px);
+  border-radius: 18px;
+  color: #123048;
+  background: radial-gradient(ellipse at top right, #c0e8e2, transparent 70%), #eaf3fb;
+}
+.discount-overview > strong {
+  font-size: clamp(30px, 4vw, 50px);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  color: #056352;
+}
+.discount-overview b { font-size: 18px; }
+.discount-overview p { margin: 4px 0 0; color: #40586b; }
+.price-switch { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+.price-switch button, .account-admin .discount-quick {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  border: 1px solid #c7d7e4;
+  color: #143859;
+  background: white;
+  cursor: pointer;
+}
+.price-switch span { margin-left: 8px; }
+.price-switch button:is(:hover,[aria-expanded=true]), .account-admin .discount-quick:hover {
+  background: #123651;
+  color: white;
+}
+@container (max-width: 600px) {
+  .price-switch button { flex: 1 1 auto; }
+}
+.account-admin .portal-discounts {
+  border: 1px solid #d6e3ed;
+  border-radius: 18px;
+  padding: 10px clamp(10px, 2vw, 20px);
+  background: #f5f9fc;
+  color: #153551;
+  container-type: inline-size;
+}
+.account-admin .discount-quick { margin-bottom: 16px; background: #dbf3ee; color: #06594a; }
+.discount-preview { margin: 16px 0 6px; }
+.discount-preview .discount-overview { margin: 8px 0; padding: 16px; }
+.discount-preview .discount-overview strong { font-size: 28px; }
+.discount-preview summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.discount-preview ul { margin: 0; padding: 0 10px; max-height: 280px; overflow: auto; }
+.discount-preview li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #d4e2eb; overflow-wrap:anywhere; }
+.discount-preview li b { white-space:nowrap; color:#056352; }
+.discount-warning { color:#8b4813; margin-top:12px; }
+@container (max-width: 520px) {
+  .portal-discount-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .portal-discount-row select { grid-column: 1 / -1; }
 }
