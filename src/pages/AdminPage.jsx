@@ -528,6 +528,7 @@ const AdminPageInner = () => {
       if (Array.isArray(prods)) {
         setCatalogList(prods);
         updateProducts(prods);
+        return prods;
       }
     } catch (err) {
       console.error(err);
@@ -4136,8 +4137,8 @@ const AdminPageInner = () => {
             <div className="admin-view excel-view">
               <div className="view-header">
                 <div>
-                  <h2 className="view-title">Excel</h2>
-                  <p className="view-subtitle">Экспорт, редактирование и безопасный импорт каталога в Microsoft Excel (.xlsx)</p>
+                  <h2 className="view-title">Импорт и экспорт Excel</h2>
+
                 </div>
               </div>
 

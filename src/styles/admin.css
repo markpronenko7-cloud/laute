@@ -3098,8 +3098,6 @@
 
 .admin-layout .regional-import { gap:14px; margin-bottom:24px; min-width:0; }
 .admin-layout .regional-import p { margin:0; line-height:1.55; }
-.regional-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; overflow-wrap:anywhere; }
-.admin-layout .regional-actions select { width:auto; max-width:100%; }
 .regional-import th { position:sticky; top:0; background:var(--adm-surface, white); }
 .price-mapping { padding:16px; border:1px solid var(--adm-border,#dce2e7); border-radius:12px; min-width:0; }
 .price-mapping legend { padding:0 6px; font-weight:600; }

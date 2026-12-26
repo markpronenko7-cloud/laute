@@ -669,9 +669,14 @@ function normalizeProduct(p) {
 }
 
 export async function saveRegionalCatalog(region, rows) {
-  const result = await callSupabaseRpc('laute_import_regional_catalog', {
-    p_token:getAuthToken(), p_region:region, p_rows:rows
-  });
+  const token=getAuthToken();
+  const result = region==='both'
+    ? await callSupabaseRpc('laute_publish_russian_catalogs', {
+        p_token:token, p_siberia:rows.siberia, p_moscow:rows.moscow
+      })
+    : await callSupabaseRpc('laute_import_regional_catalog', {
+        p_token:token, p_region:region, p_rows:rows
+      });
   if (!result?.success) throw Error(result?.error || 'Региональный каталог не сохранён');
   return result;
 }

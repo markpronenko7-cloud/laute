@@ -1,6 +1,6 @@
 import { inspectTable, workbookTables } from '../src/utils/priceList.js';
 import { linkPhotos } from '../src/utils/priceListPhotos.js';
-import { readRegionalRows, previewRegion, regionalProduct } from '../src/utils/regionalCatalog.js';
+import { publicationPreview, checkPublished, readRegionalRows, previewRegion, regionalProduct } from '../src/utils/regionalCatalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,6 +48,23 @@ test('Региональные цены, бренды и скрытие не м�
   assert.equal(regionalProduct(p,'siberia').brand,'LAUTE');
   assert.throws(()=>previewRegion([base],[rows[0],rows[0]],'kz'),/повторный/);
   assert.throws(()=>previewRegion([base],[{...rows[0],currency:'USD'}],'kz'),/KZT/);
+});
+
+test('Публикация двух регионов проверяет каждый артикул и не скрывает товары при ошибках',()=>{
+  const parsed={rows:[{article:'ONE',name:'Товар',category:'Краны',price:'12.50'}],issues:[]};
+  const {batches,added,count}=publicationPreview([],parsed,'both');
+  assert.equal(added,1);
+  assert.equal(count,1);
+  assert.equal(checkPublished([],batches),false);
+  const product={article:'ONE',regionalCatalog:{moscow:batches.moscow[0].patch}};
+  assert.equal(checkPublished([product],batches),false);
+  product.regionalCatalog.siberia={...batches.siberia[0].patch,price:100};
+  assert.equal(checkPublished([product],batches),false);
+  product.regionalCatalog.siberia=batches.siberia[0].patch;
+  assert.equal(checkPublished([product],batches),true);
+  const invalid=publicationPreview([{article:'KEEP',status:'АКТИВЕН'}],{...parsed,issues:['нет артикула']},'both',true);
+  assert.equal(invalid.hidden,0);
+  assert.equal(invalid.count,1);
 });
 
 test('Старый прайс — выбирает лист, РРЦ и категории, не путает НСК и МСК',()=>{

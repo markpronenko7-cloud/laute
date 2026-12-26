@@ -12,7 +12,7 @@ export function PhotoChoice({options,selected,onSelect}) {
   },[options]);
   if (!options?.length) return '—';
   return <div style={{display:'flex',gap:4}}>{options.map((p,i)=>
-    <button key={i} type="button" title={'Фото из строки '+p.line} onClick={()=>onSelect(p.line)}
+    <button key={i} type="button" aria-pressed={(selected ?? options[0].line)===p.line} title={'Фото из строки '+p.line} onClick={()=>onSelect(p.line)}
       style={{background:'white',padding:2,borderRadius:6,border:options.length>1 && (selected ?? options[0].line)===p.line?'2px solid #1972cd':'2px solid transparent'}}>
       <img width="46" height="46" style={{objectFit:'contain'}} src={urls[i]} loading="lazy" alt={'Строка '+p.line}/>
     </button>)}</div>;
@@ -36,7 +36,7 @@ export default function PriceListMapping({file,update,invalid}) {
     update({table:{...table,columns:next}});
   }
   return <fieldset className="price-mapping">
-    <legend>Как прочитана таблица</legend>
+    <legend>Столбцы файла</legend>
     <div className="price-fields">
       <label>Лист<select value={table.name} onChange={e=>update({table:tables.find(t=>t.name===e.target.value),brand:undefined,category:''})}>
         {tables.map(t=><option key={t.name}>{t.name}</option>)}

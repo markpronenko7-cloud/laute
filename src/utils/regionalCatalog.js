@@ -145,6 +145,40 @@ export function previewRegion(products, rows, region, replace=false, issues=null
   return changes;
 }
 
+export function publicationPreview(products, parsed, target, replace = false) {
+  const regions=target==='both'?['siberia','moscow']:[target];
+  const issues=[...parsed.issues];
+  const batches={};
+  for (const id of regions) {
+    const errors=[];
+    batches[id]=previewRegion(products,parsed.rows,id,replace,errors);
+    issues.push(...errors);
+  }
+  // With incomplete data never implicitly hide other articles, in either region.
+  if (issues.length && replace) return publicationPreview(products,parsed,target,false);
+  const hidden=new Set(), added=new Set(), articles=new Set();
+  for (const list of Object.values(batches)) {
+    for (const {article,before,after} of list) {
+      articles.add(article);
+      if (!before) added.add(article);
+      if (before?.status!=='СКРЫТ' && after.status==='СКРЫТ') hidden.add(article);
+    }
+  }
+  return {batches,issues:[...new Set(issues)],count:articles.size,added:added.size,hidden:hidden.size};
+}
+
+export function checkPublished(products,batches) {
+  if (!Array.isArray(products)) return false;
+  const bySku=new Map(products.map(p=>[clean(p.article).toUpperCase(),p]));
+  return Object.entries(batches).every(([id,rows])=>rows.every(({article,patch})=>{
+    const product=bySku.get(article);
+    if (!product) return false;
+    const saved=product.regionalCatalog?.[id] || {};
+    return Object.keys(saved).length===Object.keys(patch).length &&
+      Object.entries(patch).every(([field,value])=>saved[field]===value);
+  }));
+}
+
 export function exportRegion(products,region) {
   return products.map(base=>{
     const p=regionalProduct(base,region);
