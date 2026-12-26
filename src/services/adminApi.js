@@ -1382,14 +1382,14 @@ export const exportStockToExcel = async (warehouseId = 'all') => {
   return true;
 };
 
-export const validateStockExcelFile = async (file, warehouseId) => {
+export const validateStockExcelFile = async (file, warehouseId, onlyWarehouse = '') => {
   const [warehouses, products, stockList] = await Promise.all([
     fetchWarehouses(true),
     fetchProducts(true, true),
     fetchWarehouseStock(null, null, true)
   ]);
   const targetWh = warehouseId === 'all' ? 'all' : (warehouses.find(w => w.id === warehouseId) || warehouseId);
-  return await clientParseStockExcel(file, targetWh, products, stockList, warehouses);
+  return await clientParseStockExcel(file, targetWh, products, stockList, warehouses, onlyWarehouse);
 };
 
 export const commitStockExcelImport = async (warehouseId, diffList, mode = 'partial') => {

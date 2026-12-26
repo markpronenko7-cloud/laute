@@ -3101,3 +3101,11 @@
 .regional-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; overflow-wrap:anywhere; }
 .admin-layout .regional-actions select { width:auto; max-width:100%; }
 .regional-import th { position:sticky; top:0; background:var(--adm-surface, white); }
+.price-mapping { padding:16px; border:1px solid var(--adm-border,#dce2e7); border-radius:12px; min-width:0; }
+.price-mapping legend { padding:0 6px; font-weight:600; }
+.price-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; }
+.price-fields label { display:grid; gap:5px; font-size:13px; min-width:0; }
+.price-fields :is(input,select) { border:1px solid #d5dce2; border-radius:8px; background:white; padding:9px; color:#152435; width:100%; min-width:0; text-overflow:ellipsis; }
+.price-mapping summary { cursor:pointer; padding:12px 0 4px; font-weight:500; }
+.regional-import .admin-table td { white-space:normal; min-width:100px; }
+.regional-import .admin-table td:nth-child(3) { min-width:220px; }

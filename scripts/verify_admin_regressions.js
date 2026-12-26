@@ -1,3 +1,5 @@
+import { inspectTable, workbookTables } from '../src/utils/priceList.js';
+import { linkPhotos } from '../src/utils/priceListPhotos.js';
 import { readRegionalRows, previewRegion, regionalProduct } from '../src/utils/regionalCatalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,6 +48,46 @@ test('Региональные цены, бренды и скрытие не м�
   assert.equal(regionalProduct(p,'siberia').brand,'LAUTE');
   assert.throws(()=>previewRegion([base],[rows[0],rows[0]],'kz'),/повторный/);
   assert.throws(()=>previewRegion([base],[{...rows[0],currency:'USD'}],'kz'),/KZT/);
+});
+
+test('Старый прайс — выбирает лист, РРЦ и категории, не путает НСК и МСК',()=>{
+  const book=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Инструкция'],['Артикул']]),'Введение');
+  const row=['Кухонный смеситель','QA-1','хром','',391.226,320,18,'51-100 шт.'];
+  const matrix=[[],[],[],[],['Скидка',0],['Название','Артикул','описание','фото','ррц','ваша цена','НСК','МСК'],row,row];
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(matrix),'Aloute');
+  const [table]=workbookTables(book);
+  assert.equal(table.start,6);
+  assert.equal(table.columns.price,4);
+  const result=readRegionalRows(table.matrix,'Прайс НСК МСК.xlsx',table.name,{table});
+  assert.deepEqual(result.candidates,['siberia','moscow']);
+  assert.equal(result.detected,'');
+  assert.equal(result.rows.length,1);
+  assert.equal(result.rows[0].brand,'ALOUTE');
+  assert.equal(result.rows[0].category,'Кухонные смесители');
+  assert.equal(result.rows[0].price,'391.23');
+  const options=linkPhotos(result.rows,result.duplicates,[1,7,8].map(line=>({line,column:3,file:{}})),3);
+  assert.equal(options.photos.get('QA-1').length,2);
+  const change=previewRegion([],result.rows,'siberia')[0];
+  const base={...change.after,status:'СКРЫТ',regionalCatalog:{siberia:change.patch}};
+  assert.equal(previewRegion([base],result.rows,'moscow')[0].after.status,'АКТИВЕН');
+  assert.throws(()=>readRegionalRows([...matrix,[...row.slice(0,4),500]],'НСК.xlsx','Aloute'),/разные данные/);
+});
+
+test('Выбор столбцов, прайс без заголовков и частичное обновление',()=>{
+  const matrix=[['QA-1',199],['QA-2',245]];
+  const table=inspectTable(matrix,new Set(['QA-1']));
+  const {rows}=readRegionalRows(matrix,'Сибирь.xlsx','Товары',{table});
+  const issues=[];
+  const changes=previewRegion([{article:'QA-1'},{article:'QA-3'}],rows,'siberia',true,issues);
+  assert.equal(issues.length,1);
+  assert.equal(changes.length,1);
+  assert.equal(changes[0].after.price,199);
+  const unknown=[['Код товара','Цена А','Цена Б'],['QA-1',100,200]];
+  const manual=inspectTable(unknown);
+  assert.throws(()=>readRegionalRows(unknown,'','',{table:manual}),/несколько цен/);
+  manual.columns.price=2;
+  assert.equal(readRegionalRows(unknown,'','',{table:manual}).rows[0].price,'200');
 });
 
 const headings = ['Артикул (SKU) *', 'Название товара *', 'Категория *', 'Цена *'];
@@ -207,6 +249,12 @@ test('Складской Excel: неверное количество откло
   try {
     const warehouses = [{ id: 'qa-wh', name: 'Тестовый склад' }];
     const products = [{ article: 'QA-1', name: 'Тест', category: 'Аэраторы' }];
+    const oldPrice=workbook([['Скидка'],[],['Арт.','НСК','МСК'],['QA-1',5,'51-100 шт.'],['QA-1',5,'51-100 шт.']]);
+    const oldWh=[{id:'novosibirsk',name:'Новосибирск'},{id:'moscow',name:'Москва'}];
+    const partial=await parseStockExcelClient(oldPrice,'all',products,[],oldWh);
+    assert.deepEqual(partial.diffList.map(item=>item.newQuantity),[5]);
+    assert.equal(partial.ranges.length,1);
+    assert.equal(partial.incompleteMatrix,true);
     const single = workbook([['Артикул','Количество'],['QA-1',4]]);
     await assert.rejects(parseStockExcelClient(single,'all',products,[],warehouses),/Выбери склад/);
     const named = workbook([['Артикул','Количество','Склад'],['QA-1',4,'Тестовый склад']]);

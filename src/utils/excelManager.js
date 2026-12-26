@@ -1,3 +1,4 @@
+import { readBook, workbookTables, columnField, key } from './priceList.js';
 import * as XLSX from 'xlsx';
 import { CATEGORY_NAMES, AVAILABLE_CITIES } from '../data/catalogData.js';
 import { classifyProductImages, normalizeImageUrl, detectImageType } from './imageHelper.js';
@@ -875,36 +876,21 @@ export const parseStockQuantity = (value) => {
   return Number.isSafeInteger(quantity) && quantity >= 0 && quantity <= 2147483647 ? quantity : null;
 };
 
-export const parseStockExcelClient = async (file, warehouse, currentProducts, currentStock = [], allWarehouses = []) => {
+export const parseStockExcelClient = async (file, warehouse, currentProducts, currentStock = [], allWarehouses = [], onlyWarehouse = '') => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target.result);
-        const workbook = /\.csv$/i.test(file.name)
-          ? XLSX.read(new TextDecoder().decode(data), {type:'string',raw:true})
-          : XLSX.read(data, { type: 'array' });
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-
-        if (!sheet) {
-          throw new Error('Файл не содержит листов');
-        }
-
-        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-        if (rawRows.length < 2) {
-          throw new Error('Файл Excel пуст или содержит только заголовок');
-        }
-
-        const headers = rawRows[0].map(h => String(h || '').trim().toLowerCase());
-        const skuIdx = headers.findIndex(h => h.includes('артикул') || h.includes('sku'));
-
-        if (skuIdx === -1) {
-          throw new Error('Не найдена колонка "Артикул" или "SKU" в файле');
-        }
-
+        const workbook = readBook(data,file.name || '');
+        const table=workbookTables(workbook,currentProducts,true)[0];
+        const rawRows=table.matrix;
+        if (table.start>=rawRows.length) throw Error('Файл Excel пуст или содержит только заголовок');
+        const headers=table.labels.map(h=>String(h || '').trim().toLowerCase());
+        const skuIdx=table.columns.article;
+        if (skuIdx==null) throw Error('Не удалось определить артикул. Проверь заголовок и выбранный лист.');
         const productsMap = new Map();
-        currentProducts.forEach(p => productsMap.set(p.article, p));
+        currentProducts.forEach(p => productsMap.set(p.article.trim().toUpperCase(), p));
 
         const stockMap = new Map();
         (currentStock || []).forEach(s => {
@@ -923,22 +909,30 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
         // Проверяем, есть ли колонки нескольких складов (Режим B)
         const whColumns = [];
         whList.forEach(wh => {
-          const colIdx = headers.findIndex(h => 
-            h.includes(wh.name.toLowerCase()) || 
-            h.includes(wh.id.toLowerCase())
-          );
+          const aliases=[wh.name,wh.id,wh.city].filter(Boolean).map(key);
+          if (aliases.includes('новосибирск') || aliases.includes('novosibirsk')) aliases.push('нск');
+          if (aliases.includes('москва') || aliases.includes('moscow')) aliases.push('мск');
+          const colIdx=headers.findIndex(h=>!['price','name','article'].includes(columnField(h))
+            && aliases.some(alias=>(' '+key(h)+' ').includes(' '+alias+' ')));
           if (colIdx !== -1) {
             whColumns.push({ colIdx, warehouse: wh });
           }
         });
 
+        if (new Set(whColumns.map(c=>c.colIdx)).size!==whColumns.length) throw Error('Одна колонка соответствует нескольким складам. Уточни названия.');
+        if (onlyWarehouse && whColumns.length) {
+          const selected=whColumns.find(c=>c.warehouse.id===onlyWarehouse);
+          if (!selected) throw Error('В таблице нет колонки выбранного склада.');
+          whColumns.splice(0,whColumns.length,selected);
+        }
         const isMultiWh = whColumns.length > 0;
         let singleQtyIdx = -1;
+        if (onlyWarehouse) warehouse=onlyWarehouse;
         let singleWh = typeof warehouse === 'object' && warehouse ? warehouse : whList.find(w=>w.id===warehouse);
         if (!isMultiWh) {
           const location = headers.indexOf('склад');
           if (location >= 0) {
-            for (const row of rawRows.slice(1)) {
+            for (const row of rawRows.slice(table.start)) {
               const value = String(row[location] ?? '').trim().toLowerCase();
               if (!value) continue;
               const match = whList.find(w=>[w.name,w.id].some(v=>v.toLowerCase()===value));
@@ -947,9 +941,7 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
             }
           }
           if (!singleWh) throw Error('Выбери склад перед загрузкой таблицы с одной колонкой количества.');
-          singleQtyIdx = headers.findIndex(h => 
-            h.includes('количество') || h.includes('остаток') || h.includes('кол-во') || h.includes('qty')
-          );
+          singleQtyIdx = table.columns.quantity ?? -1;
           if (singleQtyIdx === -1) {
             throw new Error('Не найдены колонки складов или колонка "Количество" в файле');
           }
@@ -957,26 +949,26 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
 
         const diffList = [];
         const errors = [];
-        const seenSkus = new Set();
+        const seenSkus = new Map();
+        const ranges = [];
         const now = new Date().toISOString();
 
-        for (let i = 1; i < rawRows.length; i++) {
+        for (let i = table.start; i < rawRows.length; i++) {
           const row = rawRows[i];
           if (!row || row.length === 0) continue;
 
-          const skuRaw = row[skuIdx];
-          const sku = String(skuRaw || '').trim();
-          if (!sku) continue;
-
+          const sku=String(row[skuIdx] ?? '').trim().toUpperCase();
+          if (!sku || columnField(sku)==='article' && key(row[skuIdx])===key(headers[skuIdx])) continue;
+          const values=JSON.stringify(isMultiWh?whColumns.map(c=>row[c.colIdx]):row[singleQtyIdx]);
           if (seenSkus.has(sku)) {
-            errors.push({ row: i + 1, sku, message: `Повторяющийся артикул ${sku} в файле` });
+            if (seenSkus.get(sku)!==values) errors.push({row:i+1,sku,message:'Разные остатки у повторного артикула'});
             continue;
           }
-          seenSkus.add(sku);
+          seenSkus.set(sku,values);
 
           const product = productsMap.get(sku);
           if (!product) {
-            errors.push({ row: i + 1, sku, message: `Артикул ${sku} не найден в номенклатуре LAUTE` });
+            errors.push({ row: i + 1, sku, message: `Артикул ${sku} не найден. Сначала опубликуй товар в каталоге` });
             continue;
           }
 
@@ -986,6 +978,10 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
               const val = row[colIdx];
               if (val === null || val === undefined || val === '') return; // Пропускаем пустые (без изменений)
 
+              if (/^(?:\d+\s*[-–—]\s*\d+|(?:более|менее|от|до|>|<)\s*\d+)\s*(?:шт\.?)?$/i.test(String(val).trim())) {
+                ranges.push({sku,row:i+1,warehouse:wh.name,value:String(val)});
+                return;
+              }
               const qty = parseStockQuantity(val);
               if (qty === null) {
                 errors.push({ row: i + 1, sku, message: `Некорректное число для склада ${wh.name}: "${val}". Нужно неотрицательное целое число.` });
@@ -1039,8 +1035,9 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
 
         resolve({
           isMultiWarehouse: isMultiWh,
-          warehouseId: isMultiWh ? 'all' : singleWh.id,
-          incompleteMatrix: isMultiWh && whColumns.length < whList.length,
+          warehouseId: isMultiWh ? (onlyWarehouse || 'all') : singleWh.id,
+          ranges,
+          incompleteMatrix: ranges.length>0 || (isMultiWh && whColumns.length < whList.length),
           warehouseName: isMultiWh ? whColumns.map(c=>c.warehouse.name).join(', ') : singleWh.name,
           totalRows: diffList.length + errors.length,
           validCount: diffList.length,

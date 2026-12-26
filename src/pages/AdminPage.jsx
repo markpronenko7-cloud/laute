@@ -406,6 +406,7 @@ const AdminPageInner = () => {
   const [excelMediaProgress, setExcelMediaProgress] = useState('');
   const [excelCommitStats, setExcelCommitStats] = useState(null);
   const fileInputRef = useRef(null);
+  const regionalImportRef = useRef(null);
 
   // Media State
   const [photoPage, setPhotoPage] = useState('');
@@ -1351,8 +1352,8 @@ const AdminPageInner = () => {
     if (!file) return;
     e.target.value = '';
     try {
-      const target = excelSelectedWarehouseId || (activeTab === 'excel' ? 'all' : selectedWarehouseId);
-      const result = await validateStockExcelFile(file, target);
+      const target = activeTab === 'excel' ? 'all' : (excelSelectedWarehouseId || selectedWarehouseId);
+      const result = await validateStockExcelFile(file, target, activeTab==='excel' ? excelSelectedWarehouseId : '');
       if (result) {
         setStockExcelDiff(result);
         setStockExcelMode('partial');
@@ -4140,7 +4141,7 @@ const AdminPageInner = () => {
                 </div>
               </div>
 
-              <RegionalImport demo={isDemoMode} refresh={loadCatalogData} notify={showNotice} />
+              <RegionalImport ref={regionalImportRef} demo={isDemoMode} refresh={loadCatalogData} notify={showNotice} />
               <h3>Общий каталог и остатки</h3>
               <div className="excel-cards-row">
                 {/* 1. Template */}
@@ -4220,7 +4221,10 @@ const AdminPageInner = () => {
 
                       try {
                         const result = await validateExcelFile(file);
-                        setValidationResult(result);
+                        if (!result.success && !result.validRows?.length && /\.(xlsx?|csv)$/i.test(file.name)) {
+                          regionalImportRef.current?.open(file);
+                          showNotice('Проверь столбцы и регион в блоке «Каталог по регионам».');
+                        } else setValidationResult(result);
                       } catch (err) {
                         showNotice(err.message, 'error');
                       } finally {
@@ -6863,6 +6867,10 @@ const AdminPageInner = () => {
                 <span className="diff-chip info">Выбран склад: {stockExcelDiff.warehouseName}</span>
               </div>
 
+              {!!stockExcelDiff.ranges?.length && <details>
+                <summary>Пропущены неточные остатки ({stockExcelDiff.ranges.length}). Обновятся только точные числа.</summary>
+                <ul style={{maxHeight:160,overflow:'auto'}}>{stockExcelDiff.ranges.map(r=><li key={r.row+'-'+r.warehouse}>{r.sku} · {r.warehouse} · {r.value}</li>)}</ul>
+              </details>}
               {/* Errors List */}
               {stockExcelDiff.errors && stockExcelDiff.errors.length > 0 && (
                 <div className="excel-diff-errors-box">
