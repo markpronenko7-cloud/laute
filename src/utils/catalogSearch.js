@@ -180,9 +180,9 @@ export function searchCatalog(products, value, mode = 'standard', context) {
       if (smart && hasStyleRequest(query) && hasStyleRequest(textOf(product.description,product.name,product.specs))) score+=8;
       if (semantic.has(product)) score+=terms.filter(term=>department.includes(term)).length;
       if (semantic.has(product) && /душ|shower/.test(input) && /душевые системы/.test(department)) score+=5;
-      matches.push({product,score,rank:article === sku ? -1 : priority(product)});
+      matches.push({product,score,rank:priority(product), exactSku:article === sku});
     }
-    return matches.sort((a,b)=>a.rank-b.rank || b.score-a.score).map(match=>match.product);
+    return matches.sort((a,b)=>a.rank-b.rank || Number(b.exactSku)-Number(a.exactSku) || b.score-a.score).map(match=>match.product);
   }
   const exact = ranked(query);
   if (exact.length || !smart) return exact;

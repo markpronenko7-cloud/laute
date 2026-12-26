@@ -1,3 +1,4 @@
+import ProductBrand from '../components/ProductBrand';
 import { usePagePhoto } from '../components/usePagePhoto';
 import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
 import { PageText } from '../components/PageText';
@@ -585,21 +586,6 @@ export const CatalogPage = () => {
                 <option value="moscow">{{ru:'Москва',kz:'Мәскеу',en:'Moscow'}[lang]}</option>
               </select>
             </label>}
-            <label className="brand-picker"><span>{{ru:'Бренд',kz:'Бренд',en:'Brand'}[lang]}</span>
-              <select value={brand} onChange={e=>{
-                const nextBrand = e.target.value;
-                setBrand(nextBrand);
-                navigateTo(catalogRoute({
-                  brand: nextBrand, view: 'products', q: searchQuery.trim(),
-                  collection: selectedCollection, category: selectedCategory === 'all' ? '' : selectedCategory,
-                  subcategory: selectedSubcategory
-                }));
-                setCatalogView('products');
-              }}>
-                <option value="">{{ru:'Все бренды',kz:'Барлық брендтер',en:'All brands'}[lang]}</option>
-                {brands.map(name=><option key={name}>{name}</option>)}
-              </select>
-            </label>
             <CatalogSearchBar candidates={candidates} query={searchQuery} onQuery={updateSearchQuery}
               onSearch={() => {
                 setCatalogView('products');
@@ -759,14 +745,23 @@ export const CatalogPage = () => {
             </div>
           </div>
 
-          {/* Controls Bar */}
-          <button type="button" className="catalog-fold" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
-            {{ru:'Фильтры', kz:'Сүзгілер', en:'Filters'}[lang]}
-            {selectedCategory !== 'all' && catalogView === 'products' && <span>{selectedCategory}</span>}
-            {selectedCollection && <span>{selectedCollection}</span>}
-            <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
-          </button>
-          <div className="catalog-controls-bar">
+          <div className="catalog-tools catalog-refine">
+            <label className="brand-picker"><span>{{ru:'Бренд',kz:'Бренд',en:'Brand'}[lang]}</span>
+              {brand && <ProductBrand name={brand} />}
+              <select value={brand} onChange={e=>{
+                const nextBrand = e.target.value;
+                setBrand(nextBrand);
+                navigateTo(catalogRoute({
+                  brand: nextBrand, view: 'products', q: searchQuery.trim(),
+                  collection: selectedCollection, category: selectedCategory === 'all' ? '' : selectedCategory,
+                  subcategory: selectedSubcategory
+                }));
+                setCatalogView('products');
+              }}>
+                <option value="">{{ru:'Все бренды',kz:'Барлық брендтер',en:'All brands'}[lang]}</option>
+                {brands.map(name=><option key={name}>{name}</option>)}
+              </select>
+            </label>
             {collectionOptions.length > 0 && (
               <label className="catalog-collection-select">
                 <span>{collectionLabel}</span>
@@ -782,7 +777,14 @@ export const CatalogPage = () => {
                 </select>
               </label>
             )}
-
+          </div>
+          <button type="button" className="catalog-fold" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            {{ru:'Фильтры', kz:'Сүзгілер', en:'Filters'}[lang]}
+            {selectedCategory !== 'all' && catalogView === 'products' && <span>{selectedCategory}</span>}
+            {selectedCollection && <span>{selectedCollection}</span>}
+            <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+          </button>
+          <div className="catalog-controls-bar">
             {catalogView === 'products' && availableProductCategories.length > 0 && (
               <div className="mounting-filter-group">
                 <EditableNode as="span" editKey={"catalogpage-11"} kind="text" className="filter-label">
@@ -888,7 +890,7 @@ export const CatalogPage = () => {
                           if (!e.currentTarget.src.endsWith('/laute-logo.png')) e.currentTarget.src = `${baseUrl}laute-logo.png`;
                         }}
                       />
-                      {p.isPopular && <span className="sku-pop-badge">Лидер продаж</span>}
+                      {p.isPopular && <span className="sku-pop-badge">{lang === 'en' ? 'Bestseller' : lang === 'kz' ? 'Хит өнім' : 'Лидер продаж'}</span>}
                       {imgInfo.drawingPhotos.length > 0 && (
                         <img src={imgInfo.drawingPhotos[0]} alt="" loading="lazy" className="sku-drawing-preview"
                           onLoad={e => { e.currentTarget.dataset.ready = 'true'; }} />
@@ -896,9 +898,10 @@ export const CatalogPage = () => {
                     </div>
 
                     <div className="sku-card-content">
+                      <ProductBrand name={productBrand(p)} />
                       <div className="sku-meta-line">
                         <span className="sku-category-tag">{p.category}</span>
-                        <span className="sku-art-badge"><strong>{productBrand(p)}</strong> · {cat.skuLabel || 'АРТ.'} {p.article}</span>
+                        <span className="sku-art-badge">{cat.skuLabel || 'АРТ.'} {p.article}</span>
                       </div>
 
                       <h3 className="sku-card-title" title={displayInfo.title}>

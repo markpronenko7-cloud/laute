@@ -1,3 +1,4 @@
+import ProductBrand from './ProductBrand';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Package, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -172,7 +173,7 @@ export function SmartSearch({ candidates, query, onQuery, onSearch, close, label
       {!!options.length && <p className="smart-count">{answer ? view : count} · {options.length}</p>}
       <div id="smart-results" role="listbox" aria-label={label}>{options.map((p,i)=>{
         return <button role="option" aria-selected={i===active} key={p.article} id={'match-'+i} onClick={()=>choose(p)}>
-          <ResultImage product={p}/><span><b>{productBrand(p)} · {p.article}</b><small>{p.name || p.category}</small>
+          <ResultImage product={p}/><span><ProductBrand name={productBrand(p)} /><b>{p.article}</b><small>{p.name || p.category}</small>
             {answer && <small>{[p.dimensions,p.material,p.name ? '' : p.color].filter(Boolean).join(' · ')}</small>}</span>
           {answer && <ArrowRight size={18}/>}
         </button>;

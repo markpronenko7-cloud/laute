@@ -141,7 +141,7 @@ test('Brand priority preserves SKU matches, relevance and the source order', () 
   const legacy = {article:'Z', name:'Mixer ABC'};
   const items = [other, legacy, prefix];
   assert.deepEqual(searchCatalog(items, ''), [legacy, prefix, other]);
-  assert.deepEqual(searchCatalog(items, 'ABC', 'smart'), [other, prefix, legacy]);
+  assert.deepEqual(searchCatalog(items, 'ABC', 'smart'), [prefix, legacy, other]);
   assert.deepEqual(searchCatalog(items, 'Mixer', 'smart'), [legacy, prefix, other]);
   assert.deepEqual(items, [other, legacy, prefix]);
 });

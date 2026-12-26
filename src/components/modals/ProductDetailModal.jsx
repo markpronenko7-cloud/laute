@@ -1,3 +1,4 @@
+import ProductBrand from '../ProductBrand';
 import { productBrand } from '../../utils/catalogSearch';
 import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useRef, useEffect } from 'react';
@@ -24,12 +25,10 @@ import {
 import { formatCatalogPrice } from '../../utils/catalogPrice';
 import { classifyProductImages, formatProductDisplay } from '../../utils/imageHelper';
 import { getInteriorProductPhoto, getStudioProductPhoto } from '../../data/studioProductPhotos';
-import { buyRoute } from '../../services/whereToBuyApi';
 
 export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) => {
   const {
     openAuthModal,
-    navigateTo, country, selectedCity,
     startComparison,
     addToCart,
     updateCartQuantity,
@@ -281,10 +280,11 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
 
           {/* Right Column: Tabs & Product Info */}
           <div className="product-info-side">
+            <ProductBrand name={productBrand(selectedProduct)} />
             <div className="product-category-crumb">
               <span>{selectedProduct.category}</span>
               <span className="crumb-sep">/</span>
-              <span className="product-article-tag"><strong>{productBrand(selectedProduct)}</strong> · {(pm.art || 'Арт.')} {selectedProduct.article}</span>
+              <span className="product-article-tag">{(pm.art || 'Арт.')} {selectedProduct.article}</span>
             </div>
 
             <h2 className="product-modal-name" id="product-detail-title">{displayInfo.title}</h2>
@@ -304,11 +304,6 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
 
             {/* Modal Actions */}
             <div className="product-actions-footer">
-              <button type="button" className="btn btn-outline btn-full" onClick={() => {
-                const product_url = new URL(`${import.meta.env.BASE_URL}catalog?product=${encodeURIComponent(selectedProduct.article)}`, window.location.origin).href;
-                const destination = buyRoute({ country, city: selectedCity, article: selectedProduct.article, model: selectedProduct.name, product_url });
-                closeProductModal(); navigateTo(destination);
-              }}>{lang === 'en' ? 'Where to buy' : lang === 'kz' ? 'Қайдан сатып алуға болады' : 'Где купить'}</button>
               {quantityInCart > 0 ? (
                 <div style={{ display: 'flex', gap: '10px', width: '100%', flexWrap: 'wrap' }}>
                   <p key={quantityInCart} className="cart-item-confirmation product-cart-confirmation" role="status">
@@ -372,7 +367,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
                 onClick={handleCompareClick}
               >
                 <Scale size={15} />
-                <span>{pm.compare || t?.catalogPage?.compareBtn || 'Сравнить с другой моделью LAUTE'}</span>
+                <span>{pm.compare || t?.catalogPage?.compareBtn || 'Сравнить с другой моделью'}</span>
               </button>
             </div>
 
@@ -413,7 +408,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
             {activeTab === 'specs' && (
               <div className="tab-panel tab-panel-specs">
                 <p className="product-description-text">
-                  {selectedProduct.description || 'Высококачественное сантехническое изделие бренда LAUTE, спроектированное для долговечной безаварийной эксплуатации в европейском стандарте надежности.'}
+                  {selectedProduct.description || [productBrand(selectedProduct), selectedProduct.name].filter(Boolean).join(" · ")}
                 </p>
 
                 <div className="product-specs-sheet">
