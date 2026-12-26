@@ -3095,3 +3095,9 @@
 .admin-nav-group { margin-bottom: 18px; }
 .admin-nav-group h2 { margin: 0 16px 8px; color: var(--adm-text-muted); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
 .admin-nav-empty { padding: 16px; color: var(--adm-text-muted); font-size: 13px; }
+
+.admin-layout .regional-import { gap:14px; margin-bottom:24px; min-width:0; }
+.admin-layout .regional-import p { margin:0; line-height:1.55; }
+.regional-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; overflow-wrap:anywhere; }
+.admin-layout .regional-actions select { width:auto; max-width:100%; }
+.regional-import th { position:sticky; top:0; background:var(--adm-surface, white); }

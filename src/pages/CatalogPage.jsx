@@ -62,7 +62,7 @@ export const CatalogPage = () => {
     navigateTo,
     openPartnerModal, 
     openAuthModal, 
-    products, 
+    products, region, setRegion,
     getProductPrice,
     getProductCurrency,
     partnerAccount,
@@ -643,6 +643,13 @@ export const CatalogPage = () => {
       <EditableSection sectionKey="catalog-3" className="catalog-main-section">
         <div className="container">
           {/* View switcher + Cart summary bar */}
+          {['siberia','moscow'].includes(region) && <label style={{display:'flex',gap:12,alignItems:'center',marginBottom:16}}>
+            {{ru:'Регион каталога',kz:'Каталог аймағы',en:'Catalog region'}[lang]}
+            <select style={{padding:'8px 14px',border:'1px solid #ccd4da',borderRadius:10,background:'white',color:'#223'}} value={region} onChange={e=>setRegion(e.target.value)}>
+              <option value="siberia">{{ru:'Сибирь',kz:'Сібір',en:'Siberia'}[lang]}</option>
+              <option value="moscow">{{ru:'Москва',kz:'Мәскеу',en:'Moscow'}[lang]}</option>
+            </select>
+          </label>}
           <div className="catalog-view-switcher-bar" ref={catalogToolbar} tabIndex={-1}>
             <div className="view-toggle-group">
               <EditableNode as="button" editKey={"catalogpage-9"} kind="button"

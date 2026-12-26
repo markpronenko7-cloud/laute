@@ -1,3 +1,4 @@
+import { readRegionalRows, previewRegion, regionalProduct } from '../src/utils/regionalCatalog.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,6 +21,33 @@ const workbook = rows => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Товары');
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
 };
+test('Региональный импорт распознаёт регион и блокирует смешанные таблицы и общий импорт',async()=>{
+  const table=[['Артикул','Регион','Цена'],['A','Алматы','1 250,50']];
+  assert.equal(readRegionalRows(table,'Казахстан.xlsx').detected,'kz');
+  assert.equal(readRegionalRows([['SKU'],['A']],'price_USA.csv').detected,'usa');
+  assert.equal(readRegionalRows([['SKU'],['A']],'file.xlsx','Новосибирск').detected,'siberia');
+  assert.throws(()=>readRegionalRows(table,'Сибирь.xlsx'),/разные регионы/);
+  const validation=await parseAndValidateExcelFile(workbook(table));
+  assert.match(validation.errors[0].message,/каталог региона/);
+});
+
+test('Региональные цены, бренды и скрытие не меняют другие витрины',()=>{
+  const base={article:'A',brand:'LAUTE',price:50,currency:'RUB',status:'АКТИВЕН'};
+  const rows=readRegionalRows([['SKU','Бренд','Цена'],['A','Test','1 250,50'],['C','New',20]]).rows;
+  assert.throws(()=>previewRegion([base],rows,'kz'),/категория/);
+  Object.assign(rows[1],{name:'Тест',category:'Краны'});
+  const changes=previewRegion([base,{...base,article:'B'}],rows,'kz',true);
+  assert.equal(changes[1].after.status,'АКТИВЕН');
+  assert.equal(changes[2].after.status,'СКРЫТ');
+  const p={...base,regionalCatalog:{kz:changes[0].patch}};
+  assert.equal(regionalProduct(p,'almaty').price,1250.5);
+  assert.equal(regionalProduct(p,'kz').brand,'Test');
+  assert.equal(regionalProduct(p,'siberia').price,50);
+  assert.equal(regionalProduct(p,'siberia').brand,'LAUTE');
+  assert.throws(()=>previewRegion([base],[rows[0],rows[0]],'kz'),/повторный/);
+  assert.throws(()=>previewRegion([base],[{...rows[0],currency:'USD'}],'kz'),/KZT/);
+});
+
 const headings = ['Артикул (SKU) *', 'Название товара *', 'Категория *', 'Цена *'];
 
 test('Публичная цена применяется только в регионе с той же валютой', () => {
@@ -179,6 +207,10 @@ test('Складской Excel: неверное количество откло
   try {
     const warehouses = [{ id: 'qa-wh', name: 'Тестовый склад' }];
     const products = [{ article: 'QA-1', name: 'Тест', category: 'Аэраторы' }];
+    const single = workbook([['Артикул','Количество'],['QA-1',4]]);
+    await assert.rejects(parseStockExcelClient(single,'all',products,[],warehouses),/Выбери склад/);
+    const named = workbook([['Артикул','Количество','Склад'],['QA-1',4,'Тестовый склад']]);
+    assert.equal((await parseStockExcelClient(named,'all',products,[],warehouses)).warehouseId,'qa-wh');
     for (const heading of ['Количество', 'Тестовый склад']) {
       for (const qty of [-3, 1.5, '-3', '1.5', '12oops', '1e3', 'Infinity', '2147483648', '9007199254740992']) {
         const result = await parseStockExcelClient(workbook([['Артикул', heading], ['QA-1', qty]]), warehouses[0], products, [], warehouses);

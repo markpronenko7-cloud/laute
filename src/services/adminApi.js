@@ -629,6 +629,7 @@ function normalizeProduct(p) {
 
   return {
     ...raw,
+    regionalCatalog: p.regional_catalog || {},
     article,
     imageSlotsExplicit: raw.imageSlotsExplicit ?? p.imageSlotsExplicit ?? false,
     name: p.name || raw.name || '',
@@ -665,6 +666,14 @@ function normalizeProduct(p) {
     url: p.url || raw.url || '',
     updatedAt: p.updated_at || raw.updatedAt || new Date().toISOString()
   };
+}
+
+export async function saveRegionalCatalog(region, rows) {
+  const result = await callSupabaseRpc('laute_import_regional_catalog', {
+    p_token:getAuthToken(), p_region:region, p_rows:rows
+  });
+  if (!result?.success) throw Error(result?.error || 'Региональный каталог не сохранён');
+  return result;
 }
 
 export const fetchProducts = async (includeHidden = true, strict = false) => {
@@ -1375,9 +1384,9 @@ export const exportStockToExcel = async (warehouseId = 'all') => {
 
 export const validateStockExcelFile = async (file, warehouseId) => {
   const [warehouses, products, stockList] = await Promise.all([
-    fetchWarehouses(),
-    fetchProducts(true),
-    fetchWarehouseStock()
+    fetchWarehouses(true),
+    fetchProducts(true, true),
+    fetchWarehouseStock(null, null, true)
   ]);
   const targetWh = warehouseId === 'all' ? 'all' : (warehouses.find(w => w.id === warehouseId) || warehouseId);
   return await clientParseStockExcel(file, targetWh, products, stockList, warehouses);

@@ -270,6 +270,9 @@ export const parseAndValidateExcelFile = async (file, currentProducts = [], { pu
           }
         }
 
+        if (rawSheetArray[headerRowOffset]?.some(h=>/^(регион|region)$/i.test(String(h).trim()))) {
+          throw Error('Для файла с колонкой «Регион» выбери «Загрузить каталог региона».');
+        }
         const rawRows = XLSX.utils.sheet_to_json(worksheet, { range: headerRowOffset, defval: '' });
 
         if (!rawRows || rawRows.length === 0) {
@@ -878,7 +881,9 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
     reader.onload = (e) => {
       try {
         const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
+        const workbook = /\.csv$/i.test(file.name)
+          ? XLSX.read(new TextDecoder().decode(data), {type:'string',raw:true})
+          : XLSX.read(data, { type: 'array' });
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
 
@@ -929,11 +934,19 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
 
         const isMultiWh = whColumns.length > 0;
         let singleQtyIdx = -1;
-        let singleWh = (typeof warehouse === 'object' && warehouse !== null)
-          ? warehouse
-          : (whList.find(w => w.id === String(warehouse)) || whList[0] || { id: 'almaty', name: 'Алматы' });
-
+        let singleWh = typeof warehouse === 'object' && warehouse ? warehouse : whList.find(w=>w.id===warehouse);
         if (!isMultiWh) {
+          const location = headers.indexOf('склад');
+          if (location >= 0) {
+            for (const row of rawRows.slice(1)) {
+              const value = String(row[location] ?? '').trim().toLowerCase();
+              if (!value) continue;
+              const match = whList.find(w=>[w.name,w.id].some(v=>v.toLowerCase()===value));
+              if (!match || (singleWh && singleWh.id!==match.id)) throw Error('Проверь склад в таблице и выбранный склад.');
+              singleWh = match;
+            }
+          }
+          if (!singleWh) throw Error('Выбери склад перед загрузкой таблицы с одной колонкой количества.');
           singleQtyIdx = headers.findIndex(h => 
             h.includes('количество') || h.includes('остаток') || h.includes('кол-во') || h.includes('qty')
           );
@@ -1027,7 +1040,8 @@ export const parseStockExcelClient = async (file, warehouse, currentProducts, cu
         resolve({
           isMultiWarehouse: isMultiWh,
           warehouseId: isMultiWh ? 'all' : singleWh.id,
-          warehouseName: isMultiWh ? 'Все склады' : singleWh.name,
+          incompleteMatrix: isMultiWh && whColumns.length < whList.length,
+          warehouseName: isMultiWh ? whColumns.map(c=>c.warehouse.name).join(', ') : singleWh.name,
           totalRows: diffList.length + errors.length,
           validCount: diffList.length,
           errorCount: errors.length,

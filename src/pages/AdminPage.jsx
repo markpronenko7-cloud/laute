@@ -9,6 +9,7 @@ import { ButtonSettings } from '../components/builder/ButtonSettings';
 import { PartnerManagement } from '../components/partners/PartnerManagement';
 import { getEditableBlocks } from '../utils/pagePublication';
 import { formatCatalogPrice } from '../utils/catalogPrice';
+import RegionalImport from '../components/RegionalImport';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { CATEGORY_NAMES } from '../data/catalogData';
 import { getNavTranslation, getPageSeo, navigationKey } from '../utils/contentSettings';
@@ -132,7 +133,7 @@ import { REGIONS_CONFIG } from '../data/regionsData';
 import { VisualPageBuilder } from '../components/builder/VisualPageBuilder';
 import {
   downloadStockTemplateExcel,
-  parseStockExcelClient,
+
   parseStockQuantity
 } from '../utils/excelManager';
 import '../styles/admin.css';
@@ -255,7 +256,7 @@ export const AdminPage = () => {
 const AdminPageInner = () => {
   const { 
     navigateTo, 
-    products, 
+    baseProducts: products,
     updateProducts, 
     siteContent, 
     setSiteContent, 
@@ -659,6 +660,7 @@ const AdminPageInner = () => {
       loadCategoriesData();
       loadCatalogData();
     } else if (activeTab === 'excel') {
+      loadStockData();
       loadCatalogData();
     } else if (activeTab === 'pages') {
       loadPagesData();
@@ -1347,17 +1349,10 @@ const AdminPageInner = () => {
   const handleStockFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (stockFileInputRef.current) stockFileInputRef.current.value = '';
-
+    e.target.value = '';
     try {
-      let result = null;
-      try {
-        result = await validateStockExcelFile(file, excelSelectedWarehouseId || selectedWarehouseId || 'all');
-      } catch (apiErr) {
-        const activeWh = warehousesList.find(w => w.id === (excelSelectedWarehouseId || selectedWarehouseId)) || null;
-        result = await parseStockExcelClient(file, activeWh, catalogList, stockList, warehousesList);
-      }
-
+      const target = excelSelectedWarehouseId || (activeTab === 'excel' ? 'all' : selectedWarehouseId);
+      const result = await validateStockExcelFile(file, target);
       if (result) {
         setStockExcelDiff(result);
         setStockExcelMode('partial');
@@ -1387,7 +1382,7 @@ const AdminPageInner = () => {
       showNotice(`Остатки склада успешно обновлены из Excel (${stockExcelDiff.diffList.length} поз.)`);
       setIsStockExcelModalOpen(false);
       setStockExcelDiff(null);
-      await loadStockData(selectedWarehouseId);
+      await Promise.all([loadStockData(selectedWarehouseId),reloadStockData()]);
     } catch (err) {
       showNotice(err.message || 'Ошибка применения изменений', 'error');
     } finally {
@@ -4145,7 +4140,8 @@ const AdminPageInner = () => {
                 </div>
               </div>
 
-              {/* 3 Action Cards */}
+              <RegionalImport demo={isDemoMode} refresh={loadCatalogData} notify={showNotice} />
+              <h3>Общий каталог и остатки</h3>
               <div className="excel-cards-row">
                 {/* 1. Template */}
                 <div className="excel-action-card">
@@ -4186,7 +4182,7 @@ const AdminPageInner = () => {
                   <div className="card-top-icon accent">
                     <Upload size={26} />
                   </div>
-                  <h3>Импорт каталога</h3>
+                  <h3>Импорт общего каталога</h3>
                   <form onSubmit={async event => {
                     event.preventDefault();
                     setIsValidatingExcel(true);
@@ -4244,12 +4240,20 @@ const AdminPageInner = () => {
                 </div>
 
                 {/* 4. Warehouse Stock Matrix Template */}
-                <div className="excel-action-card featured" style={{ border: '1px solid var(--adm-accent-blue)' }}>
+                <div className="excel-action-card featured" style={{ order: -1, border: '1px solid var(--adm-accent-blue)' }}>
                   <div className="card-top-icon" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38BDF8' }}>
                     <Layers size={26} />
                   </div>
                   <h3>Остатки складов</h3>
-                  <p>Единый Excel-шаблон со столбцами по всем филиалам ({warehousesList.map(w => w.name).join(', ')}). Позволяет обновлять складские остатки по всей филиальной сети одновременно.</p>
+                  <input hidden ref={stockFileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleStockFileUpload} />
+                  <button type="button" className="admin-btn admin-btn-primary admin-btn-full" onClick={()=>stockFileInputRef.current.click()}>
+                    <Upload size={15}/> Загрузить остатки из файла
+                  </button>
+                  <select className="admin-input" aria-label="Склад для импорта" style={{marginTop:10}} value={excelSelectedWarehouseId} onChange={e=>setExcelSelectedWarehouseId(e.target.value)}>
+                    <option value="">Определить по таблице</option>
+                    {warehousesList.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                  <p>Для одного склада выбери его выше или укажи в колонке «Склад». Для нескольких используй колонки с названиями складов. Пустые ячейки при частичном обновлении пропускаются.</p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 'auto' }}>
                     <button 
                       type="button" 
@@ -6819,6 +6823,7 @@ const AdminPageInner = () => {
                     type="radio"
                     name="stockMode"
                     value="replace"
+                    disabled={stockExcelDiff.incompleteMatrix}
                     checked={stockExcelMode === 'replace'}
                     onChange={() => setStockExcelMode('replace')}
                   />
@@ -6921,6 +6926,7 @@ const AdminPageInner = () => {
                 className="admin-btn admin-btn-success"
                 disabled={
                   isStockExcelConfirming ||
+                  stockExcelDiff.errorCount > 0 ||
                   !stockExcelDiff.diffList ||
                   stockExcelDiff.diffList.length === 0 ||
                   (stockExcelMode === 'replace' && !stockExcelReplaceAgreed)

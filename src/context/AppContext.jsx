@@ -1,3 +1,4 @@
+import { regionalProduct } from '../utils/regionalCatalog';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { translations } from '../i18n/translations';
 import { buyApi, countryForRegion, regionForCountry } from '../services/whereToBuyApi';
@@ -144,7 +145,7 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   // Live Products Catalog synced across Excel -> База -> Каталог
-  const [products, setProducts] = useState(() => {
+  const [baseProducts, setProducts] = useState(() => {
     try {
       const saved = localStorage.getItem('laute_products');
       const wasLoaded = localStorage.getItem('laute_products_loaded_from_backend');
@@ -157,6 +158,8 @@ export const AppProvider = ({ children }) => {
     }
     return DEFAULT_PRODUCTS;
   });
+  const products = useMemo(() => baseProducts.map(p => regionalProduct(p, region))
+    .filter(p => p.status !== 'СКРЫТ'), [baseProducts, region]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   // Warehouses & Stock State
@@ -440,8 +443,9 @@ export const AppProvider = ({ children }) => {
 
   // Синхронизируем позиции корзины с живой номенклатурой каталога (только публичные розничные цены)
   const cartItems = useMemo(() => {
-    return cartRawItems.map((entry) => {
-      const liveProd = products.find(p => p.article === entry.article);
+    const available = new Map(products.map(p=>[p.article,p]));
+    return cartRawItems.filter(entry=>available.has(entry.article)).map((entry) => {
+      const liveProd = available.get(entry.article);
       const rawPrice = Number(getProductPrice(liveProd || entry));
       const hasKnownPrice = Number.isFinite(rawPrice) && rawPrice > 0;
       const qty = Math.max(1, Math.min(9999, parseInt(entry.quantity, 10) || 1));
@@ -705,6 +709,7 @@ export const AppProvider = ({ children }) => {
     reloadSiteContent,
     reloadProducts,
     products,
+    baseProducts,
     partnerAccount, partnerPrices, partnerLoading, partnerError, refreshPartner, logoutPartner, getProductPrice, getProductCurrency,
     updateProducts,
     lastArticle,
