@@ -1,3 +1,4 @@
+import { productBrand } from '../../utils/catalogSearch';
 import { usePresence, exitProps } from '../usePresence';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Plus, X } from 'lucide-react';
@@ -70,7 +71,7 @@ function Comparison({ initialItems, active }) {
             value={query} onChange={event => { setQuery(event.target.value); setCandidate(''); }} />
           <select aria-label="Товар для сравнения" value={nextItem ? candidate : ''} onChange={event => setCandidate(event.target.value)}>
             <option value="">{choices.length ? 'Выбрать товар' : 'Нет подходящих товаров'}</option>
-            {choices.map(item => <option key={item.article} value={item.article}>{item.article} · {item.name}</option>)}
+            {choices.map(item => <option key={item.article} value={item.article}>{productBrand(item)} · {item.article} · {item.name}</option>)}
           </select>
           <button className="btn btn-primary btn-sm" type="submit" disabled={!nextItem}><Plus size={16} /> Добавить</button>
         </form>
@@ -90,7 +91,7 @@ function Comparison({ initialItems, active }) {
                           aria-label={`Убрать ${item.article} из сравнения`}
                           onClick={() => setItems(current => current.filter(product => product.article !== item.article))}><X size={16} /></button>}
                         <img className="compare-th-img" src={getStudioProductPhoto(item, baseUrl) || mainPhoto} alt="" loading="lazy" />
-                        <span className="compare-th-art">Арт. {item.article}</span>
+                        <span className="compare-th-art">{productBrand(item)} · Арт. {item.article}</span>
                         <strong className="compare-th-title">{display.title}</strong>
                         {display.subtitle && <span className="compare-th-sub">{display.subtitle}</span>}
                         <span className="compare-th-price">{price > 0 ? formatCatalogPrice(price, getProductCurrency(item)) : 'По запросу'}</span>

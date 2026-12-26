@@ -1,3 +1,4 @@
+import { productBrand } from '../../utils/catalogSearch';
 import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -283,7 +284,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
             <div className="product-category-crumb">
               <span>{selectedProduct.category}</span>
               <span className="crumb-sep">/</span>
-              <span className="product-article-tag">{(pm.art || 'Арт.')} {selectedProduct.article}</span>
+              <span className="product-article-tag"><strong>{productBrand(selectedProduct)}</strong> · {(pm.art || 'Арт.')} {selectedProduct.article}</span>
             </div>
 
             <h2 className="product-modal-name" id="product-detail-title">{displayInfo.title}</h2>

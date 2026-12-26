@@ -134,3 +134,14 @@ test('Smart search handles natural requests, layouts, typos and similar models w
   assert.deepEqual(find('покажи похожие модели'),[]);
   assert.deepEqual(find('покажи похожие модели','LINK003BY-5').sort(),['BTC103S-2','TRUMP193B-6']);
 });
+
+test('Brand priority preserves SKU matches, relevance and the source order', () => {
+  const other = {article:'ABC', brand:'ALOUTE', name:'Mixer'};
+  const prefix = {article:'ABC1', brand:' laute ', name:'Mixer'};
+  const legacy = {article:'Z', name:'Mixer ABC'};
+  const items = [other, legacy, prefix];
+  assert.deepEqual(searchCatalog(items, ''), [legacy, prefix, other]);
+  assert.deepEqual(searchCatalog(items, 'ABC', 'smart'), [other, prefix, legacy]);
+  assert.deepEqual(searchCatalog(items, 'Mixer', 'smart'), [legacy, prefix, other]);
+  assert.deepEqual(items, [other, legacy, prefix]);
+});

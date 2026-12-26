@@ -24,7 +24,7 @@ import {
 import { classifyProductImages, formatProductDisplay } from '../utils/imageHelper';
 import { formatCatalogPrice } from '../utils/catalogPrice';
 import { getStudioProductPhoto } from '../data/studioProductPhotos';
-import { catalogRoute, collectionKey, collectionName, searchCatalog } from '../utils/catalogSearch';
+import { catalogRoute, collectionKey, collectionName, productBrand, searchCatalog } from '../utils/catalogSearch';
 import { CatalogSearchBar } from '../components/CatalogSearchBar';
 
 import { categoryPhotos, normalizeCategory } from '../utils/categoryPhotos';
@@ -62,7 +62,7 @@ export const CatalogPage = () => {
     navigateTo,
     openPartnerModal, 
     openAuthModal, 
-    products, region, setRegion,
+    products, region, setRegion, country, setCountry, geography,
     getProductPrice,
     getProductCurrency,
     partnerAccount,
@@ -90,7 +90,10 @@ export const CatalogPage = () => {
   const [selectedCategory, setCategory] = useState('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchMode, setSearchMode] = useState('smart');
+  const [requestedBrand, setBrand] = useState('');
+  const [page, setPage] = useState(0);
+  const previousRegion = useRef(region);
+  const grid = useRef(null);
   const [selectedCollection, setSelectedCollection] = useState('');
   const [selectedMounting, setSelectedMounting] = useState('all');
   const catalogToolbar = useRef(null);
@@ -102,10 +105,6 @@ export const CatalogPage = () => {
     setSearchQuery(query);
     if (query.trim()) setCatalogView('products');
   };
-  const clearCollection = () => {
-    setSelectedCollection('');
-    if (routeSearch) navigateTo(catalogRoute({ view: catalogView === 'products' ? 'products' : '' }));
-  };
   const setSelectedCategory = (category, subcategory = '') => {
     setCategory(category);
     setSelectedSubcategory(subcategory);
@@ -115,7 +114,7 @@ export const CatalogPage = () => {
     setSelectedCategory(category, subcategory);
     setSearchQuery('');
     setSelectedCollection('');
-    navigateTo(catalogRoute({ category, subcategory, mode: searchMode === 'smart' ? 'smart' : '' }));
+    navigateTo(catalogRoute({ brand, category, subcategory, mode: 'smart' }));
     focusResults();
   };
 
@@ -403,9 +402,28 @@ export const CatalogPage = () => {
     }
   };
 
-  const activeProducts = useMemo(() => products.filter(p => p.status !== 'СКРЫТ' &&
+  const regionalProducts = useMemo(() => products.filter(p => p.status !== 'СКРЫТ' &&
     !categorySettings.some(c => c.name === p.category && c.isVisible === false)), [products, categorySettings]);
-  const photos = categoryPhotos(activeProducts,categorySettings,pagePhoto);
+  const brands = useMemo(() => [...new Set(regionalProducts.map(productBrand))]
+    .sort((a,b) => a === 'LAUTE' ? -1 : b === 'LAUTE' ? 1 : a.localeCompare(b)), [regionalProducts]);
+  const brand = brands.includes(requestedBrand) ? requestedBrand : '';
+  const activeProducts = useMemo(() => brand
+    ? regionalProducts.filter(p => productBrand(p) === brand) : regionalProducts, [regionalProducts, brand]);
+  const resetFilters = () => {
+    setBrand('');
+    setSelectedCategory('all');
+    setSelectedCollection('');
+    setSelectedMounting('all');
+    setSearchQuery('');
+    navigateTo(catalogRoute({view: catalogView === 'products' ? 'products' : ''}));
+  };
+  useEffect(() => {
+    if (previousRegion.current !== region) {
+      previousRegion.current = region;
+      resetFilters();
+    }
+  }, [region]);
+  const photos = useMemo(() => categoryPhotos(activeProducts, categorySettings, pagePhoto), [activeProducts, categorySettings, pagePhoto]);
   const productCategories = photos.map(entry=>entry.name);
 
   // Show only categories that actually contain products in the current catalog.
@@ -460,8 +478,8 @@ export const CatalogPage = () => {
     return saved ? { ...c, name: saved.name, desc: saved.description || c.desc, order: saved.order ?? 999 } : { ...c, order: 999 };
   }).sort((a,b) => a.order - b.order);
   const subcategoryOptions = orderedCategories.find(c => c.sourceCategory === selectedCategory)?.subcategories || [];
-  const collectionOptions = [...new Map(activeProducts.filter(p => collectionKey(p.collection))
-    .map(p => [collectionKey(p.collection), collectionName(p.collection)])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const collectionOptions = useMemo(() => [...new Map(activeProducts.filter(p => collectionKey(p.collection))
+    .map(p => [collectionKey(p.collection), collectionName(p.collection)])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [activeProducts]);
   const categoriesInCollection = selectedCollection
     ? new Set(activeProducts.filter(p => collectionKey(p.collection) === selectedCollection).map(p => normalizeCategory(p.category)))
     : null;
@@ -474,6 +492,7 @@ export const CatalogPage = () => {
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
     const collection = collectionKey(params.get('collection'));
+    setBrand(params.get('brand') || '');
     const query = params.get('q') || '';
     const hasFilter = collection || query || linkedCategory !== 'all' || params.get('view') === 'products';
     setCatalogView(hasFilter ? 'products' : 'categories');
@@ -481,7 +500,6 @@ export const CatalogPage = () => {
     setSelectedSubcategory(params.get('subcategory') || '');
     setSelectedCollection(collection);
     setSearchQuery(query);
-    setSearchMode(params.get('mode') === 'standard' ? 'standard' : 'smart');
     if (hasFilter) {
       const frame = requestAnimationFrame(() => catalogToolbar.current?.scrollIntoView({ block: 'start', behavior: 'instant' }));
       return () => cancelAnimationFrame(frame);
@@ -505,8 +523,19 @@ export const CatalogPage = () => {
     const matchesCollection = !selectedCollection || collectionKey(p.collection) === selectedCollection;
     return matchesCat && matchesSubcategory && matchesCollection;
   }), [activeProducts, selectedCategory, selectedSubcategory, selectedCollection]);
-  const filteredProducts = useMemo(() => searchCatalog(candidates, searchQuery, searchMode, lastArticle),
-    [candidates, searchQuery, searchMode, lastArticle]);
+  const filteredProducts = useMemo(() => searchCatalog(candidates, searchQuery, 'smart', lastArticle),
+    [candidates, searchQuery, lastArticle]);
+  const pageSize = 24;
+  const pages = Math.ceil(filteredProducts.length / pageSize);
+  useEffect(() => setPage(0), [candidates, searchQuery]);
+  const changePage = index => {
+    setPage(index);
+    grid.current?.focus({preventScroll:true});
+    grid.current?.scrollIntoView({block:'start', behavior:'instant'});
+  };
+  const openCard = (event, action) => {
+    if (!event.target.closest('button,a,input,select,textarea,[contenteditable=true]')) action();
+  };
 
   return (
     <div className="page-wrapper catalog-page" data-view={catalogView}>
@@ -544,19 +573,47 @@ export const CatalogPage = () => {
               )}
             </div>
           </div>
-          <CatalogSearchBar candidates={candidates} query={searchQuery} mode={searchMode} onQuery={updateSearchQuery} onMode={setSearchMode}
-            onSearch={() => {
-              setCatalogView('products');
-              navigateTo(catalogRoute({
-                q: searchQuery.trim(),
-                mode: searchMode,
-                collection: selectedCollection,
-                category: selectedCategory === 'all' ? '' : selectedCategory,
-                subcategory: selectedSubcategory,
-                view: 'products',
-              }));
-              focusResults();
-            }} />
+          <div className="catalog-tools" ref={catalogToolbar} tabIndex={-1}>
+            <label><span>{{ru:'Страна',kz:'Ел',en:'Country'}[lang]}</span>
+              <select value={country} onChange={e=>setCountry(e.target.value)}>
+                {geography.filter(c=>c.kind === 'country').map(c=><option key={c.id} value={c.id}>{c.names?.[lang] || c.names?.ru || c.id}</option>)}
+              </select>
+            </label>
+            {country === 'RU' && <label><span>{{ru:'Регион',kz:'Аймақ',en:'Region'}[lang]}</span>
+              <select value={region} onChange={e=>setRegion(e.target.value)}>
+                <option value="siberia">{{ru:'Сибирь',kz:'Сібір',en:'Siberia'}[lang]}</option>
+                <option value="moscow">{{ru:'Москва',kz:'Мәскеу',en:'Moscow'}[lang]}</option>
+              </select>
+            </label>}
+            <label className="brand-picker"><span>{{ru:'Бренд',kz:'Бренд',en:'Brand'}[lang]}</span>
+              <select value={brand} onChange={e=>{
+                const nextBrand = e.target.value;
+                setBrand(nextBrand);
+                navigateTo(catalogRoute({
+                  brand: nextBrand, view: 'products', q: searchQuery.trim(),
+                  collection: selectedCollection, category: selectedCategory === 'all' ? '' : selectedCategory,
+                  subcategory: selectedSubcategory
+                }));
+                setCatalogView('products');
+              }}>
+                <option value="">{{ru:'Все бренды',kz:'Барлық брендтер',en:'All brands'}[lang]}</option>
+                {brands.map(name=><option key={name}>{name}</option>)}
+              </select>
+            </label>
+            <CatalogSearchBar candidates={candidates} query={searchQuery} onQuery={updateSearchQuery}
+              onSearch={() => {
+                setCatalogView('products');
+                navigateTo(catalogRoute({
+                  brand, q: searchQuery.trim(),
+                  mode: 'smart',
+                  collection: selectedCollection,
+                  category: selectedCategory === 'all' ? '' : selectedCategory,
+                  subcategory: selectedSubcategory,
+                  view: 'products',
+                }));
+                focusResults();
+              }} />
+          </div>
           <div className="catalog-entry">
             <figure className="catalog-feature">
               <a className="catalog-feature-banner" href={baseUrl + catalogRoute({ collection: 'sky' })} onClick={event => {
@@ -643,14 +700,7 @@ export const CatalogPage = () => {
       <EditableSection sectionKey="catalog-3" className="catalog-main-section">
         <div className="container">
           {/* View switcher + Cart summary bar */}
-          {['siberia','moscow'].includes(region) && <label style={{display:'flex',gap:12,alignItems:'center',marginBottom:16}}>
-            {{ru:'Регион каталога',kz:'Каталог аймағы',en:'Catalog region'}[lang]}
-            <select style={{padding:'8px 14px',border:'1px solid #ccd4da',borderRadius:10,background:'white',color:'#223'}} value={region} onChange={e=>setRegion(e.target.value)}>
-              <option value="siberia">{{ru:'Сибирь',kz:'Сібір',en:'Siberia'}[lang]}</option>
-              <option value="moscow">{{ru:'Москва',kz:'Мәскеу',en:'Moscow'}[lang]}</option>
-            </select>
-          </label>}
-          <div className="catalog-view-switcher-bar" ref={catalogToolbar} tabIndex={-1}>
+          <div className="catalog-view-switcher-bar" tabIndex={-1}>
             <div className="view-toggle-group">
               <EditableNode as="button" editKey={"catalogpage-9"} kind="button"
                 type="button"
@@ -662,6 +712,7 @@ export const CatalogPage = () => {
                   setSelectedMounting('all');
                   setSearchQuery('');
                   setSelectedCollection('');
+                  setBrand('');
                   navigateTo('catalog');
                 }}
               >
@@ -678,7 +729,7 @@ export const CatalogPage = () => {
                   setSelectedCategory('all');
                   setSearchQuery('');
                   setSelectedCollection('');
-                  navigateTo(catalogRoute({ view: 'products' }));
+                  navigateTo(catalogRoute({ brand, view: 'products' }));
                 }}
               >
                 <Sparkles size={15} />
@@ -723,7 +774,7 @@ export const CatalogPage = () => {
                   const collection = event.target.value;
                   setSelectedCollection(collection);
                   setCatalogView('products');
-                  navigateTo(catalogRoute({ collection, category: selectedCategory !== 'all' ? selectedCategory : '', subcategory: selectedSubcategory, q: searchQuery.trim(), mode: searchMode === 'smart' ? searchMode : '', view: 'products' }));
+                  navigateTo(catalogRoute({ brand, collection, category: selectedCategory !== 'all' ? selectedCategory : '', subcategory: selectedSubcategory, q: searchQuery.trim(), mode: 'smart', view: 'products' }));
                   focusResults();
                 }}>
                   <option value="">{lang === 'en' ? 'All collections' : lang === 'kz' ? 'Барлық топтама' : 'Все коллекции'}</option>
@@ -814,8 +865,8 @@ export const CatalogPage = () => {
 
           {/* VIEW 1: LIVE PRODUCTS GRID */}
           {catalogView === 'products' && (
-            <div className="live-products-grid">
-              {filteredProducts.map((p) => {
+            <div className="live-products-grid" ref={grid} tabIndex={-1}>
+              {filteredProducts.slice(page * pageSize, (page + 1) * pageSize).map((p) => {
                 const displayInfo = formatProductDisplay(p);
                 const imgInfo = classifyProductImages(p, baseUrl);
                 // Главной фотографией всегда должен быть сам смеситель (imgInfo.mainPhoto отфильтровывает чертежи и коробки)
@@ -826,20 +877,8 @@ export const CatalogPage = () => {
                 const hasKnownPrice = Number.isFinite(rawPrice) && rawPrice > 0;
 
                 return (
-                  <article key={p.article} className="product-sku-card">
-                    <div
-                      className="sku-card-media"
-                      onClick={() => openProductModal(p)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openProductModal(p);
-                        }
-                      }}
-                      aria-label={`${displayInfo.title}, ${p.article}`}
-                    >
+                  <article key={p.article} className="product-sku-card" onClick={e => openCard(e, () => openProductModal(p))}>
+                    <div className="sku-card-media">
                       <img
                         src={mainPhotoSrc}
                         alt={displayInfo.title}
@@ -859,15 +898,11 @@ export const CatalogPage = () => {
                     <div className="sku-card-content">
                       <div className="sku-meta-line">
                         <span className="sku-category-tag">{p.category}</span>
-                        <span className="sku-art-badge">{cat.skuLabel || 'АРТ.'} {p.article}</span>
+                        <span className="sku-art-badge"><strong>{productBrand(p)}</strong> · {cat.skuLabel || 'АРТ.'} {p.article}</span>
                       </div>
 
-                      <h3
-                        className="sku-card-title"
-                        onClick={() => openProductModal(p)}
-                        title={displayInfo.title}
-                      >
-                        {displayInfo.title}
+                      <h3 className="sku-card-title" title={displayInfo.title}>
+                        <button type="button" onClick={() => openProductModal(p)} aria-label={`${displayInfo.title}, ${p.article}`}>{displayInfo.title}</button>
                       </h3>
 
                       {displayInfo.subtitle && (
@@ -929,7 +964,7 @@ export const CatalogPage = () => {
                           })() : (
                             <>
                               <MapPin size={13} color="#64748B" />
-                              <span>Складские остатки: в B2B кабинете</span>
+                              <span>{{ru:'Складские остатки: в B2B кабинете',kz:'Қоймадағы қалдықтар B2B кабинетінде',en:'Stock levels in your B2B account'}[lang]}</span>
                             </>
                           )}
                         </div>
@@ -1006,17 +1041,18 @@ export const CatalogPage = () => {
                 );
               })}
 
+              {pages > 1 && <div className="catalog-pager">
+                <button className="btn btn-outline" disabled={!page} onClick={()=>changePage(page-1)}>{{ru:'Назад',kz:'Артқа',en:'Previous'}[lang]}</button>
+                <span aria-live="polite">{page+1} / {pages}</span>
+                <button className="btn btn-primary" disabled={page+1 >= pages} onClick={()=>changePage(page+1)}>{{ru:'Далее',kz:'Келесі',en:'Next'}[lang]} <ArrowRight size={16}/></button>
+              </div>}
               {filteredProducts.length === 0 && (
                 <div className="empty-catalog-state" style={{ gridColumn: '1 / -1' }}>
                   <EditableNode as="p" editKey={"catalogpage-18"} kind="text">{lang === 'en' ? 'No products match your search.' : lang === 'kz' ? 'Сұраныс бойынша өнім табылмады.' : 'По вашему поисковому запросу товаров не найдено.'}</EditableNode>
                   <EditableNode as="button" editKey={"catalogpage-19"} kind="button"
                     type="button"
                     className="btn btn-outline btn-sm"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setSelectedCategory('all');
-                      clearCollection();
-                    }}
+                    onClick={resetFilters}
                   >
                     {cat.resetFilters || 'Сбросить фильтры'}
                   </EditableNode>
@@ -1029,7 +1065,7 @@ export const CatalogPage = () => {
           {catalogView === 'categories' && (
             <div className="catalog-grid">
               {filteredCategories.map(cItem => (
-                <article key={cItem.id} className="catalog-card">
+                <article key={cItem.id} className="catalog-card" onClick={e => openCard(e, () => openCategory(cItem.sourceCategory))}>
                   <div className={`card-media ${cItem.image ? '' : 'card-media-empty'}`}>
                     {cItem.image && <img data-photo={'category:' + cItem.sourceCategory} src={cItem.image} alt="" className="card-product-img" loading="lazy"
                       onError={({ currentTarget }) => {

@@ -89,7 +89,7 @@ export const HomePage = ({ heroSlidesOverride } = {}) => {
       <NativeSectionGate sectionKey="home-hero"><HeroCarousel slidesOverride={heroSlidesOverride}/></NativeSectionGate>
 
       <NativeSectionGate sectionKey="home-hero"><div className="container home-catalog-search">
-        <CatalogSearchBar query={searchQuery} mode="smart" smartOnly onQuery={setSearchQuery}
+        <CatalogSearchBar query={searchQuery} onQuery={setSearchQuery}
           onSearch={() => navigateTo(catalogRoute({ q: searchQuery.trim(), mode: 'smart' }))} />
       </div></NativeSectionGate>
       {/* 2. ФОТОГРАФИЧЕСКАЯ ГАЛЕРЕЯ «КОЛЛЕКЦИИ LAUTE» */}

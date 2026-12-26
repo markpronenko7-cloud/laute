@@ -149,16 +149,20 @@ export function hasFilterConnection(product) {
     && /(?:подключ[а-я]*|под|для|с)\s+(?:к\s+)?фильтр|фильтрованн[а-я]*\s+(?:вод|канал)|(?:filtered water|filter connection|with filter)|сүзгіге/u.test(text);
 }
 
+// Legacy LAUTE records predate the brand field.
+export const productBrand = product => String(product.brand || '').trim().toUpperCase() || 'LAUTE';
+const priority = product => productBrand(product) === 'LAUTE' ? 0 : 1;
+
 export function searchCatalog(products, value, mode = 'standard', context) {
   const query = normalizeSearch(value).slice(0,180);
-  if (!query) return products;
+  if (!query) return [...products].sort((a,b)=>priority(a)-priority(b));
   const smart = mode === 'smart';
   if (smart && similarRequest(query)) {
     const reference = products.find(p=>p.article === context);
     if (!reference?.category) return [];
     const weight = p => ['subcategory','collection','color','material'].reduce((sum,k,i)=>
       sum + (p[k] && p[k]===reference[k] ? 4-i : 0),0);
-    return products.filter(p=>p !== reference && p.category===reference.category).sort((a,b)=>weight(b)-weight(a));
+    return products.filter(p=>p !== reference && p.category===reference.category).sort((a,b)=>priority(a)-priority(b) || weight(b)-weight(a));
   }
   function ranked(input) {
     const terms = words(input);
@@ -176,9 +180,9 @@ export function searchCatalog(products, value, mode = 'standard', context) {
       if (smart && hasStyleRequest(query) && hasStyleRequest(textOf(product.description,product.name,product.specs))) score+=8;
       if (semantic.has(product)) score+=terms.filter(term=>department.includes(term)).length;
       if (semantic.has(product) && /душ|shower/.test(input) && /душевые системы/.test(department)) score+=5;
-      matches.push({product,score});
+      matches.push({product,score,rank:article === sku ? -1 : priority(product)});
     }
-    return matches.sort((a,b)=>b.score-a.score).map(match=>match.product);
+    return matches.sort((a,b)=>a.rank-b.rank || b.score-a.score).map(match=>match.product);
   }
   const exact = ranked(query);
   if (exact.length || !smart) return exact;
@@ -197,5 +201,5 @@ export function searchCatalog(products, value, mode = 'standard', context) {
   return /\d/.test(key) ? products.filter(p=>{
     const sku = fields(p).article;
     return sku.replace(/\D/g,'')===key.replace(/\D/g,'') && near(sku,key);
-  }) : [];
+  }).sort((a,b)=>priority(a)-priority(b)) : [];
 }
