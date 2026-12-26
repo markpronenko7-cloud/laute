@@ -1,3 +1,4 @@
+import { productCollection } from '../utils/catalogSearch';
 import { AdminTable } from '../components/AdminTable';
 import { InquirySettings } from '../components/builder/InquirySettings';
 import { WhereToBuyAdmin } from '../components/WhereToBuyAdmin';
@@ -2697,7 +2698,7 @@ const AdminPageInner = () => {
                     type="button" 
                     className="admin-btn admin-btn-primary admin-btn-sm"
                     onClick={() => {
-                      setEditingProduct({ category: categoriesList[0]?.name || 'Кухонные смесители', currency: '₸', collection: 'LAUTE Master Line', brand: 'LAUTE', status: 'АКТИВЕН' });
+                      setEditingProduct({ category: categoriesList[0]?.name || 'Кухонные смесители', currency: '₸', collection: '', brand: 'LAUTE', status: 'АКТИВЕН' });
                       setProductModalTab('main');
                       setIsAddingNewProduct(true);
                     }}
@@ -2872,7 +2873,7 @@ const AdminPageInner = () => {
                                 ) : (
                                   <div className="prod-title-wrap">
                                     <strong>{prod.name}</strong>
-                                    <span className="prod-sub">{prod.collection || 'LAUTE Master'}</span>
+                                    <span className="prod-sub">{productCollection(prod) || '—'}</span>
                                   </div>
                                 )}
                               </td>
@@ -3387,7 +3388,7 @@ const AdminPageInner = () => {
                                     <td>
                                       <div className="prod-title-wrap">
                                         <strong>{prod.name}</strong>
-                                        <span className="prod-sub">{prod.collection || 'LAUTE'}</span>
+                                        <span className="prod-sub">{productCollection(prod) || '—'}</span>
                                       </div>
                                     </td>
                                     <td>{prod.category}</td>
@@ -3741,7 +3742,7 @@ const AdminPageInner = () => {
                                 <td>
                                   <div className="prod-title-wrap">
                                     <strong>{prod.name}</strong>
-                                    <span className="prod-sub">{prod.collection || 'LAUTE'}</span>
+                                    <span className="prod-sub">{productCollection(prod) || '—'}</span>
                                   </div>
                                 </td>
                                 <td>{prod.category}</td>
@@ -5934,7 +5935,8 @@ const AdminPageInner = () => {
                       <label>Коллекция:</label>
                       <input
                         type="text"
-                        value={editingProduct?.collection || 'LAUTE Master Line'}
+                        value={editingProduct?.collection || ''}
+                        placeholder={productCollection(editingProduct || {}) || 'Автоматически по артикулу'}
                         onChange={(e) => setEditingProduct({ ...editingProduct, collection: e.target.value })}
                       />
                     </div>

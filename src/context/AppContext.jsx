@@ -1,3 +1,4 @@
+import { withProductCollection } from '../utils/catalogSearch';
 import { regionalProduct } from '../utils/regionalCatalog';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { translations } from '../i18n/translations';
@@ -159,7 +160,7 @@ export const AppProvider = ({ children }) => {
     return DEFAULT_PRODUCTS;
   });
   const products = useMemo(() => baseProducts.map(p => regionalProduct(p, region))
-    .filter(p => p.status !== 'СКРЫТ'), [baseProducts, region]);
+    .filter(p => p.status !== 'СКРЫТ').map(withProductCollection), [baseProducts, region]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   // Warehouses & Stock State

@@ -151,6 +151,27 @@ export function hasFilterConnection(product) {
 
 // Legacy LAUTE records predate the brand field.
 export const productBrand = product => String(product.brand || '').trim().toUpperCase() || 'LAUTE';
+// A60613K-302-6 → A60, A3101H → A31, AH315 → AH, NOVA103 → NOVA.
+export function productCollection(product) {
+  const name = String(product.collection ?? '').trim();
+  const brand = productBrand(product);
+  if (name && name.toUpperCase() !== brand && !/^laute master line$/i.test(name)) return name;
+
+  const sku = String(product.article ?? '').normalize('NFKC').trim().toUpperCase().replace(/^А(?=\d)/, 'A');
+  const code = sku.match(/^([A-ZА-ЯЁ]+)[ -]?(\d+)(?:[A-ZА-ЯЁ]*)(?:[-./_ ].*)?$/u);
+  if (!code) return '';
+  const [, prefix, digits] = code;
+  if (prefix === brand) return '';
+  if (digits.length >= 4 && digits.length <= 5) return prefix + digits.slice(0, 2);
+  if (prefix.length > 1 && digits.length <= 3) return collectionName(prefix);
+  return digits.length === 2 ? prefix + digits : '';
+}
+
+export function withProductCollection(product) {
+  const collection = productCollection(product);
+  return collection === product.collection ? product : { ...product, collection };
+}
+
 const priority = product => productBrand(product) === 'LAUTE' ? 0 : 1;
 
 export function searchCatalog(products, value, mode = 'standard', context) {

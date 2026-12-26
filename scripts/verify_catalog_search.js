@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { researchRegionalMarket } from '../src/ai/actions/marketResearch.js';
-import { catalogRoute, collectionKey, searchCatalog } from '../src/utils/catalogSearch.js';
+import { catalogRoute, collectionKey, searchCatalog, withProductCollection } from '../src/utils/catalogSearch.js';
 import { createConsultantCatalog } from '../src/utils/consultantCatalog.js';
 import { catalogAnswer } from '../src/utils/catalogAnswer.js';
 
@@ -144,4 +144,20 @@ test('Brand priority preserves SKU matches, relevance and the source order', () 
   assert.deepEqual(searchCatalog(items, 'ABC', 'smart'), [prefix, legacy, other]);
   assert.deepEqual(searchCatalog(items, 'Mixer', 'smart'), [legacy, prefix, other]);
   assert.deepEqual(items, [other, legacy, prefix]);
+});
+
+test('Regional collections are inferred without overwriting CMS or Excel data', () => {
+  const source = { brand: 'ALOUTE', article: 'A60613K-302-6', collection: '' };
+  const series = overrides => withProductCollection({ ...source, ...overrides }).collection;
+  assert.equal(withProductCollection(source).collection, 'A60');
+  assert.equal(source.collection, '');
+  assert.equal(series({ article: 'А60813H' }), 'A60');
+  assert.equal(series({ article: 'A0101' }), 'A01');
+  assert.equal(series({ article: 'AH315Y' }), 'AH');
+  assert.equal(series({ brand: 'New', article: 'B7201H' }), 'B72');
+  assert.equal(series({ brand: 'New', article: 'NOVA103-6' }), 'NOVA');
+  assert.equal(series({ collection: 'Special' }), 'Special');
+  assert.equal(series({ collection: 'LAUTE Master Line' }), 'A60');
+  assert.equal(series({ article: '123456' }), '');
+  assert.equal(series({ article: '' }), '');
 });

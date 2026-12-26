@@ -751,9 +751,12 @@ export const CatalogPage = () => {
               <select value={brand} onChange={e=>{
                 const nextBrand = e.target.value;
                 setBrand(nextBrand);
+                const collection = regionalProducts.some(p => (!nextBrand || productBrand(p) === nextBrand)
+                  && collectionKey(p.collection) === selectedCollection) ? selectedCollection : '';
+                setSelectedCollection(collection);
                 navigateTo(catalogRoute({
                   brand: nextBrand, view: 'products', q: searchQuery.trim(),
-                  collection: selectedCollection, category: selectedCategory === 'all' ? '' : selectedCategory,
+                  collection, category: selectedCategory === 'all' ? '' : selectedCategory,
                   subcategory: selectedSubcategory
                 }));
                 setCatalogView('products');
@@ -781,7 +784,7 @@ export const CatalogPage = () => {
           <button type="button" className="catalog-fold" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
             {{ru:'Фильтры', kz:'Сүзгілер', en:'Filters'}[lang]}
             {selectedCategory !== 'all' && catalogView === 'products' && <span>{selectedCategory}</span>}
-            {selectedCollection && <span>{selectedCollection}</span>}
+            {selectedCollection && <span>{collectionOptions.find(([key]) => key === selectedCollection)?.[1] || selectedCollection}</span>}
             <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
           </button>
           <div className="catalog-controls-bar">
