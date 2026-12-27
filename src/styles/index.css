@@ -9250,6 +9250,15 @@ body .header .header-container .header-right :is(.select-trigger, .cabinet-btn):
   margin-bottom:32px;
   text-decoration:none;
 }
-.footer .footer-office-map span { margin-left:auto }
+.footer-office-map > svg { flex:none }
+.footer-office-map .footer-office-copy { display:grid; gap:5px }
+.footer-office-copy strong { font-size:clamp(28px,3vw,42px); letter-spacing:-.035em; line-height:1.1 }
+.footer-office-copy span { font-size:clamp(13px,1.3vw,17px); line-height:1.35; font-weight:500 }
+.footer-office-map > span[aria-hidden] { margin-left:auto; font-size:28px }
+@media (max-width:480px) {
+  .footer .footer-office-map { padding:18px 16px; gap:10px }
+  .footer-office-map > svg { width:24px }
+}
 .footer .footer-office-map:hover { background:#fff }
-#company-v2-geography { scroll-margin-top:85px }
+/* The root scroll padding already accounts for the fixed header. */
+#company-v2-geography { scroll-margin-top:0 }

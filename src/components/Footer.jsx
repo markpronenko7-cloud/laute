@@ -16,19 +16,25 @@ export const Footer = () => {
 
   const logoSrc = `${import.meta.env.BASE_URL}laute-logo.png`;
   const f = t.footer || {};
+  const mapAnchor = 'company-v2-geography';
+  const mapHref = import.meta.env.BASE_URL + 'company#' + mapAnchor;
+  const openOfficeMap = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateTo('company', mapAnchor);
+  };
   const legal = siteContent?.footer?.legalText;
   const legalText = legal && legal !== translations.ru.footer.legal ? legal : f.legal;
 
   return (
     <footer className="footer" data-expanded={expanded}>
       <div className="container">
-        <a className="footer-office-map" href={import.meta.env.BASE_URL+'company#company-v2-geography'}
-          onClick={e => {
-            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-            e.preventDefault();
-            navigateTo('company','company-v2-geography');
-          }}>
-          <MapPin size={22}/>{lang==='en'?'Offices and warehouses on the map':lang==='kz'?'Картадағы кеңселер мен қоймалар':'Офисы и склады на карте'}
+        <a className="footer-office-map" href={mapHref} onClick={openOfficeMap}>
+          <MapPin size={30} aria-hidden="true"/>
+          <span className="footer-office-copy">
+            <strong>{lang==='en'?'Contacts':lang==='kz'?'Байланыс':'Контакты'}</strong>
+            <span>{lang==='en'?'Offices and warehouses on the map':lang==='kz'?'Картадағы кеңселер мен қоймалар':'Офисы и склады на карте'}</span>
+          </span>
           <span aria-hidden="true">↗</span>
         </a>
         <div className="footer-top">
@@ -71,8 +77,8 @@ export const Footer = () => {
             <h4 className="footer-col-title">{f.navCol || 'Навигация'}</h4>
             <ul className="footer-links">
               {getNavigation(siteContent, lang, t).map(item => <li key={item.route}>
-                <a className="footer-link-btn" href={import.meta.env.BASE_URL + (item.route === 'home' ? '' : item.route)}
-                  onClick={event => {
+                <a className="footer-link-btn" href={item.route === 'contacts' ? mapHref : import.meta.env.BASE_URL + (item.route === 'home' ? '' : item.route)}
+                  onClick={item.route === 'contacts' ? openOfficeMap : event => {
                     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                     event.preventDefault();
                     navigateTo(item.route);

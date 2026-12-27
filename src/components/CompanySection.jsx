@@ -180,7 +180,7 @@ export function CompanySection({ block: source, isEditor = false }) {
     {section === 'geography' && <>{heading('05', 'GEOGRAPHY')}
       <CampaignBanner className="company-collection-banner company-atlas-banner" title="LAUTE Arbitrum"
         image={block.mapPhoto || 'images/campaign/arbitrum.webp?v=8'} filters={{ collection: 'arbitrum' }} subtitle="ARB101 · ARB194-1" disabled={isEditor} />
-      <CompanyMap items={block.items} label={w.map} lang={lang}/><details className="company-addresses"><summary>{w.more}</summary><div>{block.items?.map((x, i) => <article key={i}><h3>{x.title}</h3><p>{x.desc}</p>{x.phone && <OfficeLinks data={x}/>}</article>)}</div></details>{actionHref && link(actionHref, block.buttonText || w.contacts)}</>}
+      <CompanyMap items={block.items} label={w.map} lang={lang}/><details className="company-addresses"><summary>{w.more}</summary><div>{block.items?.map((x, i) => <article key={i}><h3>{x.title}</h3><p>{x.desc}</p>{(x.phone || x.email) && <OfficeLinks data={x}/>}</article>)}</div></details>{actionHref && link(actionHref, block.buttonText || w.contacts)}</>}
     {section === 'inquiry' && <><CompanyInquiry block={block} isEditor={isEditor} w={w}/><details className="company-sources"><summary>{w.source}</summary><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">LAUTE / COMPANY ↗</a><a href="https://laute.ltd/service" target="_blank" rel="noopener noreferrer">SERVICE ↗</a></details></>}
   </div>;
 }

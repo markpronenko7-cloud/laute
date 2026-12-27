@@ -17,7 +17,7 @@ export const REGIONS_CONFIG = [
     primaryEmail: 'finman@laute.ltd',
     altEmail: 'finman@laute.ltd',
     responsibleManager: 'Оксана (рук. отдела продаж)',
-    serviceEmail: 'service@laute.Ltd'
+    serviceEmail: 'finman@laute.ltd'
   },
   {
     id: 'moscow',
@@ -29,8 +29,8 @@ export const REGIONS_CONFIG = [
     office: 'Россия, г. Москва, складской комплекс Юг',
     primaryPhone: '+7 (983) 310-56-26',
     altPhones: ['+7 (913) 203-07-37'],
-    primaryEmail: 'msk@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    primaryEmail: 'Pro_d@laute.ltd',
+    altEmail: 'Pro_d@laute.ltd',
     responsibleManager: 'Отдел поставок Москва и Центр',
     serviceEmail: 'msk@laute.ltd'
   },
@@ -74,8 +74,8 @@ export const REGIONS_CONFIG = [
     office: 'LAUTE International Coordination (UAE / MENA)',
     primaryPhone: '+7 (983) 310-56-26',
     altPhones: [],
-    primaryEmail: 'opt@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    primaryEmail: 'Pro_d@laute.ltd',
+    altEmail: 'Pro_d@laute.ltd',
     responsibleManager: 'International B2B Department',
     serviceEmail: 'opt@laute.ltd'
   },
@@ -89,8 +89,8 @@ export const REGIONS_CONFIG = [
     office: 'LAUTE North America Coordination',
     primaryPhone: '+7 (983) 310-56-26',
     altPhones: [],
-    primaryEmail: 'opt@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    primaryEmail: 'Pro_d@laute.ltd',
+    altEmail: 'Pro_d@laute.ltd',
     responsibleManager: 'North America Trade Coordinator',
     serviceEmail: 'opt@laute.ltd'
   },
@@ -104,8 +104,8 @@ export const REGIONS_CONFIG = [
     office: 'LAUTE Manufacturing & Export Hub',
     primaryPhone: '+7 (983) 310-56-26',
     altPhones: [],
-    primaryEmail: 'opt@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    primaryEmail: 'Pro_d@laute.ltd',
+    altEmail: 'Pro_d@laute.ltd',
     responsibleManager: 'APAC Export Coordination',
     serviceEmail: 'opt@laute.ltd'
   }

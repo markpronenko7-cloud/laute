@@ -57,7 +57,6 @@ export const offices = [
     "lng": 82.924023,
     "phone": "+7 913 007 3084",
     "email": "finman@laute.ltd",
-    "extraEmail": "service@laute.Ltd",
     "whatsapp": true
   },
   {
@@ -80,3 +79,5 @@ export const offices = [
 export function officeCard(office, lang = 'ru') {
   return { ...office, desc: office.names[lang] + ' · ' + office.title.split(' / ')[0] + ', ' + office.address };
 }
+
+export const internationalEmail = 'Pro_d@laute.ltd';

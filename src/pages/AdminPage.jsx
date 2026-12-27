@@ -5492,12 +5492,12 @@ const AdminPageInner = () => {
               <section className="admin-section-card" style={{marginBottom:20}}>
                 <h3>Почта заказов и обращений</h3>
                 <p role="status">{isLoadingOrders ? 'Проверяем почту…' : !mailStatus ? 'Не удалось проверить очередь.' : mailStatus.ready
-                  ? 'Отправитель настроен. Подтверждение приёма провайдером не гарантирует доставку во входящие.'
-                  : 'Почта не подключена. Заказы сохраняются, письма ждут настройки Resend. Проверьте RESEND_API_KEY и LAUTE_NOTIFICATION_FROM в Supabase.'}</p>
+                  ? 'Очередь работает. Если письма нет во входящих, проверьте «Спам» и активацию получателя FormSubmit.'
+                  : 'Заказы сохранены. Обработчик почты ещё не подтвердил готовность.'}</p>
                 {mailStatus && <details><summary>Последние уведомления ({mailStatus.jobs.length})</summary>
                   {mailStatus.jobs.map(job => <p key={[job.source,job.number,job.recipient].join('/')}>
                     {job.source==='portal'?'Кабинет':job.source==='lead'?'Обращение':'Каталог'} · {job.number} · {job.recipient} · {({
-                      queued:'В очереди', waiting_config:'Ждёт подключения почты', sending:'Отправляется', retry:'Будет повтор', failed:'Не отправлено', stopped:'Остановлено', accepted:'Принято почтовым сервисом'
+                      activation_required:'Активируйте ящик по письму FormSubmit', unconfirmed:'Нет подтверждения — проверьте входящие и спам', queued:'В очереди', waiting_config:'Ждёт подключения почты', sending:'Отправляется', retry:'Будет повтор', failed:'Не отправлено', stopped:'Остановлено', accepted:'Принято почтовым сервисом'
                     })[job.state] || 'Ошибка отправки '+job.state}
                   </p>)}
                 </details>}
