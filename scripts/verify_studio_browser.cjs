@@ -52,7 +52,7 @@ fs.mkdirSync(output, { recursive: true });
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       page.on('pageerror', e => errors.push({ width, error: e.message }));
       await page.addInitScript(() => {
-        localStorage.setItem('laute_admin_token', 'qa-admin');
+        localStorage.setItem('laute_admin_token', 'obsolete');
         localStorage.setItem('laute_lang', 'ru');
       });
       // The app can read published content/products, but no real administrative RPC is forwarded.
@@ -68,12 +68,17 @@ fs.mkdirSync(output, { recursive: true });
           } else if (fn === 'laute_get_admin_data') result = { draft: content, backups: [], logs: [] };
           else if (fn === 'laute_portal') result = (await db.query('select laute_portal($1,$2,$3) result',
             [p.p_action,p.p_token,JSON.stringify(p.p_data)])).rows[0].result;
+          else if (fn === 'laute_mail_status') result = {ready:false,jobs:[]};
+          else if (fn === 'laute_get_leads') result = {leads:[]};
           else if (fn === 'laute_get_orders') result = { success: true, orders: [] };
           else throw new Error('Unmocked administrative RPC: ' + fn);
           await route.fulfill({ json: result });
         } catch (e) { await route.fulfill({ status: 400, json: { message: e.message } }); }
       });
+      await page.route('**/functions/v1/laute-service', route=>route.fulfill({json:{success:true,token:'qa-admin',session:{role:'admin'}}}));
       await page.goto(base + 'admin');
+      await page.locator('input[type=password]').first().fill('isolated');
+      await page.getByRole('button',{name:'Войти',exact:true}).click();
       await page.locator('.admin-navbar').waitFor();
       if (process.env.AXE_SCRIPT_PATH) await page.addScriptTag({path: process.env.AXE_SCRIPT_PATH});
       const hasDock = await page.locator('.studio-dock').count();

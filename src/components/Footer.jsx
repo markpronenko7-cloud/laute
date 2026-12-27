@@ -22,6 +22,15 @@ export const Footer = () => {
   return (
     <footer className="footer" data-expanded={expanded}>
       <div className="container">
+        <a className="footer-office-map" href={import.meta.env.BASE_URL+'company#company-v2-geography'}
+          onClick={e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            navigateTo('company','company-v2-geography');
+          }}>
+          <MapPin size={22}/>{lang==='en'?'Offices and warehouses on the map':lang==='kz'?'Картадағы кеңселер мен қоймалар':'Офисы и склады на карте'}
+          <span aria-hidden="true">↗</span>
+        </a>
         <div className="footer-top">
           {/* Brand */}
           <div className="footer-brand">

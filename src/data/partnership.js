@@ -47,7 +47,7 @@ export const partnership = {
     name: 'ФИО', role: 'Формат партнёрства', region: 'Регион', territory: 'Где вы живёте и какую территорию хотели бы освоить?',
     experience: 'Профессиональный и жизненный опыт', email: 'Электронная почта', phone: 'Телефон',
     comment: 'Расскажите о вашем опыте, контактах на рынке или планах.', submit: 'Обсудить партнёрство',
-    success: 'Почтовый сервис принял заявку. Команда LAUTE свяжется с вами.', error: 'Не удалось отправить заявку. Попробуйте ещё раз.'
+    success: 'Заявка зарегистрирована. Команда LAUTE свяжется с вами.', error: 'Не удалось отправить заявку. Попробуйте ещё раз.'
   },
   en: {
     title: 'Partner with LAUTE', heroAlt: 'Daylit showroom with the LAUTE Leo LEO101Q faucet', account: 'Partner account',
@@ -86,7 +86,7 @@ export const partnership = {
     name: 'Full name', role: 'Partnership format', region: 'Region', territory: 'Where do you live and which territory would you like to develop?',
     experience: 'Professional and life experience', email: 'Email', phone: 'Phone',
     comment: 'Tell us about your experience, market contacts or plans.', submit: 'Discuss a partnership',
-    success: 'The mail service accepted your enquiry. The LAUTE team will contact you.', error: 'Your enquiry could not be sent. Please try again.'
+    success: 'Your enquiry has been registered. The LAUTE team will contact you.', error: 'Your enquiry could not be sent. Please try again.'
   },
   kz: {
     title: 'LAUTE-пен серіктестік', heroAlt: 'LAUTE Leo LEO101Q араластырғышы бар жарық көрме залы', account: 'Серіктес кабинеті',
@@ -125,6 +125,6 @@ export const partnership = {
     name: 'Аты-жөніңіз', role: 'Серіктестік форматы', region: 'Өңір', territory: 'Қайда тұрасыз және қай аумақты дамытқыңыз келеді?',
     experience: 'Кәсіби және өмірлік тәжірибе', email: 'Электрондық пошта', phone: 'Телефон',
     comment: 'Тәжірибеңіз, нарықтағы байланыстарыңыз немесе жоспарыңыз туралы айтыңыз.', submit: 'Серіктестікті талқылау',
-    success: 'Пошта қызметі өтінішіңізді қабылдады. LAUTE командасы сізбен байланысады.', error: 'Өтініш жіберілмеді. Қайталап көріңіз.'
+    success: 'Өтініш тіркелді. LAUTE командасы сізбен байланысады.', error: 'Өтініш жіберілмеді. Қайталап көріңіз.'
   }
 };

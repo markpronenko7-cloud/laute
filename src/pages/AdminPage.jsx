@@ -1,3 +1,4 @@
+import { LeadInbox } from '../components/LeadInbox';
 import { productCollection } from '../utils/catalogSearch';
 import { AdminTable } from '../components/AdminTable';
 import { InquirySettings } from '../components/builder/InquirySettings';
@@ -68,10 +69,9 @@ import {
   Smartphone
 } from 'lucide-react';
 import {
-  checkAuthStatus,
+  fetchMailStatus, territoryRegion, setAuthToken,
   setupInitialPassword,
   loginWithPassword,
-  devAutoLogin,
   getCurrentAdminSession,
   logoutAdmin,
   changeAdminPassword,
@@ -249,7 +249,41 @@ const ImageFieldEditor = ({ value, onChange, label = 'Изображение' })
 };
 
 export const AdminPage = () => {
-  const { adminSession } = useApp();
+  const { adminSession, setAdminSession } = useApp();
+  const [checked, setChecked] = useState(!adminSession);
+  const [locked, setLocked] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    const lock = () => {
+      setAuthToken(null);
+      setAdminSession(null);
+      setLocked(true);
+      setChecked(true);
+    };
+    const verify = async () => {
+      const token = getAuthToken();
+      if (!token) return setChecked(true);
+      const session = await getCurrentAdminSession();
+      if (disposed || (getAuthToken() && token !== getAuthToken())) return;
+      if (!session) lock();
+      else setChecked(true);
+    };
+    if (!navigator.onLine) lock();
+    else verify();
+    const timer = setInterval(verify, 30000);
+    window.addEventListener('offline', lock);
+    window.addEventListener('focus', verify);
+    window.addEventListener('pagehide', lock);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+      window.removeEventListener('offline', lock);
+      window.removeEventListener('focus', verify);
+      window.removeEventListener('pagehide', lock);
+    };
+  }, [setAdminSession]);
+  if (!checked) return <p role="status">Проверяем доступ…</p>;
+  if (locked) return <div className="container" role="alert"><p>Сеанс закрыт. Проверь подключение и войди заново.</p><button className="admin-btn" onClick={() => setLocked(false)}>Ко входу</button></div>;
   if (adminSession?.role === 'service_staff') return <ServiceAdmin standalone />;
   return adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />;
 };
@@ -466,48 +500,7 @@ const AdminPageInner = () => {
     setTimeout(() => setNotice(null), 4500);
   }, []);
 
-  // Check initial session & auth status on mount
-  useEffect(() => {
-    let isMounted = true;
 
-    const initAuth = async () => {
-      // 1. Check existing session
-      const existingSession = await getCurrentAdminSession();
-      if (existingSession && isMounted) {
-        setIsAuthenticated(true);
-        setAdminSession(existingSession);
-        return;
-      }
-
-      // 2. Local development passwordless auto-login (STRICTLY localhost / 127.0.0.1)
-      const isLocalHost = typeof window !== 'undefined' && 
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-      if (isLocalHost) {
-        const devSession = await devAutoLogin();
-        if (devSession && isMounted) {
-          setIsAuthenticated(true);
-          setAdminSession(devSession);
-          showNotice('Локальная разработка: выполнен автоматический вход в панель');
-          return;
-        }
-      }
-
-      // 3. Otherwise, check standard password status (for production / remote access)
-      const status = await checkAuthStatus();
-      if (isMounted) {
-        if (status && !status.isInitialized) {
-          setNeedsInitialSetup(true);
-        }
-        setIsAuthenticated(false);
-        setAdminSession(null);
-      }
-    };
-
-    initAuth();
-
-    return () => { isMounted = false; };
-  }, [setAdminSession, showNotice]);
 
   // Load active tab data
   const loadContentData = useCallback(async () => {
@@ -1396,6 +1389,8 @@ const AdminPageInner = () => {
   // Заявки из корзины без регистрации и распределение территорий менеджеров
   const [orderInquiriesList, setOrderInquiriesList] = useState([]);
   const [territoryRulesList, setTerritoryRulesList] = useState([]);
+  const [mailStatus, setMailStatus] = useState(null);
+  const [orderError, setOrderError] = useState('');
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [isSavingTerritories, setIsSavingTerritories] = useState(false);
   const [orderFilterStatus, setOrderFilterStatus] = useState('all'); // 'all' | 'assigned' | 'pending_assignment'
@@ -1403,14 +1398,16 @@ const AdminPageInner = () => {
   const loadOrdersAndTerritories = useCallback(async () => {
     setIsLoadingOrders(true);
     try {
-      const [rules, orders] = await Promise.all([
+      setOrderError('');
+      const [rules, orders, mail] = await Promise.all([
         fetchTerritoryRules(),
-        fetchOrderInquiries().catch(() => [])
+        fetchOrderInquiries(), fetchMailStatus().catch(() => null)
       ]);
+      setMailStatus(mail);
       if (Array.isArray(rules)) setTerritoryRulesList(rules);
       if (Array.isArray(orders)) setOrderInquiriesList(orders);
     } catch (err) {
-      console.error('Ошибка загрузки заявок и территорий:', err);
+      setOrderError('Заявки или правила не загрузились. Проверьте соединение и обновите список.');
     } finally {
       setIsLoadingOrders(false);
     }
@@ -2542,7 +2539,7 @@ const AdminPageInner = () => {
                                 badge: 'ОФИСЫ',
                                 title: 'Наши филиалы',
                                 items: [
-                                  { title: 'Центральный офис', city: 'Новосибирск', address: 'ул. Блюхера, 71', phone: '+7 (983) 310-56-26', email: 'nsk@laute.ltd' }
+                                  { title: 'Центральный офис', city: 'Новосибирск', address: 'ул. Мира, 58а, офис 23', phone: '+7 913 007 3084', email: 'finman@laute.ltd' }
                                 ],
                                 style: { background: 'card', alignment: 'left', padding: 'lg' }
                               }
@@ -5474,7 +5471,7 @@ const AdminPageInner = () => {
                 <div>
                   <h2 className="view-title">Заявки</h2>
                   <p className="view-subtitle">
-                    Территории определяют ответственного менеджера. Получатели писем настраиваются в разделе «Контакты и заявки».
+                    Заказы партнёров доступны в «Кабинетах». Ниже показаны уведомления из обеих корзин.
                   </p>
                 </div>
                 <div className="view-actions">
@@ -5490,7 +5487,21 @@ const AdminPageInner = () => {
                 </div>
               </div>
 
-              {/* БЛОК 1: НАСТРОЙКА РАСПРЕДЕЛЕНИЯ МЕНЕДЖЕРОВ ПО ТЕРРИТОРИЯМ */}
+              <LeadInbox/>
+              {orderError && <p role="alert">{orderError}</p>}
+              <section className="admin-section-card" style={{marginBottom:20}}>
+                <h3>Почта заказов и обращений</h3>
+                <p role="status">{isLoadingOrders ? 'Проверяем почту…' : !mailStatus ? 'Не удалось проверить очередь.' : mailStatus.ready
+                  ? 'Отправитель настроен. Подтверждение приёма провайдером не гарантирует доставку во входящие.'
+                  : 'Почта не подключена. Заказы сохраняются, письма ждут настройки Resend. Проверьте RESEND_API_KEY и LAUTE_NOTIFICATION_FROM в Supabase.'}</p>
+                {mailStatus && <details><summary>Последние уведомления ({mailStatus.jobs.length})</summary>
+                  {mailStatus.jobs.map(job => <p key={[job.source,job.number,job.recipient].join('/')}>
+                    {job.source==='portal'?'Кабинет':job.source==='lead'?'Обращение':'Каталог'} · {job.number} · {job.recipient} · {({
+                      queued:'В очереди', waiting_config:'Ждёт подключения почты', sending:'Отправляется', retry:'Будет повтор', failed:'Не отправлено', stopped:'Остановлено', accepted:'Принято почтовым сервисом'
+                    })[job.state] || 'Ошибка отправки '+job.state}
+                  </p>)}
+                </details>}
+              </section>
               <div className="admin-section-card" style={{ marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 14 }}>
                   <div>
@@ -5498,7 +5509,7 @@ const AdminPageInner = () => {
                       Правила распределения: Территория → Ответственный менеджер → Email
                     </h3>
                     <p className="section-desc" style={{ margin: 0 }}>
-                      При отправке заявки из корзины система сопоставляет указанный клиентом город со списком городов территории. Если территория не назначена, заявка сохраняется со статусом «Ожидает назначения».
+                      Выбери регион целиком. Города нужны только для отдельных назначений и имеют приоритет. Для остальных населённых пунктов работает менеджер региона. Копия идёт на адрес заказов из «Контактов и заявок». Правила вступают в силу сразу после сохранения.
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: 10 }}>
@@ -5527,7 +5538,7 @@ const AdminPageInner = () => {
                     <thead>
                       <tr>
                         <th style={{ width: '22%' }}>Территория / Федеральный округ</th>
-                        <th style={{ width: '34%' }}>Города территории (через запятую)</th>
+                        <th style={{ width: '34%' }}>Регион и отдельные города</th>
                         <th style={{ width: '22%' }}>Ответственный менеджер / Отдел</th>
                         <th style={{ width: '16%' }}>Email менеджера</th>
                         <th style={{ width: '6%' }}>Действие</th>
@@ -5547,6 +5558,11 @@ const AdminPageInner = () => {
                             />
                           </td>
                           <td>
+                            <select className="inline-edit-input" aria-label="Весь регион" value={territoryRegion(rule)}
+                              onChange={e=>handleUpdateTerritoryField(rule.id,'region',e.target.value)}>
+                              <option value="">Только указанные города</option>
+                              {REGIONS_CONFIG.map(r=><option key={r.id} value={r.id}>{r.names.ru} · весь регион</option>)}
+                            </select>
                             <input
                               type="text"
                               className="inline-edit-input"
@@ -5559,7 +5575,7 @@ const AdminPageInner = () => {
                                   e.target.value.split(',').map((c) => c.trim())
                                 )
                               }
-                              placeholder="Новосибирск, Омск, Томск..."
+                              placeholder="Отдельные города через запятую"
                             />
                           </td>
                           <td>
@@ -6727,7 +6743,7 @@ const AdminPageInner = () => {
                 <input
                   type="text"
                   value={whFormData.address}
-                  placeholder="г. Алматы, пр. Райымбека, 212"
+                  placeholder="г. Алматы, ул. А. Ф. Бережинского, 7"
                   onChange={(e) => setWhFormData({ ...whFormData, address: e.target.value })}
                 />
               </div>

@@ -306,11 +306,13 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
     const login = (
       await db.query("select public.laute_buy_login($1) result", [password])
     ).rows[0].result;
-    await page.evaluate(
-      (token) => localStorage.setItem("laute_admin_token", token),
-      login.token,
-    );
+    await page.route('**/functions/v1/laute-service', route => route.fulfill({json:login}));
+    const signIn = async () => {
+      await page.locator('input[type=password]').first().fill(password);
+      await page.locator('button[type=submit]').first().click();
+    };
     await page.goto(base + "admin");
+    await signIn();
     await page
       .getByRole("heading", { name: "Где купить", exact: true })
       .waitFor();
@@ -370,6 +372,7 @@ const base = process.argv[2] || "http://127.0.0.1:5173/laute/";
       "CMS hide immediately removes store; request remains",
     );
     await page.goto(base + "admin?buy_request=" + saved.id);
+    await signIn();
     await page.locator(".buy-admin-detail").waitFor();
     check(
       (await page.locator(".buy-admin-detail").innerText()).includes(

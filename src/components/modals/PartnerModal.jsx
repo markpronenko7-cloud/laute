@@ -74,7 +74,7 @@ export const PartnerModal = () => {
               <span>{modalT.success}</span>
             </div>
             <p style={{ fontSize: '0.82rem', color: '#94A3B8', margin: 0 }}>
-              Почтовый сервис принял заявку. Команда LAUTE свяжется с вами.
+              Заявка зарегистрирована. Команда LAUTE свяжется с вами.
             </p>
           </div>
         ) : (

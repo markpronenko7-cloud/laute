@@ -44,7 +44,7 @@ export async function loginPartner(login, password) {
   return result.account;
 }
 export const ORDER_STATUSES = {
-  new: "Отправлен менеджеру",
+  new: "Зарегистрирован",
   accepted: "Получен менеджером",
   processing: "В работе",
   shipped: "Отгружен",

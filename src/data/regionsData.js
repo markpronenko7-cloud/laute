@@ -11,13 +11,13 @@ export const REGIONS_CONFIG = [
       kz: 'Сібір, Ресей',
       en: 'Siberia, Russia'
     },
-    office: 'Россия, 630073, г. Новосибирск, ул. Блюхера, 71',
-    primaryPhone: '+7 (983) 310-56-26',
-    altPhones: ['+7 (913) 203-07-37'],
-    primaryEmail: 'nsk@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    office: 'Новосибирск, ул. Мира, 58а, офис 23',
+    primaryPhone: '+7 913 007 3084',
+    altPhones: [],
+    primaryEmail: 'finman@laute.ltd',
+    altEmail: 'finman@laute.ltd',
     responsibleManager: 'Оксана (рук. отдела продаж)',
-    serviceEmail: 'nsk@laute.ltd'
+    serviceEmail: 'service@laute.Ltd'
   },
   {
     id: 'moscow',
@@ -41,13 +41,13 @@ export const REGIONS_CONFIG = [
       kz: 'Қазақстан',
       en: 'Kazakhstan'
     },
-    office: 'Координация поставок в Республику Казахстан',
-    primaryPhone: '+7 (983) 310-56-26',
-    altPhones: ['+7 (913) 203-07-37'],
-    primaryEmail: 'opt@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    office: 'Алматы, ул. А. Ф. Бережинского, 7',
+    primaryPhone: '+7 771 162 4758',
+    altPhones: [],
+    primaryEmail: 'KZ@Laute.Ltd',
+    altEmail: 'KZ@Laute.Ltd',
     responsibleManager: 'Экспортное направление LAUTE (РК)',
-    serviceEmail: 'opt@laute.ltd'
+    serviceEmail: 'KZ@Laute.Ltd'
   },
   {
     id: 'almaty',
@@ -56,13 +56,13 @@ export const REGIONS_CONFIG = [
       kz: 'Алматы',
       en: 'Almaty'
     },
-    office: 'Казахстан, г. Алматы, пр. Райымбека, 212',
-    primaryPhone: '+7 (983) 310-56-26',
-    altPhones: ['+7 (913) 203-07-37'],
-    primaryEmail: 'kz@laute.ltd',
-    altEmail: 'opt@laute.ltd',
+    office: 'Алматы, ул. А. Ф. Бережинского, 7',
+    primaryPhone: '+7 771 162 4758',
+    altPhones: [],
+    primaryEmail: 'KZ@Laute.Ltd',
+    altEmail: 'KZ@Laute.Ltd',
     responsibleManager: 'Складской комплекс Алматы',
-    serviceEmail: 'kz@laute.ltd'
+    serviceEmail: 'KZ@Laute.Ltd'
   },
   {
     id: 'uae',

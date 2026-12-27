@@ -1,3 +1,4 @@
+import { OfficeLinks } from '../components/OfficeLinks';
 import { PageText } from '../components/PageText';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
@@ -24,8 +25,7 @@ export const ContactsPage = () => {
       <h3>{point.data.names?.[lang] || point.data.name}</h3>
       <p>{territoryName(geography.find(t=>t.id===point.territory_id),lang)} · {({store:{ru:'Магазин',kz:'Дүкен',en:'Store'},office:{ru:'Представительство',kz:'Өкілдік',en:'Representative office'},warehouse:{ru:'Склад',kz:'Қойма',en:'Warehouse'},factory:{ru:'Производство',kz:'Өндіріс',en:'Manufacturing'}})[point.kind]?.[lang]}</p>
       {point.data.address&&<p>{point.data.address}</p>}{point.data.hours&&<p>{point.data.hours}</p>}
-      {point.data.phone&&<a href={'tel:'+point.data.phone.replace(/[^+\d]/g,'')}>{point.data.phone}</a>}
-      {point.data.email&&<a href={'mailto:'+point.data.email}>{point.data.email}</a>}
+      <OfficeLinks data={point.data}/>
     </article>)}</div>
   </section>;
 

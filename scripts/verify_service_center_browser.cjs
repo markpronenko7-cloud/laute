@@ -250,7 +250,11 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
     await desktop.evaluate(() => window.scrollTo(0,0));
     await desktop.screenshot({path:'.temp/service-center-qa/cabin-wide.png',fullPage:true,animations:'disabled'});
 
-    await desktop.addInitScript(() => localStorage.setItem('laute_admin_token','qa-admin'));
+    await desktop.route(endpoint, route => {
+      const body=route.request().postData();
+      if(body?.includes('"cms_login"')) return route.fulfill({json:{success:true,token:'qa-admin',session:{role:'admin'}}});
+      return route.continue();
+    });
     await desktop.route('**/rest/v1/rpc/laute_buy', route => {
       const { p_action } = route.request().postDataJSON();
       if (p_action === 'directory') return route.fulfill({ json:{ territories:[] } });
@@ -258,6 +262,8 @@ const base = process.argv[2] || 'http://127.0.0.1:5173/laute/';
       return route.fulfill({ json:{ valid:true,success:true,session:{ id:'qa',role:'admin',title:'Администратор LAUTE' } } });
     });
     await desktop.goto(base + 'admin?service_request=' + saved.id,{waitUntil:'domcontentloaded'});
+    await desktop.locator('input[type=password]').first().fill('isolated');
+    await desktop.getByRole('button',{name:'Войти',exact:true}).click();
     await desktop.getByRole('heading',{ name:new RegExp(saved.number) }).waitFor();
     assert.match(await desktop.locator('.service-admin-detail').innerText(),/wechat_123/);
     await desktop.getByRole('button',{ name:'Приём и страны',exact:true }).click();

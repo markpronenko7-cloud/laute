@@ -7,7 +7,7 @@
 
 import * as XLSX from 'xlsx';
 import { serviceApi } from './serviceApi.js';
-import { DEFAULT_INQUIRY_EMAIL, resolveInquiryRecipient } from '../utils/inquiryRouting.js';
+import { DEFAULT_INQUIRY_EMAIL, isInquiryEmail } from '../utils/inquiryRouting.js';
 import { validateSiteContacts } from '../utils/siteContacts.js';
 import { 
   exportCurrentCatalogToExcel as clientExportCatalog,
@@ -18,7 +18,7 @@ import {
   parseStockExcelClient as clientParseStockExcel
 } from '../utils/excelManager.js';
 import { classifyProductImages } from '../utils/imageHelper.js';
-import { formatCatalogPrice } from '../utils/catalogPrice.js';
+
 import { withoutTrumpHero } from '../utils/contentSettings.js';
 import { editPhoto } from '../data/pagePhotos.js';
 
@@ -29,17 +29,11 @@ import { editPhoto } from '../data/pagePhotos.js';
 import { SUPABASE_CONFIG } from '../data/platformConfig.js';
 export { SUPABASE_CONFIG };
 
-// Сессионный токен администратора
-export const getAuthToken = () => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('laute_admin_token');
-};
-
-export const setAuthToken = (token) => {
-  if (typeof window === 'undefined') return;
-  if (token) localStorage.setItem('laute_admin_token', token);
-  else localStorage.removeItem('laute_admin_token');
-};
+// Never restore administrator credentials from disk.
+let adminToken = null;
+try { localStorage.removeItem('laute_admin_token'); localStorage.removeItem('laute_order_inquiries_v1'); } catch { /* Storage unavailable */ }
+export const getAuthToken = () => adminToken;
+export const setAuthToken = token => { adminToken = token; };
 
 export const getApiBase = () => {
   return '/api';
@@ -85,6 +79,7 @@ async function callSupabaseRpc(fnName, args = {}) {
       'apikey': SUPABASE_CONFIG.anonKey,
       'Content-Type': 'application/json'
     },
+    ...(args.p_action === 'session' ? {signal: AbortSignal.timeout(8000), cache:'no-store'} : {}),
     body: JSON.stringify(args)
   });
 
@@ -1234,8 +1229,8 @@ export const fetchWarehouses = async (strict = false) => {
 
   // Начальные склады по техническому заданию
   return [
-    { id: 'almaty', name: 'Алматы', country: 'Казахстан', city: 'Алматы', address: 'г. Алматы, пр. Райымбека, 212', isActive: true, priority: 1 },
-    { id: 'novosibirsk', name: 'Новосибирск', country: 'Россия', city: 'Новосибирск', address: 'г. Новосибирск, ул. Блюхера, 71', isActive: true, priority: 2 },
+    { id: 'almaty', name: 'Алматы', country: 'Казахстан', city: 'Алматы', address: 'г. Алматы, ул. А. Ф. Бережинского, 7', isActive: true, priority: 1 },
+    { id: 'novosibirsk', name: 'Новосибирск', country: 'Россия', city: 'Новосибирск', address: 'г. Новосибирск, ул. Мира, 58а, офис 23', isActive: true, priority: 2 },
     { id: 'moscow', name: 'Москва', country: 'Россия', city: 'Москва', address: 'г. Москва, складской комплекс Юг', isActive: true, priority: 3 },
     { id: 'china', name: 'Китай', country: 'КНР', city: 'Чжэцзян', address: 'Заводской комплекс LAUTE', isActive: true, priority: 4 }
   ];
@@ -1517,15 +1512,9 @@ export const saveRegionWarehouseMap = async (mapping) => {
 
 const MAIL_INBOX = DEFAULT_INQUIRY_EMAIL;
 
-async function fetchPublishedInquiryRouting() {
-  try {
-    const records = await querySupabase('laute_site_content?id=eq.published&select=data,version', AbortSignal.timeout(10000));
-    if (!records?.[0]?.data) throw new Error('Missing published content');
-    return records[0].data.inquiryRouting;
-  } catch {
-    throw new Error('Не удалось проверить адрес получателя. Поля формы не очищены. Повторите попытку или свяжитесь с LAUTE по телефону.');
-  }
-}
+export const fetchLeads = before => callSupabaseRpc('laute_get_leads', {
+  p_token:getAuthToken(), p_before:before || null
+});
 
 async function sendInquiryEmail(subject, message, customerName, customerEmail, recipient = MAIL_INBOX) {
   const payload = {
@@ -1562,40 +1551,27 @@ async function sendInquiryEmail(subject, message, customerName, customerEmail, r
 }
 
 export const submitLeadInquiry = async (leadData) => {
-  const routingSettings = await fetchPublishedInquiryRouting();
-  const type = /service/i.test(leadData.source || '') ? 'service' : 'partner';
-  const region = leadData.regionInquiry || leadData.region || (typeof window !== 'undefined' ? localStorage.getItem('laute_region') : null) || 'siberia';
-  const recipient = resolveInquiryRecipient(routingSettings, type, region);
-  const payload = {
-    region, inquiryType: type, recipient,
-    ...leadData,
-    id: `lead_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    createdAt: new Date().toISOString()
-  };
-
+  const region = leadData.regionInquiry || leadData.region || (typeof window !== 'undefined' && localStorage.getItem('laute_region')) || 'siberia';
+  const payload = { ...leadData, region };
+  const saved = await callSupabaseRpc('laute_submit_lead',{p_data:payload});
+  if (!saved?.success || !saved.number) throw new Error('Не удалось зарегистрировать обращение. Повторите попытку.');
+  if (saved.queued) return {success:true, number:saved.number, queued:true};
+  const recipient = saved.recipient;
+  if (!isInquiryEmail(recipient)) return {success:true, number:saved.number, emailAccepted:false};
   const details = Object.entries(payload)
     .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
     .join('\n');
-  await sendInquiryEmail(
-    `Обращение с сайта LAUTE — ${payload.source || 'форма'}`,
-    details,
-    payload.name || payload.fullName || payload.contactPerson,
-    payload.email || payload.contact,
-    recipient
-  );
-
-  // Локальная копия сохраняется только после подтверждения приёма почтовым сервисом.
-  if (typeof window !== 'undefined') {
-    try {
-      const existing = JSON.parse(localStorage.getItem('laute_leads_log') || '[]');
-      existing.unshift(payload);
-      localStorage.setItem('laute_leads_log', JSON.stringify(existing.slice(0, 100)));
-    } catch {
-      // ignore
-    }
+  try {
+    await sendInquiryEmail(
+      'Обращение с сайта LAUTE — ' + (payload.source || 'форма'),
+      details, payload.name || payload.fullName || payload.contactPerson,
+      payload.email || payload.contact, recipient
+    );
+    return {success:true, number:saved.number, emailAccepted:true};
+  } catch (error) {
+    // The CMS already has the request. A second submission would duplicate it.
+    return {success:true, number:saved.number, emailAccepted:false, emailError:error.message};
   }
-
-  return { success: true, lead: payload };
 };
 
 // ==========================================
@@ -1603,7 +1579,7 @@ export const submitLeadInquiry = async (leadData) => {
 // ==========================================
 
 const TERRITORY_RULES_STORAGE_KEY = 'laute_territory_managers_v1';
-const ORDER_INQUIRIES_STORAGE_KEY = 'laute_order_inquiries_v1';
+
 const ORDER_RATE_LIMIT_KEY = 'laute_last_order_ts_v1';
 
 // Начальные правила территорий из подтверждённых региональных представительств LAUTE (src/data/regionsData.js)
@@ -1667,37 +1643,16 @@ export const getTerritoryRulesSync = () => {
 };
 
 export const fetchTerritoryRules = async () => {
-  // 1. Пытаемся получить актуальные правила с серверного API
-  try {
-    const res = await fetch(`${getApiBase()}/territories`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.territories) && data.territories.length > 0) {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(TERRITORY_RULES_STORAGE_KEY, JSON.stringify(data.territories));
-        }
-        return data.territories;
-      }
-    }
-  } catch {
-    // fallback
-  }
-
-  // 2. Пытаемся прочитать из опубликованного контента CMS
-  try {
-    const content = await fetchSiteContent('published');
-    if (Array.isArray(content?.territoryManagers) && content.territoryManagers.length > 0) {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(TERRITORY_RULES_STORAGE_KEY, JSON.stringify(content.territoryManagers));
-      }
-      return content.territoryManagers;
-    }
-  } catch {
-    // fallback
-  }
-
-  return getTerritoryRulesSync();
+  const records = await querySupabase('laute_site_content?id=eq.published&select=data->territoryManagers', AbortSignal.timeout(10000));
+  const rules = records?.[0]?.territoryManagers;
+  return Array.isArray(rules) ? rules : DEFAULT_TERRITORY_RULES;
 };
+
+export const territoryRegion = rule => rule.region ?? ({
+  terr_siberia: 'siberia', terr_moscow: 'moscow', terr_kazakhstan: 'kz'
+}[rule.id] || '');
+
+export const fetchMailStatus = () => callSupabaseRpc('laute_mail_status', {p_token:getAuthToken()});
 
 export const saveTerritoryRules = async (rules) => {
   const token = getAuthToken();
@@ -1710,6 +1665,7 @@ export const saveTerritoryRules = async (rules) => {
 
   const sanitizedRules = rules.map((r, idx) => ({
     id: String(r.id || `terr_${idx + 1}`),
+    region: territoryRegion(r),
     territoryName: String(r.territoryName || '').trim(),
     cities: Array.isArray(r.cities)
       ? r.cities.map(c => String(c || '').trim()).filter(Boolean)
@@ -1722,8 +1678,9 @@ export const saveTerritoryRules = async (rules) => {
     active: r.active !== false
   }));
 
-  const currentDraft = await fetchSiteContent('draft');
-  await saveSiteContentDraft({ ...currentDraft, territoryManagers: sanitizedRules });
+  const regions = sanitizedRules.filter(r => r.active && r.region).map(r => r.region);
+  if (new Set(regions).size !== regions.length) throw new Error('Для каждого региона выберите только одного основного менеджера.');
+  await callSupabaseRpc('laute_publish_territories',{p_token:token,p_rules:sanitizedRules});
   if (typeof window !== 'undefined') {
     localStorage.setItem(TERRITORY_RULES_STORAGE_KEY, JSON.stringify(sanitizedRules));
   }
@@ -1735,7 +1692,7 @@ export const saveTerritoryRules = async (rules) => {
  * Определяет территорию и закреплённого менеджера по указанному городу.
  * Если город не найден или менеджер/email не назначен — возвращает статус pending_assignment («Ожидает назначения»).
  */
-export const resolveManagerByCity = (cityInput, rules = null) => {
+export const resolveManagerByCity = (cityInput, rules = null, region = '') => {
   const activeRules = Array.isArray(rules) ? rules : getTerritoryRulesSync();
   const normalizedInput = normalizeCityToken(cityInput);
 
@@ -1750,44 +1707,16 @@ export const resolveManagerByCity = (cityInput, rules = null) => {
     };
   }
 
-  for (const rule of activeRules) {
-    if (rule.active === false) continue;
-    const citiesList = Array.isArray(rule.cities)
-      ? rule.cities
-      : String(rule.cities || '').split(',');
-
-    const isCityMatch = citiesList.some((cityItem) => {
-      const normRuleCity = normalizeCityToken(cityItem);
-      if (!normRuleCity) return false;
-      return (
-        normalizedInput === normRuleCity ||
-        normalizedInput.includes(normRuleCity) ||
-        (normalizedInput.length >= 4 && normRuleCity.includes(normalizedInput))
-      );
-    });
-
-    const normTerritory = normalizeCityToken(rule.territoryName);
-    const isTerritoryMatch =
-      normTerritory &&
-      normalizedInput.length >= 4 &&
-      (normalizedInput === normTerritory || normTerritory.includes(normalizedInput));
-
-    if (isCityMatch || isTerritoryMatch) {
-      const hasValidManager =
-        Boolean(rule.managerEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rule.managerEmail.trim()));
-
-      if (hasValidManager) {
-        return {
-          status: 'assigned',
-          statusLabel: 'Назначен менеджер',
-          territoryId: rule.id,
-          territoryName: rule.territoryName,
-          managerName: rule.managerName || 'Ответственный менеджер территории',
-          managerEmail: rule.managerEmail.trim()
-        };
-      }
-    }
-  }
+  const available = activeRules.filter(r => r.active !== false && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(r.managerEmail?.trim()));
+  const rule = available.find(r => (Array.isArray(r.cities) ? r.cities : String(r.cities || '').split(','))
+    .some(c => normalizeCityToken(c) === normalizedInput))
+    || available.find(r => region && territoryRegion(r) === region);
+  if (rule) return {
+    status: 'assigned', statusLabel: 'Назначен менеджер',
+    territoryId: rule.id, territoryName: rule.territoryName,
+    managerName: rule.managerName || 'Ответственный менеджер территории',
+    managerEmail: rule.managerEmail.trim()
+  };
 
   return {
     status: 'pending_assignment',
@@ -1904,8 +1833,9 @@ export const submitCartOrderInquiry = async ({
   });
 
   // 5. Определение территории и закреплённого менеджера
-  const territoryRules = await fetchTerritoryRules();
-  const routing = resolveManagerByCity(cleanCity, territoryRules);
+  const region = (typeof window !== 'undefined' && localStorage.getItem('laute_region')) || 'siberia';
+  const territoryRules = await fetchTerritoryRules().catch(() => []);
+  const routing = resolveManagerByCity(cleanCity, territoryRules, region);
 
   // 6. Генерация номера заявки LAUTE-YYYYMMDD-XXXX
   const now = new Date();
@@ -1927,7 +1857,7 @@ export const submitCartOrderInquiry = async ({
       city: cleanCity,
       comment: cleanComment,
       consent: true,
-      region: (typeof window !== 'undefined' ? localStorage.getItem('laute_region') : null) || 'siberia',
+      region,
       lang
     },
     items: normalizedItems,
@@ -1946,99 +1876,16 @@ export const submitCartOrderInquiry = async ({
       managerName: routing.managerName,
       managerEmail: routing.managerEmail
     },
-    emailNotification: {
-      sent: false,
-      status: routing.status === 'assigned' ? 'queued_for_dispatch' : 'awaiting_territory_assignment',
-      recipientEmail: routing.managerEmail || null,
-      dispatchedAt: null
-    }
+    emailNotification: { sent: false, status: 'queued' }
   };
 
-  // 7. Локальный сервер может сохранить заказ и отправить письмо, если он запущен.
-  let serverSaved = false;
-  let emailAccepted = false;
-  if (typeof window === 'undefined' || !window.location.hostname.endsWith('github.io')) {
-    try {
-      const response = await fetch(`${getApiBase()}/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderRecord)
-      });
+  // Commit the order and notification jobs together on the server.
+  const result = await callSupabaseRpc('laute_submit_order_inquiry', {p_order:orderRecord});
+  if (!result?.success) throw new Error('Сервер не подтвердил сохранение заявки. Корзина сохранена.');
+  const serverSaved = true;
+  const emailAccepted = false;
 
-      if (response.ok) {
-        const serverResult = await response.json();
-        if (serverResult && serverResult.success) {
-          serverSaved = true;
-          if (serverResult.order?.emailNotification) {
-            orderRecord.emailNotification = serverResult.order.emailNotification;
-            emailAccepted = serverResult.order.emailNotification.sent === true;
-          }
-        }
-      }
-    } catch {
-      // Локальный Node.js API может быть не запущен.
-    }
-  }
-
-  if (!emailAccepted) {
-    const lines = [
-      `Заявка: ${orderRecord.inquiryNumber}`,
-      `Дата: ${orderRecord.createdAt}`,
-      `Имя: ${cleanName}`,
-      `Контакт: ${cleanContact}`,
-      `Город: ${cleanCity}`,
-      `Комментарий: ${cleanComment || 'Без комментария'}`,
-      `Менеджер: ${routing.managerName || 'Не назначен'}`,
-      `Территория: ${routing.territoryName || 'Не определена'}`,
-      '',
-      ...normalizedItems.map((item, index) => `${index + 1}. ${item.article} — ${item.title} — ${item.quantity} шт. — ${item.lineSubtotal == null ? 'Цена по запросу' : formatCatalogPrice(item.lineSubtotal, currency)}`),
-      '',
-      `Итого по известным ценам: ${formatCatalogPrice(totalKnownAmount, currency)}`
-    ];
-    const orderRecipient = resolveInquiryRecipient(await fetchPublishedInquiryRouting(), 'order', (typeof window !== 'undefined' ? localStorage.getItem('laute_region') : null) || 'siberia');
-    await sendInquiryEmail(
-      `Заявка ${orderRecord.inquiryNumber} — ${cleanCity}`,
-      lines.join('\n'),
-      cleanName,
-      cleanContact,
-      orderRecipient
-    );
-    emailAccepted = true;
-    orderRecord.emailNotification = {
-      sent: false,
-      status: 'accepted_by_email_service',
-      recipientEmail: orderRecipient,
-      copyTo: null,
-      dispatchedAt: null
-    };
-  }
-
-  // 8. Попытка записи через Supabase RPC (если настроен публичный приём заявок)
-  try {
-    const rpcRes = await callSupabaseRpc('laute_submit_order_inquiry', {
-      p_order: orderRecord
-    });
-    if (rpcRes && rpcRes.success) {
-      serverSaved = true;
-    }
-  } catch {
-    // RPC не развёрнут или ключ не активен
-  }
-
-  // 9. Локальная копия для восстановления в браузере отправителя.
-  if (typeof window !== 'undefined') {
-    try {
-      const existingOrders = JSON.parse(localStorage.getItem(ORDER_INQUIRIES_STORAGE_KEY) || '[]');
-      const filtered = Array.isArray(existingOrders)
-        ? existingOrders.filter(o => o.inquiryNumber !== orderRecord.inquiryNumber)
-        : [];
-      filtered.unshift(orderRecord);
-      localStorage.setItem(ORDER_INQUIRIES_STORAGE_KEY, JSON.stringify(filtered.slice(0, 500)));
-      sessionStorage.setItem(ORDER_RATE_LIMIT_KEY, String(Date.now()));
-    } catch {
-      // ignore storage quota errors
-    }
-  }
+  try { sessionStorage.setItem(ORDER_RATE_LIMIT_KEY, String(Date.now())); } catch { /* optional UI throttle */ }
 
   return {
     success: true,
@@ -2059,7 +1906,6 @@ export const fetchOrderInquiries = async () => {
 
   const result = await callSupabaseRpc('laute_get_orders', { p_token: token });
   const orders = Array.isArray(result?.orders) ? result.orders : [];
-  try { localStorage.setItem(ORDER_INQUIRIES_STORAGE_KEY, JSON.stringify(orders)); } catch { /* cache only */ }
   return orders;
 };
 

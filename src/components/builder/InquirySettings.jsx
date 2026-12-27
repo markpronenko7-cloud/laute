@@ -41,7 +41,7 @@ export function InquirySettings({ content, onChange, onOpen }) {
     <p>Маршрут меняется после публикации. Пока изменения в черновике, заявки отправляются на ранее опубликованный адрес.</p>
     <p>Регион берётся из выбора посетителя. В сервисной анкете используется регион обращения. Пустое поле использует общий адрес своего направления.</p>
     <label className="form-group">Резервный получатель<input type="email" value={settings.fallbackEmail ?? DEFAULT_INQUIRY_EMAIL} onChange={e => update({ inquiryRouting: { ...settings, fallbackEmail: e.target.value } })} /></label>
-    <p role="note">Каждый новый ящик нужно один раз активировать по письму FormSubmit после первой отправки. Затем повторите заявку. Подтверждение приёма сервисом ещё не подтверждает доставку в почтовый ящик.</p>
+    <p role="note">Все обращения сохраняются в «Заявках». До подключения Resend формы сотрудничества и обратной связи используют FormSubmit. Каждый новый ящик требует активации по первому письму этого сервиса.</p>
     <div className="studio-category-grid">{[{ id: 'default', names: { ru: 'Общие адреса' } }, ...REGIONS_CONFIG].map(region => <section className="studio-category-card" key={region.id}>
       <h3>{region.names.ru}</h3>
       {Object.entries(INQUIRY_TYPES).map(([type, title]) => <label className="form-group" key={type}>{title}<input type="email" aria-label={`${region.names.ru}: ${title}`} value={(region.id === 'default' ? settings.defaults?.[type] : settings.regions?.[region.id]?.[type]) || ''} placeholder={settings.defaults?.[type] || settings.fallbackEmail || DEFAULT_INQUIRY_EMAIL} onChange={e => patch(region.id, type, e.target.value)} /></label>)}
@@ -57,7 +57,7 @@ export function InquirySettings({ content, onChange, onOpen }) {
     </details>
     <section className="studio-category-card"><h3>Контакты по городам и внутренние очереди</h3>
       <p>В «Где купить» → «Точки и контакты» редактируются все номера и email магазинов и представительств. В «Настройки» → «Получатели» — внутренние адреса уведомлений этого раздела. Они сохраняются отдельно, без выпуска сайта.</p>
-      <p>Email менеджера в «Заявках» описывает назначенного ответственного. Адрес отправки обычной формы задаётся выше.</p>
+      <p>Для заказов используется Resend. Заказ из кабинета направляется менеджеру клиента и на общий адрес заказов. Для каталога работают менеджер территории и региональный или общий адрес заказов. Одинаковые адреса объединяются. Статус почты смотри в «Заявках».</p>
       <div className="buy-admin-buttons">
         <button type="button" className="admin-btn admin-btn-outline" onClick={() => onOpen?.('where-to-buy')}>Открыть точки и получателей</button>
         <button type="button" className="admin-btn admin-btn-outline" onClick={() => onOpen?.('orders')}>Открыть менеджеров заявок</button>

@@ -12,7 +12,6 @@ import { DEFAULT_PRODUCTS } from '../data/catalogData';
 import { portal, getPartnerToken, clearPartnerToken } from '../services/partnerApi';
 import {
   fetchProducts,
-  getCurrentAdminSession,
   logoutAdmin,
   fetchSiteContent,
   fetchWarehouses,
@@ -283,9 +282,6 @@ export const AppProvider = ({ children }) => {
 
   // Fetch current session, content, products and stock on mount
   useEffect(() => {
-    getCurrentAdminSession().then(sess => {
-      if (sess) setAdminSession(sess);
-    });
     reloadSiteContent();
     reloadProducts();
     reloadStockData();

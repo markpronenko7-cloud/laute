@@ -1,3 +1,4 @@
+import { diagnostics } from '../data/serviceDiagnostics';
 
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
@@ -280,8 +281,25 @@ function Config({ section, navigate, standalone }) {
     <IntakeStatus accepting={state.published.accepting} />;
   if (standalone || section === 'registry') return <>{status}<Registry admin={!standalone} /></>;
   if (section === 'history') return <>{status}<History /></>;
-  if (!state) return status;
-  if (section === 'overview') return <>{status}<IntakeGuide state={state} navigate={navigate} /></>;
+  if (!state) return <>{status}<Notice notice={notice}/></>;
+  if (section === 'overview') return <>{status}
+    <div className="service-admin-grid">
+      <section className="service-admin-card"><h3>Входящие</h3><p>Здесь собраны обращения по гарантии и запчастям. Заказы из корзины находятся в «Заявках».</p>
+        <Button primary onClick={()=>navigate('registry')}>Открыть обращения</Button></section>
+      <section className="service-admin-card"><h3>Ответственные</h3><p>Активных сотрудников — {state.staff.filter(s=>s.active).length}. {state.providerConfigured?'Почта настроена.':'Отправка почты не подключена.'}</p>
+        <Button onClick={()=>navigate('staff')}>Сотрудники</Button></section>
+    </div>
+    <section className="service-admin-card"><h3>Получатели сервисных обращений</h3>
+      {state.published.countries.filter(c=>c.active).map(c=><p key={c.id}><strong>{local(c.name,'ru')}</strong> · {c.email || state.published.fallback || 'Адрес не опубликован'} · {state.staff.find(s=>s.id===c.staff_id)?.name || 'Нет ответственного'}
+        {state.draft.countries.find(d=>d.id===c.id)?.email && <small> · В черновике {state.draft.countries.find(d=>d.id===c.id).email}</small>}</p>)}
+      <Button onClick={()=>navigate('countries')}>Изменить маршруты</Button>
+    </section>
+    <section className="service-admin-card"><h3>Диагностика на сайте</h3>
+      {Object.entries(diagnostics).map(([id,items])=><details key={id}><summary>{({mixer:'Смеситель',cabin:'Душевая кабина',shower:'Душевая система',sink:'Мойка',bidet:'Гигиенический душ',aerator:'Аэратор'})[id] || id} · {Object.keys(items).length}</summary>
+        {Object.values(items).map(item=><p key={item.label.ru}><strong>{item.label.ru}</strong> · {item.cause.ru}</p>)}</details>)}
+      <Button onClick={()=>navigate('forms')}>Редактировать формы обращения</Button>
+    </section>
+    <IntakeGuide state={state} navigate={navigate} /></>;
   if (section === 'staff') return <>{status}<Staff rows={state.staff} onUpdate={row => setState(old => ({
     ...old, staff: [...old.staff.filter(s => s.id !== row.id),row].sort((a,b) => a.name.localeCompare(b.name,'ru'))
   }))} /></>;
@@ -432,7 +450,8 @@ function Registry({ admin }) {
       <button className="admin-btn admin-btn-primary" disabled={busy}>Применить фильтры</button>
     </form>
     <Notice notice={notice} />
-    {!busy && !rows.length && <p>Заявок нет.</p>}
+    {busy && <p role="status">Загружаем обращения…</p>}
+    {!busy && !notice?.failure && !rows.length && <p>{Object.values(applied).some(Boolean) ? 'По выбранным фильтрам обращений нет.' : 'Сервисных обращений пока нет. Здесь появятся отправленные анкеты клиентов.'}</p>}
     <ul className="service-admin-list">{rows.map(item => <li key={item.id} className="service-admin-card service-admin-row">
       <Button onClick={() => run(() => detail(item.id))}>{item.number}</Button>
       <span>{formatDate(item.created_at)}</span><strong>{item.country} · {requestTypes[item.type]}</strong>

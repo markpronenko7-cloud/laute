@@ -7,7 +7,7 @@ import { REGIONS_CONFIG, PARTNER_REGIONS, getPartnerRegion } from '../src/data/r
 import { resolveInquiryRecipient, validateInquiryRouting, DEFAULT_INQUIRY_EMAIL } from '../src/utils/inquiryRouting.js';
 import { getCompanyBlocks, COMPANY_BLOCKS, getCompanyMilestones, getVisibleCompanyProcesses, localizeCompanyBlock } from '../src/data/factoryStory.js';
 import { getEditableBlocks } from '../src/utils/pagePublication.js';
-import { formatCatalogPrice, getRegionalCurrency } from '../src/utils/catalogPrice.js';
+import { getRegionalCurrency } from '../src/utils/catalogPrice.js';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getPublicContacts, getRegionalContacts, phoneHref, validateSiteContacts } from '../src/utils/siteContacts.js';
@@ -83,7 +83,7 @@ test('Node-сервер использует опубликованный мар
 
 test('Заявки: опубликованные настройки управляют реальным запросом отправки, ошибки не создают ложного успеха', async () => {
   const compiled = await build({entryPoints:['src/services/adminApi.js'],bundle:true,packages:'external',write:false,format:'cjs',platform:'node',logLevel:'silent',define:{'import.meta.env.BASE_URL':'"/laute/"'}});
-  const module={exports:{}};new Function('require','module','exports',compiled.outputFiles[0].text)(createRequire(import.meta.url),module,module.exports);const api=module.exports;
+  const module={exports:{}};new Function('require','module','exports',compiled.outputFiles[0].text)(createRequire(import.meta.url),module,module.exports);const api=module.exports;api.setAuthToken('qa-isolated');let storedOrder;
   const cache=new Map([['laute_admin_token','qa-isolated']]);const session=new Map();
   const old={fetch:globalThis.fetch,window:globalThis.window,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage};
   globalThis.window={location:{href:'https://example.github.io/laute/',hostname:'example.github.io'}};
@@ -92,6 +92,12 @@ test('Заявки: опубликованные настройки управл
   let published={inquiryRouting:routing},draft={},mailResult={success:'true'},httpStatus=200,networkError=false,contentFailure=false;const sent=[];
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
   globalThis.fetch=async(url,options={})=>{
+    if(String(url).includes('/rpc/laute_submit_lead')){
+      const {p_data:d}=JSON.parse(options.body);
+      const recipient=resolveInquiryRecipient(published.inquiryRouting,/service/i.test(d.source)?'service':'partner',d.region);
+      return json({success:!contentFailure,recipient,number:'qa'},contentFailure?503:200);
+    }
+    if(String(url).includes('/rpc/laute_submit_order_inquiry')){storedOrder=JSON.parse(options.body).p_order;return json({success:true});}
     if(String(url).includes('formsubmit.co/ajax/')){sent.push({recipient:decodeURIComponent(String(url).split('/').at(-1)),body:JSON.parse(options.body)});if(networkError)throw new Error('network');return json(mailResult,httpStatus);}
     if(String(url).includes('/rpc/laute_save_content_draft')){draft={...draft,...JSON.parse(options.body).p_updates};return json({success:true});}
     if(String(url).includes('/rpc/laute_get_admin_data'))return json({draft});
@@ -111,12 +117,17 @@ test('Заявки: опубликованные настройки управл
         customerName: 'QA isolated', contact: 'qa@example.com', city: 'QA city',
         consent: true, currency, items: [{ article: 'QA', title: 'QA', quantity: 2, price: 100 }]
       });
-      const formattedSubtotal = formatCatalogPrice(200, currency);
       assert.equal(order.summary.currency, currency);
-      assert.equal(sent.at(-1).recipient,`order-${r.id}@example.com`);
-      assert.ok(sent.at(-1).body.message.includes(`2 шт. — ${formattedSubtotal}\n`));
-      assert.ok(sent.at(-1).body.message.includes(`Итого по известным ценам: ${formattedSubtotal}`));
+      assert.equal(storedOrder.customer.region,r.id);
+      assert.equal(storedOrder.summary.totalKnownAmount,200);
+      assert.equal(storedOrder.emailNotification.status,'queued');
+      assert.equal(storedOrder.emailNotification.sent,false);
     }
+    const rules=[{id:'terr_siberia',managerEmail:'all@example.com',cities:[]},{id:'small',cities:['Томск'],managerEmail:'tomsk@example.com'}];
+    assert.equal(api.resolveManagerByCity('деревня Светлая', rules, 'siberia').managerEmail,'all@example.com');
+    assert.equal(api.resolveManagerByCity('Томск', rules, 'siberia').managerEmail,'tomsk@example.com');
+    assert.equal(api.resolveManagerByCity('Томск', rules, 'kz').managerEmail,'tomsk@example.com');
+    assert.equal(api.resolveManagerByCity('деревня Светлая', rules, 'kz').status,'pending_assignment');
     await api.submitLeadInquiry({source:'service_page',regionInquiry:'almaty'});assert.equal(sent.at(-1).recipient,'service-almaty@example.com');
     for (const r of PARTNER_REGIONS) {
       await api.submitLeadInquiry({source:'company_partner',region:r.id,city:'QA city'});
@@ -125,9 +136,18 @@ test('Заявки: опубликованные настройки управл
       assert.match(sent.at(-1).body.message,new RegExp(r.id));
     }
     const sentBefore=sent.length;contentFailure=true;await assert.rejects(api.submitLeadInquiry({source:'service_page'}));assert.equal(sent.length,sentBefore);contentFailure=false;
-    const before=cache.get('laute_leads_log');
-    for(const response of [{success:false,message:'Please activate your email'},{success:'false'},{}]){mailResult=response;await assert.rejects(api.submitLeadInquiry({source:'partner_modal'}));assert.equal(cache.get('laute_leads_log'),before);}
-    networkError=true;await assert.rejects(api.submitLeadInquiry({source:'service_modal'}));networkError=false;mailResult={success:true};httpStatus=500;await assert.rejects(api.submitLeadInquiry({source:'partner_modal'}));httpStatus=200;
+    for(const response of [{success:false,message:'Please activate your email'},{success:'false'},{}]){
+      mailResult=response;
+      const saved=await api.submitLeadInquiry({source:'partner_modal'});
+      assert.equal(saved.success,true);
+      assert.equal(saved.emailAccepted,false);
+      assert.ok(saved.emailError);
+    }
+    networkError=true;
+    assert.equal((await api.submitLeadInquiry({source:'service_modal'})).emailAccepted,false);
+    networkError=false;mailResult={success:true};httpStatus=500;
+    assert.equal((await api.submitLeadInquiry({source:'partner_modal'})).emailAccepted,false);
+    httpStatus=200;
     await api.saveSiteContentDraft({inquiryRouting:{defaults:{partner:'updated@example.com'}}});
     assert.equal(resolveInquiryRecipient((await api.fetchSiteContent(false)).inquiryRouting,'partner','usa'),'partner-usa@example.com');
     assert.equal((await api.fetchSiteContent(true)).inquiryRouting.defaults.partner,'updated@example.com');

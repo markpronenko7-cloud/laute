@@ -455,6 +455,7 @@ test('CMS: серверные отказы, частичное обновлен�
   const module = { exports: {} };
   new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
   const api = module.exports;
+  api.setAuthToken('test-session');
   const cache = new Map([['laute_admin_token', 'test-session']]);
   globalThis.window = {};
   globalThis.localStorage = { getItem: k => cache.get(k) ?? null, setItem: (k, v) => cache.set(k, v), removeItem: k => cache.delete(k) };
@@ -579,6 +580,7 @@ test('Категории: связанные товары, повторное ч
   const module = { exports: {} };
   new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports);
   const api = module.exports;
+  api.setAuthToken('test-session');
   const originalFetch = globalThis.fetch;
   globalThis.window = {};
   globalThis.localStorage = { getItem: key => key === 'laute_admin_token' ? 'test' : null, setItem() {} };

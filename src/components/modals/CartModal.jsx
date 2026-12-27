@@ -133,7 +133,7 @@ const CartModal = () => {
   };
 
   const liveRoutingPreview = city.trim().length >= 2
-    ? resolveManagerByCity(city, territoryRules)
+    ? resolveManagerByCity(city, territoryRules, region)
     : null;
 
   const handleProceedToForm = () => {
@@ -251,7 +251,7 @@ const CartModal = () => {
                 {step === 'form'
                   ? ct.inquiryFormTitle || 'Отправка заявки региональному менеджеру'
                   : step === 'success'
-                  ? 'Заявка передана почтовому сервису'
+                  ? 'Заявка зарегистрирована в LAUTE'
                   : ct.cartTitle || 'Корзина заявки'}
               </h2>
               <p className="laute-cart-subtitle">
@@ -689,13 +689,7 @@ const CartModal = () => {
               )}
 
               <p className="laute-inquiry-status-note">
-                {submittedOrder.emailNotification?.sent
-                  ? `Письмо отправлено на ${submittedOrder.emailNotification.recipientEmail}.`
-                  : submittedOrder.emailNotification?.recipientEmail
-                    ? `Почтовый сервис принял заявку для отправки на ${submittedOrder.emailNotification.recipientEmail}.`
-                    : 'Заявка сохранена. Статус отправки письма пока не подтверждён.'}
-                {submittedOrder.emailNotification?.copyTo &&
-                  ` Копия передана для отправки на ${submittedOrder.emailNotification.copyTo}.`}
+                Заявка сохранена в системе. Доставка письма пока не подтверждена.
               </p>
             </div>
 

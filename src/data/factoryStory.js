@@ -1,3 +1,4 @@
+import { offices, officeCard } from './offices.js';
 // Primary source: https://laute.ltd/company. Additional context: /catalog, /partner, /service.
 // These are source-reported figures, not independently verified 2026 statistics.
 const row = (year, title, desc, enTitle, enDesc, kzTitle, kzDesc) => ({ year, title, desc, translations: { en: { title: enTitle, desc: enDesc }, kz: { title: kzTitle, desc: kzDesc } } });
@@ -99,15 +100,15 @@ export const COMPANY_BLOCKS = [
     row('', 'Срок службы · 15 лет', 'Заявленный срок службы. Гарантийные сроки указаны отдельно.', 'Service life · 15 years', 'The stated product service life is a separate measure from the warranty period.', 'Қызмет мерзімі · 15 жыл', 'Өнімнің мәлімделген қызмет мерзімі кепілдік мерзімінен бөлек көрсеткіш.')
   ], content: 'Для кухни и ванной, душевые системы, аксессуары, комплектующие, линия «Управляй водой» и многофункциональные мойки представлены в каталоге старого сайта. Гарантия конкретной модели определяется её талоном. Сохраните талон и упаковку; для обращения в сервис подготовьте описание неисправности, фото или видео изделия и дефекта, а также чек. Повреждения при неквалифицированной установке и применение агрессивных чистящих средств исключены из гарантийного обслуживания.' }),
   section('geography', 'contact_cards', "Ближе, чем кажется", "Казахстан, США, ОАЭ, Китай, Германия и Россия. Развиваем сеть, чтобы работать рядом с нашими партнёрами.", "Closer than you think", "Kazakhstan, the USA, the UAE, China, Germany and Russia. A network built to work closer to our partners.", "Сізге жақынырақ", "Қазақстан, АҚШ, БАӘ, Қытай, Германия және Ресей. Серіктестерге жақын болу үшін желімізді дамытамыз.", { buttonText: 'Действующие контакты', buttonLink: '/contacts', items: [
-    { title: 'Алматы / Almaty / Алматы', desc: 'Офис-склад / Office & warehouse / Кеңсе-қойма · пр. Райымбека, 212, Алматы, Казахстан', lat: 43.270, lng: 76.914 },
-    { title: 'Новосибирск / Novosibirsk', desc: 'Офис-склад / Office & warehouse / Кеңсе-қойма · ул. Блюхера, 71, Новосибирск, 630073', lat: 54.991578, lng: 82.901808 },
+    officeCard(offices[0]),
+    officeCard(offices[3]),
     { title: 'Вэньчжоу / Wenzhou', desc: 'Завод / Factory / Зауыт · 299 Haicheng Street Square Road, Longwan District, Wenzhou City, Zhejiang Province', lat: 27.9798432, lng: 120.664399 },
     { title: 'Ганновер / Hanover', desc: 'Офис-склад / Office & warehouse / Кеңсе-қойма · Hansastrabe 7-1, Hannover, Germany (написание из источника / source spelling)', lat: 52.421733, lng: 9.686426 },
-    { title: 'Астана / Astana', desc: 'Офис продаж / Sales office / Сату кеңсесі · просп. Тауелсиздик, 24, Астана, 020000, Казахстан', lat: 51.144297, lng: 71.462634 },
+    officeCard(offices[1]),
     { title: 'Флорида / Florida', desc: 'Офис продаж / Sales office / Сату кеңсесі · 221 W Hallandale Beach BLVD 310, Hallandale FL 33009, USA', lat: 25.989639, lng: -80.151434 },
     { title: 'Дубай / Dubai', desc: 'Офис-склад / Office & warehouse / Кеңсе-қойма · Dubai, Miracle by Danube, office 2115', lat: 25.0580415, lng: 55.23941 },
-    { title: 'Томск / Tomsk', desc: 'Офис продаж / Sales office / Сату кеңсесі', lat: 56.4977, lng: 84.9744 },
-    { title: 'Усть-Каменогорск / Oskemen / Өскемен', desc: 'Офис продаж / Sales office / Сату кеңсесі', lat: 49.9714, lng: 82.6059 },
+    officeCard(offices[4]),
+    officeCard(offices[2]),
     { title: 'Техас / Texas', desc: 'Офис продаж / Sales office / Сату кеңсесі · 26077 Nelson Way, unit 1407, Katy 77494 TX, USA', lat: 29.775874, lng: -95.830287 },
     { title: 'Москва / Moscow / Мәскеу', desc: 'Офис-склад / Office & warehouse / Кеңсе-қойма · Вишнёвая ул., 7, Подольск, Московская область, 142111', lat: 55.47999, lng: 37.574965 }
   ] }),
