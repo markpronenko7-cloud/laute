@@ -167,7 +167,7 @@ export const loginWithPassword = async (password) => {
       ? { ...(await serviceApi('login', { password: trimmed })), success: true }
       : await serviceApi('cms_login', { password: trimmed });
 
-    if (!result || !result.success) {
+    if (!result?.success || !result.token || !result.session?.role) {
       const err = new Error(result?.error || 'Неверный пароль доступа');
       throw err;
     }
@@ -175,7 +175,9 @@ export const loginWithPassword = async (password) => {
     setAuthToken(result.token);
     return result;
   } catch (err) {
-    const message = err.code === 'credentials' ? 'Неверный пароль доступа'
+    const message = ['TypeError','TimeoutError','AbortError'].includes(err.name) || err.code === 'unavailable'
+      ? 'Сервер входа LAUTE недоступен. Проверьте соединение и повторите вход.'
+      : err.code === 'credentials' ? 'Неверный пароль доступа'
       : err.code === 'rate' ? 'Слишком много попыток. Попробуй через 15 минут.' : err.message;
     throw new Error(message || 'Ошибка авторизации в Supabase');
   }
@@ -196,10 +198,11 @@ export const getCurrentAdminSession = async () => {
     if (result && result.valid && result.session) {
       return result.session;
     }
-    setAuthToken(null);
-    return null;
-  } catch {
-    return null;
+    if (result?.valid === false) return null;
+    throw new Error('Сервер не подтвердил сеанс');
+  } catch (error) {
+    if (error.code === 'auth') return null;
+    throw error;
   }
 };
 

@@ -251,42 +251,68 @@ const ImageFieldEditor = ({ value, onChange, label = 'Изображение' })
 
 export const AdminPage = () => {
   const { adminSession, setAdminSession } = useApp();
-  const [checked, setChecked] = useState(!adminSession);
-  const [locked, setLocked] = useState(false);
+  const [blocked, setBlocked] = useState(Boolean(adminSession));
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    let disposed = false;
-    const lock = () => {
-      setAuthToken(null);
-      setAdminSession(null);
-      setLocked(true);
-      setChecked(true);
-    };
+    if (!adminSession) { setBlocked(false); return; }
+    let disposed = false, pending = false, timer, generation = 0;
     const verify = async () => {
+      if (disposed || pending) return;
+      clearTimeout(timer);
+      pending = true;
+      const attempt = generation;
       const token = getAuthToken();
-      if (!token) return setChecked(true);
-      const session = await getCurrentAdminSession();
-      if (disposed || (getAuthToken() && token !== getAuthToken())) return;
-      if (!session) lock();
-      else setChecked(true);
+      let delay = 30000;
+      try {
+        const session = await getCurrentAdminSession();
+        if (disposed || token !== getAuthToken() || generation !== attempt) return;
+        if (!session || session.role !== adminSession.role) {
+          setAuthToken(null);
+          setAdminSession(null);
+        }
+        setBlocked(false);
+      } catch {
+        if (!disposed && generation === attempt) setBlocked(true);
+        delay = 5000;
+      } finally {
+        pending = false;
+        if (!disposed) timer = setTimeout(verify, generation === attempt ? delay : 0);
+      }
     };
-    if (!navigator.onLine) lock();
-    else verify();
-    const timer = setInterval(verify, 30000);
-    window.addEventListener('offline', lock);
+    const pause = () => {
+      generation++;
+      setBlocked(true);
+      clearTimeout(timer);
+      timer = setTimeout(verify, 1000);
+    };
+    verify();
+    window.addEventListener('offline', pause);
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('pageshow', verify);
+    window.addEventListener('online', verify);
     window.addEventListener('focus', verify);
-    window.addEventListener('pagehide', lock);
     return () => {
       disposed = true;
-      clearInterval(timer);
-      window.removeEventListener('offline', lock);
+      clearTimeout(timer);
+      window.removeEventListener('offline', pause);
+      window.removeEventListener('pagehide', pause);
+      window.removeEventListener('pageshow', verify);
+      window.removeEventListener('online', verify);
       window.removeEventListener('focus', verify);
-      window.removeEventListener('pagehide', lock);
     };
-  }, [setAdminSession]);
-  if (!checked) return <p role="status">Проверяем доступ…</p>;
-  if (locked) return <div className="container" role="alert"><p>Сеанс закрыт. Проверь подключение и войди заново.</p><button className="admin-btn" onClick={() => setLocked(false)}>Ко входу</button></div>;
-  if (adminSession?.role === 'service_staff') return <ServiceAdmin standalone />;
-  return adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />;
+  }, [adminSession, setAdminSession, retry]);
+  const locked = Boolean(adminSession && blocked);
+  return <>
+    {locked && <div className="admin-login-screen"><div className="admin-login-card" role="status">
+      <p>Проверяем соединение с сервером LAUTE. Панель откроется после подтверждения доступа.</p>
+      <button className="admin-btn admin-btn-primary" onClick={()=>setRetry(n=>n+1)}>Проверить сейчас</button>
+      <button className="admin-btn" onClick={()=>{setAuthToken(null);setAdminSession(null);}}>Выйти</button>
+    </div></div>}
+    <div key={adminSession ? 'session' : 'login'} hidden={locked} style={{display:locked?'none':'contents'}}>
+      {adminSession?.role === 'service_staff' ? <ServiceAdmin standalone /> :
+        adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />}
+    </div>
+  </>;
 };
 
 const AdminPageInner = () => {
