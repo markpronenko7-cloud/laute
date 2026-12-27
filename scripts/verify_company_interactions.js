@@ -127,6 +127,7 @@ test('Employee films do not inherit the shipped soundtrack attribution', async (
 
 test('Atlas: real tiles, source coordinates, zoom controls and teardown', async () => {
   const h = await harness('src/components/CompanyAtlas.jsx', { items: locations, label: 'Network', lang: 'en' });
+  h.find(n=>n.type==='select').props.onChange({target:{value:''}}); h.render(); await new Promise(resolve=>setImmediate(resolve)); h.render();
   assert.equal(h.stats.tiles.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
   assert.match(h.stats.tiles.options.attribution, /OpenStreetMap/);
   assert.equal(h.stats.mapOptions.touchZoom, true); assert.equal(h.stats.mapOptions.dragging, true); assert.equal(h.stats.mapOptions.keyboard, true);
@@ -142,16 +143,18 @@ test('Atlas: real tiles, source coordinates, zoom controls and teardown', async 
 
 test('Atlas: point selection, address search, reset and unavailable tile fallback', async () => {
   const h = await harness('src/components/CompanyAtlas.jsx', { items: locations, label: 'Network', lang: 'en' });
-  h.setReduced(true); h.stats.markers[0].click(); h.render();
-  assert.equal(h.stats.fly.options.animate, false);
-  assert.equal(h.stats.fly.zoom, 10); assert.ok(h.nodes().some(n => n.children?.includes('The source does not publish a street address.')));
+  const mapUrl = () => new URL(h.find(n => n.type === 'iframe').props.src);
+  assert.equal(mapUrl().hostname, 'www.google.com');
+  assert.equal(mapUrl().searchParams.get('q'), '56.4977,84.9744');
+  assert.ok(h.nodes().some(n => n.children?.includes('The source does not publish a street address.')));
   assert.match(h.find(n => n.type === 'a' && n.props.href.includes('google.com')).props.href, /query=Tomsk$/);
   h.find(n => n.type === 'select').props.onChange({ target: { value: '1' } }); h.render();
-  assert.equal(h.stats.fly.zoom, 12); assert.equal(h.stats.markers[1].attributes['aria-pressed'], 'true');
+  assert.equal(mapUrl().searchParams.get('q'), '51.144297,71.462634');
   assert.ok(decodeURIComponent(h.find(n => n.type === 'a' && n.props.href.includes('google.com')).props.href).includes('Тауелсиздик, 24'));
+  h.find(n=>n.type==='select').props.onChange({target:{value:''}}); h.render(); await new Promise(resolve=>setImmediate(resolve)); h.render();
   h.stats.tileEvents.tileerror(); h.render(); assert.ok(h.nodes().some(n => n.children?.includes('Map tiles are unavailable. Addresses and route search still work.')));
-  h.find(n => n.type === 'button' && n.children.some(c => c?.children?.includes('All locations'))).props.onClick(); h.render();
-  assert.equal(h.stats.markers[1].attributes['aria-pressed'], 'false');
+  h.stats.markers[0].click(); h.render();
+  assert.equal(mapUrl().searchParams.get('q'), '56.4977,84.9744');
   assert.equal(h.exports.validLocation({ lat: null, lng: 1 }), false);
   assert.equal(h.exports.validLocation({ lat: 100, lng: 1 }), false);
   h.unmount();

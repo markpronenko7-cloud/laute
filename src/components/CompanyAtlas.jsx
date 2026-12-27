@@ -15,7 +15,7 @@ const copy = {
 export function CompanyMap({ items = [], label, lang = 'ru' }) {
   const w = copy[lang] || copy.ru, id = useId();
   const canvas = useRef(null), map = useRef(null), markers = useRef([]);
-  const [selected, setSelected] = useState(null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
+  const [selected, setSelected] = useState(items.length ? 0 : null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
   const active = selected !== null ? items[selected] : null;
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const overview = () => {
@@ -24,6 +24,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
     if (map.current && coords.length) map.current.fitBounds(coords, { padding: [44, 44], maxZoom: 3, animate: !reduced() });
   };
   useEffect(() => {
+    if (active) return;
     let disposed = false, instance, observer, resize;
     const node = canvas.current;
     setReady(false); setTileError(false);
@@ -58,25 +59,27 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
     };
     observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) init(); }, { rootMargin: '240px' }); observer.observe(node);
     return () => { disposed = true; observer?.disconnect(); resize?.disconnect(); node.removeEventListener('wheel', wheel); instance?.remove(); map.current = null; markers.current = []; };
-  }, [items, lang]);
-  useEffect(() => {
-    if (!ready || !map.current) return;
-    markers.current.forEach((marker, index) => { const element = marker?.getElement(); element?.classList.toggle('is-selected', index === selected); element?.setAttribute('aria-pressed', String(index === selected)); });
-    if (active && validLocation(active)) map.current.flyTo([Number(active.lat), Number(active.lng)], active.desc.includes(' · ') ? 12 : 10, { animate: !reduced(), duration: .85 });
-  }, [selected, ready, items]);
+  }, [items, lang, Boolean(active)]);
+
 
   return <div className="company-atlas" aria-label={label}>
     <div className="company-atlas-top"><span>{w.index}</span><span>{String(items.length).padStart(2, '0')} / {w.cities}</span></div>
     <div id="company-v2-geography" className="company-atlas-layout"><div className="company-atlas-stage">
+      {active ? <iframe className="company-atlas-map" style={{border:0}}
+        loading="lazy" allowFullScreen title={w.map + ' · ' + locationName(active, lang)}
+        referrerPolicy="strict-origin-when-cross-origin"
+        src={`https://www.google.com/maps?output=embed&hl=${lang === 'kz' ? 'kk' : lang}&q=${encodeURIComponent(validLocation(active) ? active.lat + ',' + active.lng : addressQuery(active, lang))}&z=${active.desc.includes(' · ') ? 16 : 11}`}/>
+        : <>
       <div ref={canvas} className={`company-atlas-map${zoom < 5 ? ' is-overview' : ''}`} role="region" aria-label={w.map} aria-describedby={id + '-hint'} tabIndex={0}/>
       {!ready && !tileError && <p className="company-atlas-loading" role="status">{w.loading}…</p>}
-      <div className="company-atlas-controls"><button type="button" aria-label={w.plus} disabled={!ready || zoom >= 18} onClick={() => map.current?.zoomIn(undefined, { animate: !reduced() })}><Plus size={18}/></button><button type="button" aria-label={w.minus} disabled={!ready || zoom <= 1} onClick={() => map.current?.zoomOut(undefined, { animate: !reduced() })}><Minus size={18}/></button><button type="button" className="company-atlas-overview" onClick={overview}><Globe2 size={17}/><span>{w.world}</span></button></div>
+      <div className="company-atlas-controls"><button type="button" aria-label={w.plus} disabled={!ready || zoom >= 18} onClick={() => map.current?.zoomIn(undefined, { animate: !reduced() })}><Plus size={18}/></button><button type="button" aria-label={w.minus} disabled={!ready || zoom <= 1} onClick={() => map.current?.zoomOut(undefined, { animate: !reduced() })}><Minus size={18}/></button></div>
       <div className="company-atlas-map-label" aria-hidden="true">LAUTE<span>GLOBAL / LOCAL</span></div>
+      </>}
     </div><aside className="company-atlas-sidebar">
       <label className="company-atlas-select" htmlFor={id + '-city'}>{w.choose}<select id={id + '-city'} value={selected ?? ''} onChange={e => e.target.value === '' ? overview() : setSelected(Number(e.target.value))}><option value="">{w.world}</option>{items.map((item, index) => <option key={index} value={index}>{locationName(item, lang)}</option>)}</select></label>
-      <div className="company-atlas-cities" aria-label={w.cities}>{items.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}><span>{String(index + 1).padStart(2, '0')}</span>{locationName(item, lang)}<ArrowUpRight size={13}/></button>)}</div>
+      <div className="company-atlas-cities" aria-label={w.cities}><button type="button" className="company-atlas-overview" aria-pressed={!active} onClick={overview}><Globe2 size={17}/><span>{w.world}</span></button>{items.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}><span>{String(index + 1).padStart(2, '0')}</span>{locationName(item, lang)}<ArrowUpRight size={13}/></button>)}</div>
       <div className="company-atlas-detail" aria-live="polite">{active ? <><span className="company-atlas-detail-number">{String(selected + 1).padStart(2, '0')} / LAUTE</span><h3>{locationName(active, lang)}</h3><p>{active.desc}</p>{(active.phone || active.email) && <OfficeLinks data={active}/>}{!active.desc.includes(' · ') && <p>{w.missing}</p>}<a className="company-atlas-route" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery(active, lang))}`} target="_blank" rel="noopener noreferrer">{w.route}<ArrowUpRight size={17}/></a></> : <><h3>{w.select}</h3><p>{w.detail}</p></>}</div>
     </aside></div>
-    <div className="company-atlas-footer"><p id={id + '-hint'}>{tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div><p className="company-atlas-note">{w.note}</p>
+    <div className="company-atlas-footer"><p id={id + '-hint'}>{active ? 'Google Maps' : tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div><p className="company-atlas-note">{w.note}</p>
   </div>;
 }
