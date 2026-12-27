@@ -222,6 +222,25 @@ export function createServiceHandler(env, fetcher = fetch) {
       legacy_password: challenge.secret ? undefined : previous }, token));
   }
 
+  const hasResend = () => Boolean(env('RESEND_API_KEY') && env('LAUTE_NOTIFICATION_FROM'));
+  const siteMail = (action, data = {}) => rpc(action, data, null, 'laute_service_mail');
+  const mailReady = async () => hasResend() || (await siteMail('available').catch(() => ({}))).ready === true;
+
+  async function notifyService(job) {
+    if (job.action === 'poll' ? !job.provider_id?.startsWith('site:') : hasResend()) {
+      return processEmail(job, env, fetcher);
+    }
+    const result = await siteMail(job.action, {id:job.id, lease:job.lease});
+    if (!result.id || ['failed','stopped'].includes(result.state) || result.state?.startsWith('rejected_')) {
+      return {state:'failed',detail:'Проверьте журнал писем в разделе «Заявки»'};
+    }
+    if (job.action === 'send') {
+      return {state:'accepted',provider_id:'site:'+result.id,detail:'В очереди сайта. Статус в разделе «Заявки»'};
+    }
+    // FormSubmit provides no delivery receipt. Never claim inbox delivery.
+    return {state:'waiting',detail:'Нет подтверждения доставки. Проверьте журнал писем в разделе «Заявки»'};
+  }
+
   async function runWorker(proof) {
     if (!/^[a-f0-9]{64}$/.test(proof || '') || !(await rpc('worker_auth', { proof })).allowed) throw new ServiceError('auth', '', 401);
     const { uploads } = await rpc('cleanup');
@@ -230,7 +249,7 @@ export function createServiceHandler(env, fetcher = fetch) {
     for (; processed < 8; processed++) {
       const { job } = await rpc('claim');
       if (!job) break;
-      const result = await processEmail(job, env, fetcher);
+      const result = await notifyService(job);
       await rpc('complete', { ...result, id: job.id, lease: job.lease });
       // Resend's default project limit is shared by the existing notification worker.
       await new Promise(resolve => setTimeout(resolve, 600));
@@ -283,7 +302,7 @@ export function createServiceHandler(env, fetcher = fetch) {
       if ((await rpc('session', {}, token)).session?.role !== 'admin') throw new ServiceError('forbidden', '', 403);
       const reason = settingsError(data.config, action === 'publish');
       if (reason) throw new ServiceError('settings', reason);
-      if (action === 'publish' && data.config.accepting && (!env('RESEND_API_KEY') || !env('LAUTE_NOTIFICATION_FROM')))
+      if (action === 'publish' && data.config.accepting && !(await mailReady()))
         throw new ServiceError('provider');
     }
     if (action === 'save_brand') {
@@ -297,7 +316,7 @@ export function createServiceHandler(env, fetcher = fetch) {
     if (action === 'config') return {
       ...result, published: notEmpty(result.published, defaults),
       draft: notEmpty(result.draft, notEmpty(result.published, defaults)),
-      providerConfigured: Boolean(env('RESEND_API_KEY') && env('LAUTE_NOTIFICATION_FROM'))
+      providerConfigured: await mailReady()
     };
     if (action === 'attachment') {
       const file = result.file;

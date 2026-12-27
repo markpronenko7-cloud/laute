@@ -9,7 +9,7 @@ import './service-admin.css';
 
 const requestTypes = { mixer: 'Смеситель', cabin: 'Запчасть для кабины' };
 const statuses = { new: 'Новое', working: 'В работе', closed: 'Закрыто' };
-const delivery = { pending: 'В очереди', sending: 'Отправляется', accepted: 'Принято почтовым сервисом',
+const delivery = { pending: 'В очереди', sending: 'Отправляется', accepted: 'Принято в обработку',
   delivered: 'Доставлено на почтовый сервер', failed: 'Ошибка доставки', unconfirmed: 'Доставка не подтверждена', manual: 'Ручной повтор' };
 const messages = {
   auth: 'Войди в CMS снова.', forbidden: 'Недостаточно прав.', not_found: 'Запись не найдена или недоступна.',

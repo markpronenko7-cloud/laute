@@ -643,8 +643,8 @@ export function WhereToBuyAdmin({ standalone = false }) {
                           value={edit.channel}
                           onChange={(v) => update("channel", v)}
                           options={{
-                            cms: "CMS — входящие",
-                            email: "Email (серверный провайдер)",
+                            cms: "CMS и общая почта заявок",
+                            email: "Дополнительный email",
                             webhook: "HTTPS webhook",
                           }}
                         />
@@ -1132,7 +1132,7 @@ export function WhereToBuyAdmin({ standalone = false }) {
                                 sending: "Отправляется",
                                 delivered: "Принято сервисом доставки",
                                 failed: "Ошибка — попытки исчерпаны",
-                                cms: "Доступно во входящих CMS",
+                                cms: "В CMS · почта в журнале «Заявки»",
                               }[n.state]
                             }
                           </strong>{" "}

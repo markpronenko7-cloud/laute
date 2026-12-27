@@ -63,6 +63,8 @@ export async function setup() {
   await db.exec(await fs.readFile('supabase/migrations/20261210145344_laute_service_cms_scrypt.sql','utf8'));
   await db.query('insert into laute_service_private.worker_config values(true,$1)', [workerProof]);
   const objects = new Map(), mail = [], outcomes = new Map();
+  let siteReady = false;
+  const siteJobs=[];
   let provider = true, send = () => true, failUpload = false, googleWorkbook = null;
   let disconnected = false;
   const rpc = (action, data = {}, token = null, name = 'laute_service_rpc') => db.query(
@@ -86,6 +88,13 @@ export async function setup() {
     assert.equal(opts.headers.apikey, 'test-key');
     if (uri.pathname.includes('/rpc/')) {
       const { p_action, p_token, p_data } = JSON.parse(opts.body);
+      if (uri.pathname.endsWith('/laute_service_mail')) {
+        if (p_action==='available') return Response.json({ready:siteReady});
+        assert.ok(siteReady && p_data.id && p_data.lease);
+        assert.deepEqual(Object.keys(p_data).sort(),['id','lease']);
+        siteJobs.push(p_action);
+        return Response.json({id:p_data.id,state:'queued'});
+      }
       const result = await rpc(p_action, p_data, p_token, uri.pathname.split('/').at(-1));
       if (p_action === 'submit' && disconnected) { disconnected = false; throw new Error('Connection lost after commit'); }
       return Response.json(result);
@@ -127,6 +136,7 @@ export async function setup() {
   }
   return { db, rpc, handler, call, json, submit, publish, config, mail, outcomes, objects,
     worker: () => handler(new Request(origin, { method:'POST',headers:{ 'x-laute-service-worker':workerProof },body:'{}' })),
+    siteJobs, setSiteReady: value => { siteReady=value; },
     setProvider: value => { provider = value; }, setSend: method => { send = method; }, setWorkbook: value => { googleWorkbook = value; },
     failNextUpload: value => { failUpload = value; }, disconnectAfterCommit: () => { disconnected = true; } };
 }
@@ -345,6 +355,14 @@ async function verify() {
     assert.equal((await json('detail',{ id:target[0].id },'qa-admin')).request.attempts.at(-1).state,'manual');
     assert.equal((await sql("select count(*)::int n from laute_service_private.requests where snapshot->>'contact'='wechat_123'"))[0].n,1);
     assert.ok((await json('history',{},'qa-admin')).history.some(row => row.action === 'publish' && row.current.hours === 42));
+
+    // With no Resend credentials the private queue receives only the leased job reference.
+    f.setProvider(false);
+    f.setSiteReady(true);
+    assert.equal((await json('config',{},'qa-admin')).providerConfigured,true);
+    await f.worker();
+    assert.ok(f.siteJobs.includes('send'));
+    f.setProvider(true);
 
     // Manual save, Excel and an exported Google workbook share product persistence.
     const manual = (article,brand,status,category) => db.query('select public.laute_save_product($1,$2)',[

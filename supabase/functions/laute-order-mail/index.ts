@@ -21,7 +21,11 @@ Deno.serve(async req => {
     if (!job) break;
     let state = 'retry', receipt = null;
     try {
-      const subject = 'LAUTE · ' + (job.number.startsWith('L-') ? 'Обращение ' : 'Заказ ') + job.number;
+      const title = job.number.startsWith('QA-') ? 'Проверка почты' :
+        job.number.startsWith('LB-') ? 'Где купить' :
+        job.number.startsWith('L-') ? 'Обращение' :
+        job.message.startsWith('Сервисное') ? 'Сервис' : 'Заказ';
+      const subject = 'LAUTE · ' + title + ' ' + job.number;
       if (provider === 'formsubmit') {
         // FormSubmit can deliver even after an HTTP 500 or timeout. It has no
         // idempotency key, so ambiguous results must not trigger a duplicate.

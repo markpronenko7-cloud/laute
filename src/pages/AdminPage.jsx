@@ -1,3 +1,4 @@
+import { MailSettings } from '../components/MailSettings';
 import { LeadInbox } from '../components/LeadInbox';
 import { productCollection } from '../utils/catalogSearch';
 import { AdminTable } from '../components/AdminTable';
@@ -69,7 +70,7 @@ import {
   Smartphone
 } from 'lucide-react';
 import {
-  fetchMailStatus, territoryRegion, setAuthToken,
+  territoryRegion, setAuthToken,
   setupInitialPassword,
   loginWithPassword,
   getCurrentAdminSession,
@@ -1389,7 +1390,6 @@ const AdminPageInner = () => {
   // Заявки из корзины без регистрации и распределение территорий менеджеров
   const [orderInquiriesList, setOrderInquiriesList] = useState([]);
   const [territoryRulesList, setTerritoryRulesList] = useState([]);
-  const [mailStatus, setMailStatus] = useState(null);
   const [orderError, setOrderError] = useState('');
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [isSavingTerritories, setIsSavingTerritories] = useState(false);
@@ -1399,11 +1399,10 @@ const AdminPageInner = () => {
     setIsLoadingOrders(true);
     try {
       setOrderError('');
-      const [rules, orders, mail] = await Promise.all([
+      const [rules, orders] = await Promise.all([
         fetchTerritoryRules(),
-        fetchOrderInquiries(), fetchMailStatus().catch(() => null)
+        fetchOrderInquiries()
       ]);
-      setMailStatus(mail);
       if (Array.isArray(rules)) setTerritoryRulesList(rules);
       if (Array.isArray(orders)) setOrderInquiriesList(orders);
     } catch (err) {
@@ -1817,7 +1816,7 @@ const AdminPageInner = () => {
             <div className="overview-primary-grid">
               <section className="overview-task"><h2>Изменить сайт</h2><p>{pagesList.length} страниц · тексты, фотографии и блоки</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('pages')}>Открыть страницы</button><small>Изменения страницы можно сохранить в черновик и опубликовать после проверки.</small></section>
               <section className="overview-task"><h2>Обновить каталог</h2><p>{catalogList.length} товаров · цены, характеристики и наличие</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('catalog')}>Открыть товары</button><small>Карточки товаров и складские остатки обновляются после сохранения.</small></section>
-              <section className="overview-task"><h2>Работать с обращениями</h2><p>Заказы, контакты и запросы покупателей</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('orders')}>Открыть заявки</button><small>Запросы по городам и оптовому прайсу находятся в разделе «Где купить».</small></section>
+              <section className="overview-task"><h2>Работать с обращениями</h2><p>Заказы, контакты и запросы покупателей</p><button className="admin-btn admin-btn-primary" onClick={()=>setActiveTab('orders')}>Заявки и настройка почты</button><small>Запросы по городам и оптовому прайсу находятся в разделе «Где купить».</small></section>
             </div>
             <section className="overview-utilities"><h2>Частые задачи</h2><div>{[{id:'partner-accounts',title:'Менеджеры и клиенты',note:'Добавить менеджера или клиента, настроить скидки и проверить заказы'},{id:'stock',title:'Остатки на складах',note:'Наличие по филиалам'},{id:'excel',title:'Импорт и экспорт',note:'Товары и остатки в Excel'},{id:'media',title:'Фотографии',note:'Файлы для страниц и товаров'},{id:'where-to-buy',title:'Точки и контакты',note:'Публикация и заявки по городам'}].map(({id,title,note})=><button key={id} onClick={()=>setActiveTab(id)}><strong>{title}</strong><small>{note}</small></button>)}</div></section>
             <div className="overview-status-row"><div><strong>{draftContent?.hasUnpublishedChanges?'Есть сохранённый черновик контента':'Публикации и история'}</strong><p>Проверяй изменения перед публикацией. Предыдущие версии доступны в истории.</p></div><button className="admin-btn admin-btn-outline" onClick={()=>setActiveTab(draftContent?.hasUnpublishedChanges?'drafts':'history')}>{draftContent?.hasUnpublishedChanges?'Посмотреть черновик':'История изменений'}</button></div>
@@ -5471,7 +5470,7 @@ const AdminPageInner = () => {
                 <div>
                   <h2 className="view-title">Заявки</h2>
                   <p className="view-subtitle">
-                    Заказы партнёров доступны в «Кабинетах». Ниже показаны уведомления из обеих корзин.
+                    Заказы партнёров доступны в «Кабинетах». Здесь можно изменить почту, проверить отправку и открыть заявки сайта.
                   </p>
                 </div>
                 <div className="view-actions">
@@ -5487,21 +5486,9 @@ const AdminPageInner = () => {
                 </div>
               </div>
 
+              <MailSettings/>
               <LeadInbox/>
               {orderError && <p role="alert">{orderError}</p>}
-              <section className="admin-section-card" style={{marginBottom:20}}>
-                <h3>Почта заказов и обращений</h3>
-                <p role="status">{isLoadingOrders ? 'Проверяем почту…' : !mailStatus ? 'Не удалось проверить очередь.' : mailStatus.ready
-                  ? 'Очередь работает. Если письма нет во входящих, проверьте «Спам» и активацию получателя FormSubmit.'
-                  : 'Заказы сохранены. Обработчик почты ещё не подтвердил готовность.'}</p>
-                {mailStatus && <details><summary>Последние уведомления ({mailStatus.jobs.length})</summary>
-                  {mailStatus.jobs.map(job => <p key={[job.source,job.number,job.recipient].join('/')}>
-                    {job.source==='portal'?'Кабинет':job.source==='lead'?'Обращение':'Каталог'} · {job.number} · {job.recipient} · {({
-                      activation_required:'Активируйте ящик по письму FormSubmit', unconfirmed:'Нет подтверждения — проверьте входящие и спам', queued:'В очереди', waiting_config:'Ждёт подключения почты', sending:'Отправляется', retry:'Будет повтор', failed:'Не отправлено', stopped:'Остановлено', accepted:'Принято почтовым сервисом'
-                    })[job.state] || 'Ошибка отправки '+job.state}
-                  </p>)}
-                </details>}
-              </section>
               <div className="admin-section-card" style={{ marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 14 }}>
                   <div>

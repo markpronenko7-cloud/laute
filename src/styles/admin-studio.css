@@ -599,3 +599,19 @@
   .admin-layout .studio-dock { padding:4px; bottom:calc(4px + var(--sab)); }
   .admin-layout .admin-container { padding-bottom:calc(66px + var(--sab)); }
 }
+
+.mail-settings { margin-bottom:22px; min-width:0; overflow-wrap:anywhere }
+.mail-settings p { margin:8px 0 14px; line-height:1.55 }
+.mail-settings h4 { margin:22px 0 8px }
+.mail-settings details { border-top:1px solid #8199ae40; padding:12px 0 }
+.mail-settings summary { cursor:pointer; font-weight:600 }
+.mail-settings details details { margin:10px 0 0 12px }
+.mail-settings .form-group { display:grid; gap:7px; margin:12px 0; min-width:0 }
+.mail-settings :is(input,select) { font:inherit; border-radius:9px; border:1px solid #8096ab88; padding:11px 12px; min-width:0; width:100%; background:#fff; color:#152b40 }
+.mail-settings .mail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:0 15px }
+.mail-settings .mail-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 }
+.mail-settings .mail-actions select { max-width:360px; flex:1 1 255px }
+.mail-settings .admin-btn { white-space:normal; height:auto; min-height:40px }
+.mail-settings [role=alert] { background:#fff0ee; color:#9b2717; padding:10px; border-radius:8px }
+.mail-settings [role=status] { background:#d8f6e8; color:#14503a; padding:10px; border-radius:8px }
+.mail-settings .mail-entry { display:grid; gap:6px; justify-items:start; border-top:1px solid #8199ae40; padding:14px 0 }

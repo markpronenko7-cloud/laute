@@ -1652,7 +1652,9 @@ export const territoryRegion = rule => rule.region ?? ({
   terr_siberia: 'siberia', terr_moscow: 'moscow', terr_kazakhstan: 'kz'
 }[rule.id] || '');
 
-export const fetchMailStatus = () => callSupabaseRpc('laute_mail_status', {p_token:getAuthToken()});
+export const mailAdmin = (action, data = {}) => callSupabaseRpc('laute_mail_admin', {
+  p_token: getAuthToken(), p_action: action, p_data: data
+});
 
 export const saveTerritoryRules = async (rules) => {
   const token = getAuthToken();

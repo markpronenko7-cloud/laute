@@ -68,7 +68,7 @@ fs.mkdirSync(output, { recursive: true });
           } else if (fn === 'laute_get_admin_data') result = { draft: content, backups: [], logs: [] };
           else if (fn === 'laute_portal') result = (await db.query('select laute_portal($1,$2,$3) result',
             [p.p_action,p.p_token,JSON.stringify(p.p_data)])).rows[0].result;
-          else if (fn === 'laute_mail_status') result = {ready:false,jobs:[]};
+          else if (fn === 'laute_mail_admin') result = {ready:true,jobs:[],revision:1,routes:{main:'qa@example.invalid',defaults:{},regions:{}}};
           else if (fn === 'laute_get_leads') result = {leads:[]};
           else if (fn === 'laute_get_orders') result = { success: true, orders: [] };
           else throw new Error('Unmocked administrative RPC: ' + fn);
