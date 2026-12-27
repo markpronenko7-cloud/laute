@@ -296,6 +296,8 @@
 .company-atlas-pin { border:0; background:transparent; }
 .company-atlas-pin>span { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; border:2px solid white; background:#172838; color:white; font:600 11px/1 Arial,sans-serif; box-shadow:0 4px 12px #18283655; transition:background .18s,box-shadow .18s; }
 .company-atlas-pin.is-selected>span { background:#a7c8e7; color:#172838; box-shadow:0 0 0 7px #a7c8e74d,0 6px 18px #18283666; }
+.company-atlas-map .company-atlas-pin { pointer-events:none; }
+.company-atlas-map .company-atlas-pin>span { pointer-events:auto; }
 .company-atlas-map.is-overview .company-atlas-pin>span { width:16px; height:16px; margin:14px; font-size:0; border-width:2px; }
 .company-atlas-controls { position:absolute; top:20px; left:20px; z-index:500; display:flex; gap:6px; }
 .company-atlas-controls button { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; min-width:44px; padding:0 12px; background:#fffffff5; color:#182938; border:1px solid #23394e26; box-shadow:0 3px 9px #18283618; cursor:pointer; }

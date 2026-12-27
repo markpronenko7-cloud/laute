@@ -320,3 +320,19 @@ test('Производство: версия 5 добавляет проверк
  assert.equal(updated.isVisible, false);
  assert.equal(getCompanyBlocks([updated])[0], updated);
 });
+
+test('Login retries only a transport failure on the same project alias', async t => {
+  const { serviceApi } = await import('../src/services/serviceApi.js');
+  const { SUPABASE_CONFIG } = await import('../src/data/platformConfig.js');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    calls.push(url);
+    if (calls.length === 1 || calls.length === 4) throw new TypeError('Failed to fetch');
+    return calls.length === 2 ? Response.json({success:true}) : Response.json({error:'credentials'},{status:401});
+  });
+  assert.equal((await serviceApi('cms_login', {password:'fixture'})).success, true);
+  assert.equal(calls[1], SUPABASE_CONFIG.url.replace('.supabase.co','.functions.supabase.co') + '/laute-service');
+  await assert.rejects(serviceApi('cms_login', {}), {code:'credentials'});
+  await assert.rejects(serviceApi('cms_change', {}), TypeError);
+  assert.equal(calls.length, 4);
+});

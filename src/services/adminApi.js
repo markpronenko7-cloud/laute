@@ -180,7 +180,9 @@ export const loginWithPassword = async (password) => {
     setAuthToken(result.token);
     return result;
   } catch (err) {
-    const message = err.code === 'credentials' ? 'Неверный пароль доступа'
+    const message = ['TypeError','TimeoutError','AbortError'].includes(err.name) || err.code === 'unavailable'
+      ? 'Сервер входа LAUTE недоступен. Проверь подключение к интернету и повтори вход.'
+      : err.code === 'credentials' ? 'Неверный пароль доступа'
       : err.code === 'rate' ? 'Слишком много попыток. Попробуй через 15 минут.' : err.message;
     throw new Error(message || 'Ошибка авторизации в Supabase');
   }

@@ -15,7 +15,7 @@ const copy = {
 export function CompanyMap({ items = [], label, lang = 'ru' }) {
   const w = copy[lang] || copy.ru, id = useId();
   const canvas = useRef(null), map = useRef(null), markers = useRef([]);
-  const [selected, setSelected] = useState(items.length ? 0 : null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
+  const [selected, setSelected] = useState(null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
   const active = selected !== null ? items[selected] : null;
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const overview = () => {
@@ -31,7 +31,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
     const wheel = e => {
       if (!e.ctrlKey || !map.current) return;
       e.preventDefault();
-      map.current.setZoomAround(map.current.mouseEventToLatLng(e), Math.max(1, Math.min(18, map.current.getZoom() + (e.deltaY < 0 ? 1 : -1))));
+      map.current.setZoomAround(map.current.mouseEventToLatLng(e), Math.max(0, Math.min(18, map.current.getZoom() + (e.deltaY < 0 ? 1 : -1))));
     };
     const init = async () => {
       observer?.disconnect();
@@ -39,7 +39,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
         const module = await import('leaflet');
         if (disposed) return;
         const L = module.default || module;
-        instance = L.map(node, { center: [32, 20], zoom: 2, minZoom: 1, maxZoom: 18, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, zoomControl: false, scrollWheelZoom: false, dragging: true, touchZoom: true, keyboard: true, attributionControl: true, worldCopyJump: false, zoomAnimation: !reduced(), fadeAnimation: !reduced(), markerZoomAnimation: !reduced() });
+        instance = L.map(node, { center: [32, 20], zoom: 2, zoomSnap: 0.25, minZoom: 0, maxZoom: 18, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, zoomControl: false, scrollWheelZoom: false, dragging: true, touchZoom: true, keyboard: true, attributionControl: true, worldCopyJump: false, zoomAnimation: !reduced(), fadeAnimation: !reduced(), markerZoomAnimation: !reduced() });
         map.current = instance;
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, noWrap: true, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors', updateWhenIdle: true, keepBuffer: 1 }).on('tileerror', () => { if (!disposed) setTileError(true); }).on('tileload', () => { if (!disposed) setTileError(false); }).addTo(instance);
         markers.current = items.map((item, index) => {
@@ -51,7 +51,25 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
         });
         const coords = items.filter(validLocation).map(item => [Number(item.lat), Number(item.lng)]);
         if (coords.length) instance.fitBounds(coords, { padding: [44, 44], maxZoom: 3, animate: false });
-        instance.on('zoomend', () => { if (!disposed) setZoom(instance.getZoom()); });
+        // Keep nearby branches individually visible on small screens.
+        const separatePins = () => {
+          const used = [];
+          for (const marker of markers.current) {
+            const pin = marker?.getElement()?.firstElementChild;
+            if (!pin) continue;
+            const { x, y } = instance.latLngToContainerPoint(marker.getLatLng());
+            const gap = instance.getZoom() < 5 ? 20 : 46;
+            let dx = 0, dy = 0;
+            for (let i = 1; i < 160 && used.some(p => Math.hypot(x + dx - p.x, y + dy - p.y) < gap); i++) {
+              dx = Math.round(Math.cos(i * 2.4) * gap * Math.sqrt(i / 4));
+              dy = Math.round(Math.sin(i * 2.4) * gap * Math.sqrt(i / 4));
+            }
+            pin.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            used.push({ x: x + dx, y: y + dy });
+          }
+        };
+        separatePins();
+        instance.on('zoomend', () => { if (!disposed) { setZoom(instance.getZoom()); separatePins(); } });
         setZoom(instance.getZoom()); setReady(true);
         node.addEventListener('wheel', wheel, { passive: false });
         resize = new ResizeObserver(() => instance.invalidateSize({ animate: false })); resize.observe(node);
@@ -72,7 +90,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
         : <>
       <div ref={canvas} className={`company-atlas-map${zoom < 5 ? ' is-overview' : ''}`} role="region" aria-label={w.map} aria-describedby={id + '-hint'} tabIndex={0}/>
       {!ready && !tileError && <p className="company-atlas-loading" role="status">{w.loading}…</p>}
-      <div className="company-atlas-controls"><button type="button" aria-label={w.plus} disabled={!ready || zoom >= 18} onClick={() => map.current?.zoomIn(undefined, { animate: !reduced() })}><Plus size={18}/></button><button type="button" aria-label={w.minus} disabled={!ready || zoom <= 1} onClick={() => map.current?.zoomOut(undefined, { animate: !reduced() })}><Minus size={18}/></button></div>
+      <div className="company-atlas-controls"><button type="button" aria-label={w.plus} disabled={!ready || zoom >= 18} onClick={() => map.current?.zoomIn(undefined, { animate: !reduced() })}><Plus size={18}/></button><button type="button" aria-label={w.minus} disabled={!ready || zoom <= 0} onClick={() => map.current?.zoomOut(undefined, { animate: !reduced() })}><Minus size={18}/></button></div>
       <div className="company-atlas-map-label" aria-hidden="true">LAUTE<span>GLOBAL / LOCAL</span></div>
       </>}
     </div><aside className="company-atlas-sidebar">

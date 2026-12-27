@@ -127,7 +127,7 @@ test('Employee films do not inherit the shipped soundtrack attribution', async (
 
 test('Atlas: real tiles, source coordinates, zoom controls and teardown', async () => {
   const h = await harness('src/components/CompanyAtlas.jsx', { items: locations, label: 'Network', lang: 'en' });
-  h.find(n=>n.type==='select').props.onChange({target:{value:''}}); h.render(); await new Promise(resolve=>setImmediate(resolve)); h.render();
+  assert.equal(h.find(n=>n.type==='iframe'), undefined);
   assert.equal(h.stats.tiles.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
   assert.match(h.stats.tiles.options.attribution, /OpenStreetMap/);
   assert.equal(h.stats.mapOptions.touchZoom, true); assert.equal(h.stats.mapOptions.dragging, true); assert.equal(h.stats.mapOptions.keyboard, true);
@@ -143,6 +143,7 @@ test('Atlas: real tiles, source coordinates, zoom controls and teardown', async 
 
 test('Atlas: point selection, address search, reset and unavailable tile fallback', async () => {
   const h = await harness('src/components/CompanyAtlas.jsx', { items: locations, label: 'Network', lang: 'en' });
+  h.stats.markers[0].click(); h.render();
   const mapUrl = () => new URL(h.find(n => n.type === 'iframe').props.src);
   assert.equal(mapUrl().hostname, 'www.google.com');
   assert.equal(mapUrl().searchParams.get('q'), '56.4977,84.9744');
