@@ -29,11 +29,17 @@ import { editPhoto } from '../data/pagePhotos.js';
 import { SUPABASE_CONFIG } from '../data/platformConfig.js';
 export { SUPABASE_CONFIG };
 
-// Never restore administrator credentials from disk.
-let adminToken = null;
-try { localStorage.removeItem('laute_admin_token'); localStorage.removeItem('laute_order_inquiries_v1'); } catch { /* Storage unavailable */ }
-export const getAuthToken = () => adminToken;
-export const setAuthToken = token => { adminToken = token; };
+// Сессионный токен администратора
+export const getAuthToken = () => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('laute_admin_token');
+};
+
+export const setAuthToken = (token) => {
+  if (typeof window === 'undefined') return;
+  if (token) localStorage.setItem('laute_admin_token', token);
+  else localStorage.removeItem('laute_admin_token');
+};
 
 export const getApiBase = () => {
   return '/api';
@@ -79,7 +85,6 @@ async function callSupabaseRpc(fnName, args = {}) {
       'apikey': SUPABASE_CONFIG.anonKey,
       'Content-Type': 'application/json'
     },
-    ...(args.p_action === 'session' ? {signal: AbortSignal.timeout(8000), cache:'no-store'} : {}),
     body: JSON.stringify(args)
   });
 
@@ -167,7 +172,7 @@ export const loginWithPassword = async (password) => {
       ? { ...(await serviceApi('login', { password: trimmed })), success: true }
       : await serviceApi('cms_login', { password: trimmed });
 
-    if (!result?.success || !result.token || !result.session?.role) {
+    if (!result || !result.success) {
       const err = new Error(result?.error || 'Неверный пароль доступа');
       throw err;
     }
@@ -175,9 +180,7 @@ export const loginWithPassword = async (password) => {
     setAuthToken(result.token);
     return result;
   } catch (err) {
-    const message = ['TypeError','TimeoutError','AbortError'].includes(err.name) || err.code === 'unavailable'
-      ? 'Сервер входа LAUTE недоступен. Проверьте соединение и повторите вход.'
-      : err.code === 'credentials' ? 'Неверный пароль доступа'
+    const message = err.code === 'credentials' ? 'Неверный пароль доступа'
       : err.code === 'rate' ? 'Слишком много попыток. Попробуй через 15 минут.' : err.message;
     throw new Error(message || 'Ошибка авторизации в Supabase');
   }
@@ -198,11 +201,10 @@ export const getCurrentAdminSession = async () => {
     if (result && result.valid && result.session) {
       return result.session;
     }
-    if (result?.valid === false) return null;
-    throw new Error('Сервер не подтвердил сеанс');
-  } catch (error) {
-    if (error.code === 'auth') return null;
-    throw error;
+    setAuthToken(null);
+    return null;
+  } catch {
+    return null;
   }
 };
 

@@ -70,9 +70,10 @@ import {
   Smartphone
 } from 'lucide-react';
 import {
-  territoryRegion, setAuthToken,
+  territoryRegion, checkAuthStatus,
   setupInitialPassword,
   loginWithPassword,
+  devAutoLogin,
   getCurrentAdminSession,
   logoutAdmin,
   changeAdminPassword,
@@ -250,69 +251,9 @@ const ImageFieldEditor = ({ value, onChange, label = 'Изображение' })
 };
 
 export const AdminPage = () => {
-  const { adminSession, setAdminSession } = useApp();
-  const [blocked, setBlocked] = useState(Boolean(adminSession));
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!adminSession) { setBlocked(false); return; }
-    let disposed = false, pending = false, timer, generation = 0;
-    const verify = async () => {
-      if (disposed || pending) return;
-      clearTimeout(timer);
-      pending = true;
-      const attempt = generation;
-      const token = getAuthToken();
-      let delay = 30000;
-      try {
-        const session = await getCurrentAdminSession();
-        if (disposed || token !== getAuthToken() || generation !== attempt) return;
-        if (!session || session.role !== adminSession.role) {
-          setAuthToken(null);
-          setAdminSession(null);
-        }
-        setBlocked(false);
-      } catch {
-        if (!disposed && generation === attempt) setBlocked(true);
-        delay = 5000;
-      } finally {
-        pending = false;
-        if (!disposed) timer = setTimeout(verify, generation === attempt ? delay : 0);
-      }
-    };
-    const pause = () => {
-      generation++;
-      setBlocked(true);
-      clearTimeout(timer);
-      timer = setTimeout(verify, 1000);
-    };
-    verify();
-    window.addEventListener('offline', pause);
-    window.addEventListener('pagehide', pause);
-    window.addEventListener('pageshow', verify);
-    window.addEventListener('online', verify);
-    window.addEventListener('focus', verify);
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-      window.removeEventListener('offline', pause);
-      window.removeEventListener('pagehide', pause);
-      window.removeEventListener('pageshow', verify);
-      window.removeEventListener('online', verify);
-      window.removeEventListener('focus', verify);
-    };
-  }, [adminSession, setAdminSession, retry]);
-  const locked = Boolean(adminSession && blocked);
-  return <>
-    {locked && <div className="admin-login-screen"><div className="admin-login-card" role="status">
-      <p>Проверяем соединение с сервером LAUTE. Панель откроется после подтверждения доступа.</p>
-      <button className="admin-btn admin-btn-primary" onClick={()=>setRetry(n=>n+1)}>Проверить сейчас</button>
-      <button className="admin-btn" onClick={()=>{setAuthToken(null);setAdminSession(null);}}>Выйти</button>
-    </div></div>}
-    <div key={adminSession ? 'session' : 'login'} hidden={locked} style={{display:locked?'none':'contents'}}>
-      {adminSession?.role === 'service_staff' ? <ServiceAdmin standalone /> :
-        adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />}
-    </div>
-  </>;
+  const { adminSession } = useApp();
+  if (adminSession?.role === 'service_staff') return <ServiceAdmin standalone />;
+  return adminSession?.role?.startsWith('buy_') ? <WhereToBuyAdmin standalone /> : <AdminPageInner />;
 };
 
 const AdminPageInner = () => {
@@ -527,7 +468,48 @@ const AdminPageInner = () => {
     setTimeout(() => setNotice(null), 4500);
   }, []);
 
+  // Check initial session & auth status on mount
+  useEffect(() => {
+    let isMounted = true;
 
+    const initAuth = async () => {
+      // 1. Check existing session
+      const existingSession = await getCurrentAdminSession();
+      if (existingSession && isMounted) {
+        setIsAuthenticated(true);
+        setAdminSession(existingSession);
+        return;
+      }
+
+      // 2. Local development passwordless auto-login (STRICTLY localhost / 127.0.0.1)
+      const isLocalHost = typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+      if (isLocalHost) {
+        const devSession = await devAutoLogin();
+        if (devSession && isMounted) {
+          setIsAuthenticated(true);
+          setAdminSession(devSession);
+          showNotice('Локальная разработка: выполнен автоматический вход в панель');
+          return;
+        }
+      }
+
+      // 3. Otherwise, check standard password status (for production / remote access)
+      const status = await checkAuthStatus();
+      if (isMounted) {
+        if (status && !status.isInitialized) {
+          setNeedsInitialSetup(true);
+        }
+        setIsAuthenticated(false);
+        setAdminSession(null);
+      }
+    };
+
+    initAuth();
+
+    return () => { isMounted = false; };
+  }, [setAdminSession, showNotice]);
 
   // Load active tab data
   const loadContentData = useCallback(async () => {
