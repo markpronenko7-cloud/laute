@@ -643,7 +643,7 @@ const CartModal = () => {
             </div>
 
             <h3 className="laute-inquiry-success-title">
-              Заявка передана почтовому сервису
+              Заявка зарегистрирована в LAUTE
             </h3>
 
             <div className="laute-inquiry-number-card">

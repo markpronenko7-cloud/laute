@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { REGIONS_CONFIG, PARTNER_REGIONS, getPartnerRegion } from '../src/data/regionsData.js';
 import { resolveInquiryRecipient, validateInquiryRouting, DEFAULT_INQUIRY_EMAIL } from '../src/utils/inquiryRouting.js';
 import { getCompanyBlocks, COMPANY_BLOCKS, getCompanyMilestones, getVisibleCompanyProcesses, localizeCompanyBlock } from '../src/data/factoryStory.js';
@@ -123,6 +123,8 @@ test('Заявки: опубликованные настройки управл
       assert.equal(storedOrder.emailNotification.status,'queued');
       assert.equal(storedOrder.emailNotification.sent,false);
     }
+    const modal = readFileSync(new URL('../src/components/modals/CartModal.jsx', import.meta.url),'utf8');
+    assert.doesNotMatch(modal, /Заявка передана почтовому сервису/);
     const rules=[{id:'terr_siberia',managerEmail:'all@example.com',cities:[]},{id:'small',cities:['Томск'],managerEmail:'tomsk@example.com'}];
     assert.equal(api.resolveManagerByCity('деревня Светлая', rules, 'siberia').managerEmail,'all@example.com');
     assert.equal(api.resolveManagerByCity('Томск', rules, 'siberia').managerEmail,'tomsk@example.com');
