@@ -1,3 +1,4 @@
+import SiberiaField from '../components/SiberiaField';
 import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from "react";
 import { MapPin, Phone, CheckCircle2 } from "lucide-react";
@@ -200,7 +201,7 @@ export const WhereToBuyPage = () => {
       comment: comment.trim(),
       consent,
       language: lang,
-      source: productUrl ? "catalog_product" : "where-to-buy",
+      source: (productUrl ? "catalog_product" : "where-to-buy") + (new FormData(event.currentTarget).has("siberia") ? ":siberia" : ""),
     };
     const signature = JSON.stringify(data);
     if (attempt.current?.signature !== signature)
@@ -409,6 +410,7 @@ export const WhereToBuyPage = () => {
                 <p>{type === "wholesale" ? c.priceHelp : c.requestHelp}</p>
               </div>
               <fieldset disabled={sending}>
+                {country === "RU" && <SiberiaField lang={lang} />}
                 <label>
                   {c.sku}
                   <input

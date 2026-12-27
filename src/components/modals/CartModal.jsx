@@ -1,3 +1,4 @@
+import SiberiaField from '../SiberiaField';
 import { usePresence, exitProps } from '../usePresence';
 import React, { useState, useEffect } from 'react';
 import { PartnerCart } from '../partners/PartnerCart';
@@ -132,8 +133,10 @@ const CartModal = () => {
     }
   };
 
+  const [isSiberia, setIsSiberia] = useState(false);
+  const routingRegion = country === 'RU' ? (isSiberia ? 'siberia' : 'other') : region;
   const liveRoutingPreview = city.trim().length >= 2
-    ? resolveManagerByCity(city, territoryRules, region)
+    ? resolveManagerByCity(city, territoryRules, routingRegion)
     : null;
 
   const handleProceedToForm = () => {
@@ -152,7 +155,7 @@ const CartModal = () => {
       const result = await submitCartOrderInquiry({
         customerName,
         contact,
-        city,
+        city, routingRegion,
         comment,
         consent,
         honeypot,
@@ -523,6 +526,7 @@ const CartModal = () => {
                 </select>
               </div>
               <div className="laute-inquiry-field laute-inquiry-field-full">
+                {country === "RU" && <SiberiaField lang={lang} checked={isSiberia} onChange={e=>setIsSiberia(e.target.checked)} />}
                 <label htmlFor="laute-inq-city">
                   {ct.inquiryFieldCity || 'Город'} <span className="req-star">*</span>
                 </label>

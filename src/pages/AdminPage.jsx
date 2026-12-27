@@ -5522,7 +5522,7 @@ const AdminPageInner = () => {
                       Правила распределения: Территория → Ответственный менеджер → Email
                     </h3>
                     <p className="section-desc" style={{ margin: 0 }}>
-                      Выбери регион целиком. Города нужны только для отдельных назначений и имеют приоритет. Для остальных населённых пунктов работает менеджер региона. Копия идёт на адрес заказов из «Контактов и заявок». Правила вступают в силу сразу после сохранения.
+                      Выбери регион целиком. Города нужны только для отдельных назначений и имеют приоритет. Для остальных населённых пунктов работает менеджер региона. Для остальных стран и регионов выбери «Остальной мир». Правила вступают в силу сразу после сохранения.
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: 10 }}>
@@ -5574,6 +5574,8 @@ const AdminPageInner = () => {
                             <select className="inline-edit-input" aria-label="Весь регион" value={territoryRegion(rule)}
                               onChange={e=>handleUpdateTerritoryField(rule.id,'region',e.target.value)}>
                               <option value="">Только указанные города</option>
+                              <option value="tomsk">Томск</option>
+                              <option value="*">Остальной мир</option>
                               {REGIONS_CONFIG.map(r=><option key={r.id} value={r.id}>{r.names.ru} · весь регион</option>)}
                             </select>
                             <input

@@ -52,7 +52,7 @@ export function MailSettings() {
     {busy ? 'Загрузка адресов…' : <><p role="alert">{error}</p>{button('Повторить',()=>run())}</>}
   </section>;
   const saved = snapshot.routes;
-  const addresses = [...new Set([saved.main,...Object.values(saved.defaults),
+  const addresses = [...new Set([saved.main,...(snapshot.territoryEmails || []),...Object.values(saved.defaults),
     ...Object.values(saved.regions).flatMap(row=>Object.values(row))].filter(Boolean))];
   const field = (label,value,update,placeholder='',required=false) =>
     <label key={label} className="form-group">{label}
@@ -70,10 +70,10 @@ export function MailSettings() {
   };
   return <section className="admin-section-card mail-settings">
     <h3>Куда присылать заявки</h3>
-    <p>Укажите один общий ящик или задайте отдельные адреса ниже. Настройки действуют сразу после сохранения и не меняют контакты на сайте.</p>
+    <p>Адреса территорий меняются в разделе «Заявки». Основной email используется, если нет подходящего правила. Настройки действуют сразу после сохранения и не меняют контакты на сайте.</p>
     {field('Основной email',routes.main,main=>setRoutes({...routes,main}),'name@example.com',true)}
     <details><summary>Отдельные адреса по направлениям</summary>
-      <p>Пустые поля используют основной email. Менеджеры кабинетов и территорий, получатели точек и сервисных стран сохраняют свои уведомления.</p>
+      <p>Исключение региона имеет приоритет, затем адрес направления, затем правило территории. Заказы кабинетов получает назначенный менеджер.</p>
       <div className="mail-grid">{fields()}</div>
     </details>
     <details><summary>Исключения по регионам</summary>

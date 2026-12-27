@@ -1587,38 +1587,10 @@ const ORDER_RATE_LIMIT_KEY = 'laute_last_order_ts_v1';
 
 // Начальные правила территорий из подтверждённых региональных представительств LAUTE (src/data/regionsData.js)
 export const DEFAULT_TERRITORY_RULES = [
-  {
-    id: 'terr_siberia',
-    territoryName: 'Сибирский федеральный округ (РФ)',
-    cities: ['Новосибирск', 'Омск', 'Красноярск', 'Барнаул', 'Томск', 'Кемерово', 'Новокузнецк', 'Иркутск', 'Бердск', 'Абакан'],
-    managerName: 'Региональный отдел продаж (Сибирь)',
-    managerEmail: 'nsk@laute.ltd',
-    active: true
-  },
-  {
-    id: 'terr_moscow',
-    territoryName: 'Москва и Центральный регион (РФ)',
-    cities: ['Москва', 'Санкт-Петербург', 'Екатеринбург', 'Казань', 'Нижний Новгород', 'Самара', 'Ростов-на-Дону', 'Краснодар', 'Воронеж', 'Пермь', 'Уфа', 'Челябинск', 'Подольск', 'Химки', 'Мытищи'],
-    managerName: 'Дирекция оптовых продаж (Москва и ЦФО)',
-    managerEmail: 'msk@laute.ltd',
-    active: true
-  },
-  {
-    id: 'terr_almaty',
-    territoryName: 'Алматы и Алматинская область (РК)',
-    cities: ['Алматы', 'Талдыкорган', 'Конаев', 'Каскелен', 'Талгар', 'Есик'],
-    managerName: 'Представительство LAUTE в Алматы',
-    managerEmail: 'kz@laute.ltd',
-    active: true
-  },
-  {
-    id: 'terr_kazakhstan',
-    territoryName: 'Республика Казахстан (Регионы)',
-    cities: ['Астана', 'Нур-Султан', 'Шымкент', 'Караганда', 'Актобе', 'Тараз', 'Павлодар', 'Усть-Каменогорск', 'Семей', 'Атырау', 'Костанай', 'Кызылорда', 'Уральск', 'Петропавловск', 'Актау', 'Темиртау', 'Туркестан', 'Кокшетау'],
-    managerName: 'Департамент дистрибуции в РК',
-    managerEmail: 'opt@laute.ltd',
-    active: true
-  }
+  {"id":"terr_tomsk","region":"tomsk","territoryName":"Томск","managerName":"Томск","managerEmail":"Tomsk@laute.Ltd","cities":["Томск","Tomsk"],"active":true},
+  {"id":"terr_siberia","region":"siberia","territoryName":"Сибирь, кроме Томска","managerName":"Сибирь, кроме Томска","managerEmail":"finman@laute.ltd","cities":["Новосибирск","Novosibirsk","Омск","Omsk","Красноярск","Krasnoyarsk","Барнаул","Barnaul","Кемерово","Kemerovo","Новокузнецк","Novokuznetsk","Иркутск","Irkutsk","Бердск","Абакан","Горно-Алтайск","Кызыл","Норильск","Братск","Северск","Ангарск","Бийск"],"active":true},
+  {"id":"terr_kazakhstan","region":"kz","territoryName":"Весь Казахстан","managerName":"Весь Казахстан","managerEmail":"KZ@Laute.Ltd","cities":["Алматы","Almaty","Талдыкорган","Конаев","Каскелен","Талгар","Есик","Астана","Astana","Нур-Султан","Шымкент","Караганда","Актобе","Тараз","Павлодар","Усть-Каменогорск","Өскемен","Oskemen","Ust-Kamenogorsk","Семей","Атырау","Костанай","Кызылорда","Уральск","Петропавловск","Актау","Темиртау","Туркестан","Кокшетау"],"active":true},
+  {"id":"terr_world","region":"*","territoryName":"Остальной мир, включая Москву","managerName":"Остальной мир, включая Москву","managerEmail":"Pro_d@laute.ltd","cities":["Москва","Moscow","Санкт-Петербург","Екатеринбург","Казань","Нижний Новгород","Самара","Ростов-на-Дону","Краснодар","Воронеж","Пермь","Уфа","Челябинск","Подольск","Химки","Мытищи"],"active":true}
 ];
 
 const normalizeCityToken = (str) =>
@@ -1715,7 +1687,8 @@ export const resolveManagerByCity = (cityInput, rules = null, region = '') => {
   const available = activeRules.filter(r => r.active !== false && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(r.managerEmail?.trim()));
   const rule = available.find(r => (Array.isArray(r.cities) ? r.cities : String(r.cities || '').split(','))
     .some(c => normalizeCityToken(c) === normalizedInput))
-    || available.find(r => region && territoryRegion(r) === region);
+    || available.find(r => region && territoryRegion(r) === (region === 'almaty' ? 'kz' : region))
+    || available.find(r => territoryRegion(r) === '*');
   if (rule) return {
     status: 'assigned', statusLabel: 'Назначен менеджер',
     territoryId: rule.id, territoryName: rule.territoryName,
@@ -1749,6 +1722,7 @@ export const validateContactValue = (contactStr) => {
  * Отправка первичной заявки без регистрации из корзины каталога
  */
 export const submitCartOrderInquiry = async ({
+  routingRegion,
   customerName,
   contact,
   city,
@@ -1838,7 +1812,7 @@ export const submitCartOrderInquiry = async ({
   });
 
   // 5. Определение территории и закреплённого менеджера
-  const region = (typeof window !== 'undefined' && localStorage.getItem('laute_region')) || 'siberia';
+  const region = routingRegion || (typeof window !== 'undefined' && localStorage.getItem('laute_region')) || 'other';
   const territoryRules = await fetchTerritoryRules().catch(() => []);
   const routing = resolveManagerByCity(cleanCity, territoryRules, region);
 

@@ -1,3 +1,4 @@
+import SiberiaField from '../components/SiberiaField';
 import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, ChevronDown } from 'lucide-react';
@@ -64,7 +65,7 @@ function PartnershipForm({ copy, lang, role, setRole }) {
     try {
       await buyApi('submit', { country, city: fields.territory || selectedCity, type: 'partnership', channel: 'email', contact: fields.email,
         comment: `${fields.fullName}\n${role}\n${fields.phone}\n${fields.comment || ''}`, language: lang, consent: fields.consent === 'on',
-        source: 'partnership_page', idempotency_key: pendingKey.current.key }, null);
+        source: fields.siberia ? 'partnership_page:siberia' : 'partnership_page', idempotency_key: pendingKey.current.key }, null);
       setStatus('success');
     } catch {
       setStatus('error');
@@ -95,6 +96,7 @@ function PartnershipForm({ copy, lang, role, setRole }) {
             <label>{copy.region}<select className="form-select" required value={country} onChange={event => setCountry(event.target.value)}>
               {geography.filter(t => t.kind === 'country').map(option => <option key={option.id} value={option.id}>{territoryName(option,lang)}</option>)}
             </select></label>
+            {country === "RU" && <SiberiaField lang={lang} />}
             <label>{copy.territory}<input className="form-input" name="territory" required value={selectedCity} onChange={e => setSelectedCity(e.target.value)} maxLength={160} /></label>
             <label>{copy.email}<input className="form-input" type="email" name="email" autoComplete="email" required maxLength={250} /></label>
             <label>{copy.phone}<input className="form-input" type="tel" name="phone" autoComplete="tel" required maxLength={50} /></label>
