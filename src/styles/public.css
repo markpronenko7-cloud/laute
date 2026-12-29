@@ -329,7 +329,7 @@ html:has(.hero-viewer[open]) { overflow:hidden; }
   background:transparent; padding:2px 0; border:0; text-overflow:ellipsis;
 }
 .catalog-tools .search-launch { flex:2 1 360px; padding:10px 12px 10px 24px; border-radius:22px; }
-.catalog-tools .search-prompt { flex-direction:column; align-items:start; gap:3px; }
+.catalog-tools .search-prompt { flex-direction:column; align-items:start; gap:6px; }
 .catalog-tools .search-prompt strong { font-size:1.13rem; }
 .catalog-tools .search-prompt span { max-width:100%; font-size:.9rem; padding:0; border:0; }
 .catalog-tools .search-go { width:48px; height:48px; }
@@ -362,10 +362,10 @@ html:has(.hero-viewer[open]) { overflow:hidden; }
   .product-detail-modal .main-image-container { height:clamp(320px,52vh,560px); }
 }
 @media(max-width:900px) {
-  .catalog-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+  .catalog-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
   .catalog-tools .search-launch,.catalog-tools label:nth-child(3) { grid-column:1/-1; }
   .catalog-tools label { padding:7px 12px; border-radius:16px; }
-  .catalog-tools .search-launch { padding:8px 10px 8px 17px; }
+  .catalog-tools .search-launch { padding:13px 14px 13px 20px; }
   .app-layout .catalog-page .sku-btn-add-cart { padding:9px 10px; gap:7px; line-height:1.28; }
   .app-layout .catalog-page .sku-stock-summary { padding:6px; }
   .catalog-pager .btn { padding-inline:14px; }

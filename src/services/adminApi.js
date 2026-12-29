@@ -243,6 +243,31 @@ export const changeAdminPassword = async (oldPassword, newPassword) => {
 // 2. КОНТЕНТ САЙТА (ВИЗУАЛЬНЫЙ РЕДАКТОР)
 // ==========================================
 
+// Use projections only for public rendering. CMS writes must verify the complete document.
+async function readPublishedContent() {
+  const endpoint = 'laute_site_content?id=eq.published&select=';
+  try {
+    return await querySupabase(endpoint + 'data,version', AbortSignal.timeout(4500));
+  } catch (error) {
+    if (!['TimeoutError', 'TypeError'].includes(error.name)) throw error;
+    const fields = ['hero','homeBlocks','seo','territoryManagers','footer','navigation','inquiryRouting','buttons'];
+    const languages = ['ru', 'kz', 'en'];
+    const selections = [
+      fields.map(key => key + ':data->' + key).join(','),
+      ...languages.map(lang => 'messages:data->translations->' + lang)
+    ];
+    const [main, ...parts] = await Promise.all(selections.map(async select => {
+      const [row] = await querySupabase(endpoint + 'version,' + select, AbortSignal.timeout(8000));
+      if (!row?.version) throw new Error('Нет опубликованной версии');
+      return row;
+    }));
+    if (parts.some(row => row.version !== main.version)) throw new Error('Версия сайта изменилась');
+    const {version, ...data} = main;
+    data.translations = Object.fromEntries(languages.map((lang, i) => [lang, parts[i].messages]));
+    return [{version, data}];
+  }
+}
+
 export const fetchSiteContent = async (isDraft = false) => {
   const token = getAuthToken();
 
@@ -256,7 +281,7 @@ export const fetchSiteContent = async (isDraft = false) => {
 
   // Публичный контент (чтение опубликованного снимка через RLS)
   try {
-    const records = await querySupabase('laute_site_content?id=eq.published&select=data,version');
+    const records = await readPublishedContent();
     if (Array.isArray(records) && records.length > 0 && records[0].data) {
       const data = records[0].data;
       if (records[0].version) data.version = records[0].version;

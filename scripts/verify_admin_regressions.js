@@ -720,3 +720,27 @@ test('Photo placement respects campaign overrides, translations and legacy compa
     assert.equal(changed.filter(item=>item.src==='new.jpg').length,1);
   }
 });
+
+test('Interrupted public content and product reads recover in ordered, smaller pieces', async () => {
+  const compiled = await build({ entryPoints:['src/services/adminApi.js'], bundle:true, packages:'external',
+    write:false, format:'cjs', platform:'node', logLevel:'silent', define:{'import.meta.env.BASE_URL':'"/laute/"'} });
+  const module = {exports:{}};
+  const products = Array.from({length:53}, (_,i) => ({article:'P'+i}));
+  const request = async url => {
+    const query = new URL(url).searchParams;
+    const select = query.get('select');
+    const start = Number(query.get('offset')), size = Number(query.get('limit'));
+    if (select === 'data,version' || (start === 10 && size === 10)) throw new DOMException('timeout', 'TimeoutError');
+    if (size) return Response.json(products.slice(start, start+size));
+    const data = select.includes('messages:') ? {messages:{label:select.slice(-2)}} : {hero:{title:'LAUTE'}};
+    return Response.json([{version:'1.0',...data}]);
+  };
+  new Function('require','module','exports','fetch',compiled.outputFiles[0].text)(
+    createRequire(import.meta.url),module,module.exports,request);
+  const api = module.exports;
+  const content = await api.fetchSiteContent(false);
+  assert.equal(content.hero.title,'LAUTE');
+  assert.equal(content.translations.kz.label,'kz');
+  const actual = await api.fetchProducts(true,true);
+  assert.deepEqual(actual.map(p=>p.article),products.map(p=>p.article));
+});
