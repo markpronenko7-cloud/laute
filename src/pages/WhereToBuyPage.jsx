@@ -1,3 +1,4 @@
+import { findOffice, noVisitors } from '../data/offices';
 import SiberiaField from '../components/SiberiaField';
 import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import "./where-to-buy.css";
 
 export function StoreCard({ point, lang, copy, city, type = "retail" }) {
   const [map, setMap] = useState(false);
+  const office = findOffice(point);
   const d = point.data,
     name = d.names?.[lang] || d.name;
   const coordinates = Number.isFinite(d.lat) && Number.isFinite(d.lng);
@@ -21,12 +23,12 @@ export function StoreCard({ point, lang, copy, city, type = "retail" }) {
         {copy.kinds && <span className="buy-point-kind">{copy.kinds[point.kind]} · {(d.functions || []).map(f => copy.functions[f]).filter(Boolean).join(" · ")}</span>}
         <h3>{name}</h3>
         {d.address && <p>{d.address}</p>}
-        {d.hours && <p className="buy-hours">{d.hours}</p>}
-        <p className="buy-service-note">{type === "wholesale"
+        {!office && d.hours && <p className="buy-hours">{d.hours}</p>}
+        {office ? <p className="buy-service-note">{noVisitors[lang]}</p> : <p className="buy-service-note">{type === "wholesale"
           ? d.functions?.includes("wholesale") ? copy.wholesaleAvailable : copy.wholesaleNotListed
-          : d.functions?.includes("retail") ? copy.retailAvailable : copy.retailNotListed}</p>
-        {!d.functions?.some(f => ["retail", "wholesale", "factory_supply"].includes(f)) && <p className="buy-hours">{copy.contactOnly}</p>}
-        {d.pickup && <p className="buy-pickup">{copy.pickup}</p>}
+          : d.functions?.includes("retail") ? copy.retailAvailable : copy.retailNotListed}</p>}
+        {!office && !d.functions?.some(f => ["retail", "wholesale", "factory_supply"].includes(f)) && <p className="buy-hours">{copy.contactOnly}</p>}
+        {!office && d.pickup && <p className="buy-pickup">{copy.pickup}</p>}
       </div>
       <div className="buy-store-contact">
         {d.phone && <a className="buy-phone" href={"tel:" + d.phone.replace(/[^+\d]/g, "")}>
@@ -42,7 +44,7 @@ export function StoreCard({ point, lang, copy, city, type = "retail" }) {
           <Phone size={16} aria-hidden="true" />
           {copy.call}
         </a>}
-        {(coordinates || d.address) && <a
+        {!office && (coordinates || d.address) && <a
           className="btn buy-secondary"
           href={
             "https://www.google.com/maps/dir/?api=1&destination=" +
@@ -75,9 +77,7 @@ export function StoreCard({ point, lang, copy, city, type = "retail" }) {
           title={name}
           loading="lazy"
           referrerPolicy="no-referrer"
-          src={d.address
-            ? `https://maps.google.com/maps?q=${encodeURIComponent(target)}&output=embed`
-            : `https://www.openstreetmap.org/export/embed.html?bbox=${d.lng - 0.008},${d.lat - 0.006},${d.lng + 0.008},${d.lat + 0.006}&layer=mapnik&marker=${d.lat},${d.lng}`}
+          src={`https://www.google.com/maps?q=${encodeURIComponent(target)}&output=embed`}
         />
       )}
     </article>

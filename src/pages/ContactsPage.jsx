@@ -1,3 +1,6 @@
+import { offices, officeCard, findOffice, noVisitors } from '../data/offices';
+import { CompanyMap } from '../components/CompanyAtlas';
+import '../components/company-page.css';
 import { OfficeLinks } from '../components/OfficeLinks';
 import { PageText } from '../components/PageText';
 import React, { useEffect, useState } from 'react';
@@ -18,14 +21,19 @@ export const ContactsPage = () => {
     reload();window.addEventListener('focus',reload);window.addEventListener('laute:buy-updated',reload);const timer=setInterval(reload,60000);
     return()=>{mounted=false;clearInterval(timer);window.removeEventListener('focus',reload);window.removeEventListener('laute:buy-updated',reload);};
   },[]);
+  const locations = React.useMemo(() => offices.map(office => {
+    const point = points.find(p => findOffice(p)?.id === office.id);
+    return officeCard({...office,...point?.data},lang);
+  }), [points, lang]);
   const contactCards = <section className="container" style={{paddingTop:30,paddingBottom:30}}>
     <h2>{ctp.salesTitle || 'Контакты LAUTE'}</h2>
+    <CompanyMap items={locations} lang={lang} label={ctp.salesTitle} initialIndex={0}/>
     {loadError && <p role="alert">{lang==='en'?'Could not load contacts. Please reload the page.':lang==='kz'?'Байланыстар жүктелмеді. Бетті жаңартыңыз.':'Не удалось загрузить контакты. Обнови страницу.'}</p>}
     <div className="buy-stores">{points.map(point => <article key={point.id} className="buy-store">
       <h3>{point.data.names?.[lang] || point.data.name}</h3>
       <p>{territoryName(geography.find(t=>t.id===point.territory_id),lang)} · {({store:{ru:'Магазин',kz:'Дүкен',en:'Store'},office:{ru:'Представительство',kz:'Өкілдік',en:'Representative office'},warehouse:{ru:'Склад',kz:'Қойма',en:'Warehouse'},factory:{ru:'Производство',kz:'Өндіріс',en:'Manufacturing'}})[point.kind]?.[lang]}</p>
-      {point.data.address&&<p>{point.data.address}</p>}{point.data.hours&&<p>{point.data.hours}</p>}
-      <OfficeLinks data={point.data}/>
+      {point.data.address&&<p>{point.data.address}</p>}{findOffice(point) ? <p>{noVisitors[lang]}</p> : point.data.hours&&<p>{point.data.hours}</p>}
+      <OfficeLinks data={{...findOffice(point),...point.data}}/>
     </article>)}</div>
   </section>;
 

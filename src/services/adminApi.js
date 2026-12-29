@@ -203,7 +203,7 @@ export const getCurrentAdminSession = async () => {
     if (result && result.valid && result.session) {
       return result.session;
     }
-    setAuthToken(null);
+    if (getAuthToken() === token) setAuthToken(null);
     return null;
   } catch {
     return null;
@@ -685,20 +685,43 @@ export async function saveRegionalCatalog(region, rows) {
 
 export const fetchProducts = async (includeHidden = true, strict = false) => {
   try {
+    // Some mobile networks stall on larger responses. Keep reads small and ordered.
     const filter = includeHidden ? '' : 'status=neq.СКРЫТ&';
+    const pageSize = 10;
+    const batchSize = 5;
     const records = [];
-    for (let offset = 0; ; offset += 1000) {
-      const page = await querySupabase(`laute_products?${filter}select=*&order=updated_at.desc,article.asc&limit=1000&offset=${offset}`);
-      if (!Array.isArray(page)) throw new Error('Некорректный ответ каталога');
-      records.push(...page);
-      if (page.length < 1000) break;
+    async function readPage(offset, limit) {
+      const endpoint = 'laute_products?' + filter +
+        'select=*&order=updated_at.desc,article.asc&limit=' + limit + '&offset=' + offset;
+      try {
+        const page = await querySupabase(endpoint, AbortSignal.timeout(8000));
+        if (!Array.isArray(page)) throw new Error('Некорректный ответ каталога');
+        return page;
+      } catch (error) {
+        if (error.name !== 'TimeoutError' || limit <= 5) throw error;
+        const halves = await Promise.all([readPage(offset, 5), readPage(offset + 5, 5)]);
+        return halves.flat();
+      }
     }
-
+    for (let offset = 0; ; offset += pageSize * batchSize) {
+      const pages = await Promise.all(Array.from({ length: batchSize },
+        (_, index) => readPage(offset + index * pageSize, pageSize)));
+      for (const page of pages) {
+        records.push(...page);
+        if (page.length < pageSize) break;
+      }
+      if (pages.some(page => page.length < pageSize)) break;
+    }
+    if (new Set(records.map(row => row.article)).size !== records.length) {
+      throw new Error('Каталог изменился во время загрузки. Повторите запрос.');
+    }
     if (Array.isArray(records)) {
       const normalized = records.map(normalizeProduct);
       if (typeof window !== 'undefined') {
-        localStorage.setItem('laute_products', JSON.stringify(normalized));
-        localStorage.setItem('laute_products_loaded_from_backend', 'true');
+        try {
+          localStorage.setItem('laute_products', JSON.stringify(normalized));
+          localStorage.setItem('laute_products_loaded_from_backend', 'true');
+        } catch { /* A full cache must not invalidate a successful read. */ }
       }
       return normalized;
     }

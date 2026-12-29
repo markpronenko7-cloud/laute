@@ -49,6 +49,7 @@ jobs:
       - name: Build project
         run: |
           npm run build
+          node scripts/mirror_catalog_images.js
           touch dist/.nojekyll
 
 

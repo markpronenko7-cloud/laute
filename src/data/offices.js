@@ -57,6 +57,7 @@ export const offices = [
     "lng": 82.924023,
     "phone": "+7 913 007 3084",
     "email": "finman@laute.ltd",
+    "extraEmail": "service@laute.Ltd",
     "whatsapp": true
   },
   {
@@ -77,7 +78,19 @@ export const offices = [
 ];
 
 export function officeCard(office, lang = 'ru') {
-  return { ...office, desc: office.names[lang] + ' · ' + office.title.split(' / ')[0] + ', ' + office.address };
+  return { ...office, closedToVisitors: true, desc: office.names[lang] + ' · ' + office.title.split(' / ')[0] + ', ' + office.address };
 }
 
 export const internationalEmail = 'Pro_d@laute.ltd';
+
+export const noVisitors = {
+  ru: 'Приёма посетителей и самовывоза нет. Свяжитесь с нами по телефону или почте.',
+  en: 'No visitors or collection. Please contact us by phone or email.',
+  kz: 'Келушілерді қабылдамаймыз. Өзіңіз алып кете алмайсыз. Телефон немесе пошта арқылы хабарласыңыз.'
+};
+
+export function findOffice(point) {
+  return offices.find(o => o.id === point.territory_id &&
+    (point.kind === 'office' || point.kind === 'warehouse') &&
+    (point.data.address === o.address || point.data.phone?.replace(/\D/g,'') === o.phone.replace(/\D/g,'')));
+}

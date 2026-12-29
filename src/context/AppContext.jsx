@@ -11,6 +11,7 @@ import { getRegionalCurrency, getRegionalProductPrice } from '../utils/catalogPr
 import { DEFAULT_PRODUCTS } from '../data/catalogData';
 import { portal, getPartnerToken, clearPartnerToken } from '../services/partnerApi';
 import {
+  SUPABASE_CONFIG,
   fetchProducts,
   getCurrentAdminSession,
   logoutAdmin,
@@ -159,8 +160,25 @@ export const AppProvider = ({ children }) => {
     }
     return DEFAULT_PRODUCTS;
   });
+  const [mirrors, setMirrors] = useState(null);
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const prefix = SUPABASE_CONFIG.url + '/storage/v1/object/public/' + SUPABASE_CONFIG.storageBucket + '/';
+    fetch(import.meta.env.BASE_URL + 'catalog-media/index.json')
+      .then(res => res.ok ? res.json() : [])
+      .then(names => setMirrors(new Map(names.map(name => [prefix + name,
+        new URL(import.meta.env.BASE_URL + 'catalog-media/' + name, location.origin).href]))))
+      .catch(() => { /* Keep original media URLs on hosts without a mirror. */ });
+  }, []);
   const products = useMemo(() => baseProducts.map(p => regionalProduct(p, region))
-    .filter(p => p.status !== 'СКРЫТ').map(withProductCollection), [baseProducts, region]);
+    .filter(p => p.status !== 'СКРЫТ').map(p => {
+      if (!mirrors) return withProductCollection(p);
+      const item = { ...p };
+      for (const key of ['photo1','photo2','photo3']) {
+        if (mirrors.has(item[key])) item[key] = mirrors.get(item[key]);
+      }
+      return withProductCollection(item);
+    }), [baseProducts, region, mirrors]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   // Warehouses & Stock State
@@ -259,8 +277,6 @@ export const AppProvider = ({ children }) => {
       const live = await fetchProducts(true);
       if (Array.isArray(live)) {
         setProducts(live);
-        localStorage.setItem('laute_products', JSON.stringify(live));
-        localStorage.setItem('laute_products_loaded_from_backend', 'true');
       }
     } catch {
       // fallback

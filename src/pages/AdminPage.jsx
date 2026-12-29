@@ -468,6 +468,7 @@ const AdminPageInner = () => {
     setTimeout(() => setNotice(null), 4500);
   }, []);
 
+  const loginStarted = useRef(false);
   // Check initial session & auth status on mount
   useEffect(() => {
     let isMounted = true;
@@ -475,6 +476,7 @@ const AdminPageInner = () => {
     const initAuth = async () => {
       // 1. Check existing session
       const existingSession = await getCurrentAdminSession();
+      if (!isMounted || loginStarted.current) return;
       if (existingSession && isMounted) {
         setIsAuthenticated(true);
         setAdminSession(existingSession);
@@ -497,7 +499,7 @@ const AdminPageInner = () => {
 
       // 3. Otherwise, check standard password status (for production / remote access)
       const status = await checkAuthStatus();
-      if (isMounted) {
+      if (isMounted && !loginStarted.current) {
         if (status && !status.isInitialized) {
           setNeedsInitialSetup(true);
         }
@@ -704,6 +706,7 @@ const AdminPageInner = () => {
     setAuthError('');
 
     try {
+      loginStarted.current = true;
       const res = await loginWithPassword(passwordInput);
       if (res.success) {
         setIsAuthenticated(true);

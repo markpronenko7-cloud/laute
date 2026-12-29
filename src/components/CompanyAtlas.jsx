@@ -1,3 +1,4 @@
+import { noVisitors } from '../data/offices';
 import { OfficeLinks } from './OfficeLinks';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Globe2, Minus, Plus } from 'lucide-react';
@@ -12,16 +13,16 @@ const copy = {
   kz: { index: 'LAUTE / ХАЛЫҚАРАЛЫҚ ЖЕЛІ', cities: 'Біздің мекендер', choose: 'Қаланы таңдаңыз', world: 'Барлық мекендер', plus: 'Жақындату', minus: 'Алыстату', route: 'Мекенжайды табу', hint: 'Сүйреңіз · Ctrl + айналдыру · телефонда екі саусақ', select: 'Әлемнен сенің қалаңа дейін.', detail: 'Кеңсе немесе қойма мәліметін көру үшін карта нүктесін немесе қаланы таңдаңыз.', missing: 'Дереккөзде нақты көше мекенжайы жарияланбаған.', source: 'LAUTE материалдарындағы мекенжайлар', note: 'Нүктелер бастапқы картаға сәйкес. Бармас бұрын мекенжай мен жұмыс уақытын нақтылаңыз.', unavailable: 'Карта қабаты қолжетімсіз. Мекенжайлар мен бағыт іздеу жұмыс істейді.', loading: 'Карта жүктелуде', map: 'LAUTE кеңселері мен қоймаларының картасы' }
 };
 
-export function CompanyMap({ items = [], label, lang = 'ru' }) {
+export function CompanyMap({ items = [], label, lang = 'ru', initialIndex = null }) {
   const w = copy[lang] || copy.ru, id = useId();
   const canvas = useRef(null), map = useRef(null), markers = useRef([]);
-  const [selected, setSelected] = useState(null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
+  const [selected, setSelected] = useState(initialIndex), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
   const active = selected !== null ? items[selected] : null;
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const overview = () => {
     setSelected(null);
     const coords = items.filter(validLocation).map(item => [Number(item.lat), Number(item.lng)]);
-    if (map.current && coords.length) map.current.fitBounds(coords, { padding: [44, 44], maxZoom: 3, animate: !reduced() });
+    if (map.current && coords.length) map.current.fitBounds(coords, { padding: [60, 60], maxZoom: 6, animate: !reduced() });
   };
   useEffect(() => {
     if (active) return;
@@ -50,7 +51,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
           return marker;
         });
         const coords = items.filter(validLocation).map(item => [Number(item.lat), Number(item.lng)]);
-        if (coords.length) instance.fitBounds(coords, { padding: [44, 44], maxZoom: 3, animate: false });
+        if (coords.length) instance.fitBounds(coords, { padding: [60, 60], maxZoom: 6, animate: false });
         // Keep nearby branches individually visible on small screens.
         const separatePins = () => {
           const used = [];
@@ -58,7 +59,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
             const pin = marker?.getElement()?.firstElementChild;
             if (!pin) continue;
             const { x, y } = instance.latLngToContainerPoint(marker.getLatLng());
-            const gap = instance.getZoom() < 5 ? 20 : 46;
+            const gap = instance.getZoom() < 5 ? 36 : 46;
             let dx = 0, dy = 0;
             for (let i = 1; i < 160 && used.some(p => Math.hypot(x + dx - p.x, y + dy - p.y) < gap); i++) {
               dx = Math.round(Math.cos(i * 2.4) * gap * Math.sqrt(i / 4));
@@ -72,7 +73,10 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
         instance.on('zoomend', () => { if (!disposed) { setZoom(instance.getZoom()); separatePins(); } });
         setZoom(instance.getZoom()); setReady(true);
         node.addEventListener('wheel', wheel, { passive: false });
-        resize = new ResizeObserver(() => instance.invalidateSize({ animate: false })); resize.observe(node);
+        resize = new ResizeObserver(() => {
+          instance.invalidateSize({ animate: false });
+          separatePins();
+        }); resize.observe(node);
       } catch { if (!disposed) setTileError(true); }
     };
     observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) init(); }, { rootMargin: '240px' }); observer.observe(node);
@@ -86,7 +90,7 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
       {active ? <iframe className="company-atlas-map" style={{border:0}}
         loading="lazy" allowFullScreen title={w.map + ' · ' + locationName(active, lang)}
         referrerPolicy="strict-origin-when-cross-origin"
-        src={`https://www.google.com/maps?output=embed&hl=${lang === 'kz' ? 'kk' : lang}&q=${encodeURIComponent(validLocation(active) ? active.lat + ',' + active.lng : addressQuery(active, lang))}&z=${active.desc.includes(' · ') ? 16 : 11}`}/>
+        src={`https://www.google.com/maps?output=embed&hl=${lang === 'kz' ? 'kk' : lang}&q=${encodeURIComponent(active.closedToVisitors ? addressQuery(active, lang) : validLocation(active) ? active.lat + ',' + active.lng : addressQuery(active, lang))}&z=${active.desc.includes(' · ') ? 16 : 11}`}/>
         : <>
       <div ref={canvas} className={`company-atlas-map${zoom < 5 ? ' is-overview' : ''}`} role="region" aria-label={w.map} aria-describedby={id + '-hint'} tabIndex={0}/>
       {!ready && !tileError && <p className="company-atlas-loading" role="status">{w.loading}…</p>}
@@ -96,8 +100,8 @@ export function CompanyMap({ items = [], label, lang = 'ru' }) {
     </div><aside className="company-atlas-sidebar">
       <label className="company-atlas-select" htmlFor={id + '-city'}>{w.choose}<select id={id + '-city'} value={selected ?? ''} onChange={e => e.target.value === '' ? overview() : setSelected(Number(e.target.value))}><option value="">{w.world}</option>{items.map((item, index) => <option key={index} value={index}>{locationName(item, lang)}</option>)}</select></label>
       <div className="company-atlas-cities" aria-label={w.cities}><button type="button" className="company-atlas-overview" aria-pressed={!active} onClick={overview}><Globe2 size={17}/><span>{w.world}</span></button>{items.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}><span>{String(index + 1).padStart(2, '0')}</span>{locationName(item, lang)}<ArrowUpRight size={13}/></button>)}</div>
-      <div className="company-atlas-detail" aria-live="polite">{active ? <><span className="company-atlas-detail-number">{String(selected + 1).padStart(2, '0')} / LAUTE</span><h3>{locationName(active, lang)}</h3><p>{active.desc}</p>{(active.phone || active.email) && <OfficeLinks data={active}/>}{!active.desc.includes(' · ') && <p>{w.missing}</p>}<a className="company-atlas-route" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery(active, lang))}`} target="_blank" rel="noopener noreferrer">{w.route}<ArrowUpRight size={17}/></a></> : <><h3>{w.select}</h3><p>{w.detail}</p></>}</div>
+      <div className="company-atlas-detail" aria-live="polite">{active ? <><span className="company-atlas-detail-number">{String(selected + 1).padStart(2, '0')} / LAUTE</span><h3>{locationName(active, lang)}</h3><p>{active.desc}</p>{(active.phone || active.email) && <OfficeLinks data={active}/>}{active.closedToVisitors && <p><strong>{noVisitors[lang]}</strong></p>}{!active.desc.includes(' · ') && <p>{w.missing}</p>}<a className="company-atlas-route" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery(active, lang))}`} target="_blank" rel="noopener noreferrer">{w.route}<ArrowUpRight size={17}/></a></> : <><h3>{w.select}</h3><p>{w.detail}</p></>}</div>
     </aside></div>
-    <div className="company-atlas-footer"><p id={id + '-hint'}>{active ? 'Google Maps' : tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div><p className="company-atlas-note">{w.note}</p>
+    <div className="company-atlas-footer"><p id={id + '-hint'}>{active ? 'Google Maps' : tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div><p className="company-atlas-note">{items.some(item => item.closedToVisitors) ? noVisitors[lang] : w.note}</p>
   </div>;
 }
