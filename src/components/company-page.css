@@ -307,8 +307,14 @@
 .company-atlas-map-label { position:absolute; bottom:33px; left:22px; z-index:450; padding:12px 16px; background:#f3f7fbe8; color:#15293b; font:27px/1.1 Georgia,serif; pointer-events:none; box-shadow:0 2px 15px #1425350d; }
 .company-atlas-map-label span { display:block; margin-top:5px; font:8px/1.4 Arial,sans-serif; letter-spacing:.15em; }
 .company-atlas-sidebar { display:flex; flex-direction:column; min-width:0; padding:24px; border-left:1px solid #19283620; }
-.company-atlas-cities { display:grid; grid-template-columns:1fr 1fr; gap:3px 14px; padding-bottom:20px; border-bottom:1px solid #19283626; }
-.company-atlas-cities button { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 0; border:0; background:transparent; color:#424d58; font-family:inherit; font-size:11px; line-height:1.4; text-align:left; cursor:pointer; }
+.atlas-switch {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  min-height:46px; margin-bottom:16px; padding:10px 14px; cursor:pointer;
+  background:#193149; color:white; border:0; border-radius:16px; font:inherit;
+}
+.company-atlas-sidebar .company-atlas-overview { grid-column:1/-1; }
+.company-atlas-cities { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 14px; padding-bottom:20px; border-bottom:1px solid #19283626; }
+.company-atlas-cities button { display:flex; overflow-wrap:anywhere; align-items:center; gap:8px; min-height:44px; padding:8px 0; border:0; background:transparent; color:#424d58; font-family:inherit; font-size:11px; line-height:1.4; text-align:left; cursor:pointer; }
 .company-atlas-cities button>span { color:#4d5c6a; font-size:9px; }
 .company-atlas-cities button>svg { margin-left:auto; opacity:0; flex-shrink:0; }
 .company-atlas-cities button[aria-pressed=true] { color:#12273b; font-weight:700; }
@@ -322,18 +328,18 @@
 .company-atlas-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:16px 24px; border-top:1px solid #19283626; }
 .company-section .company-atlas-footer p,.company-atlas-footer a { font-size:10px; color:#505a63; line-height:1.6; }
 .company-atlas-footer a { text-decoration:underline; text-underline-offset:3px; }
-.company-section .company-atlas-note { padding:0 24px 18px; color:#4d5c6a; font-size:10px; }
+.company-atlas .company-atlas-note { padding:0 24px 18px; color:#4d5c6a; font-size:14px; line-height:1.55; }
 .company-section .company-atlas-loading { position:absolute; top:90px; left:24px; padding:10px 14px; background:#f3f7fbed; font-size:12px; color:#24384b; z-index:450; }
 @media(max-width:1000px) { .company-atlas-layout { grid-template-columns:minmax(0,1fr) 280px; } .company-atlas-sidebar { padding:20px; } .company-atlas-cities { gap:2px 10px; } }
 @media(max-width:767px) {
  .company-section--geography>.company-section-heading { grid-template-columns:1fr; gap:16px; }
- .company-atlas-layout { grid-template-columns:1fr; }
+ .company-atlas-layout { grid-template-columns:minmax(0,1fr); }
  .company-atlas-top { padding:18px; font-size:8px; }
  .company-atlas-stage { min-height:360px; }
  .company-atlas-sidebar { padding:22px; border-left:0; border-top:1px solid #19283626; }
  .company-atlas-cities { display:none; }
  .company-atlas-select { display:grid; gap:10px; font-size:11px; color:#4d5965; }
- .company-atlas-select select { width:100%; min-height:48px; padding:12px; background:#fff; border:1px solid #9fabb6; color:#192836; font:inherit; }
+ .company-atlas-select select { width:100%; min-width:0; min-height:48px; padding:12px; background:#fff; border:1px solid #9fabb6; color:#192836; font:inherit; }
  .company-atlas-detail { margin:0; padding-top:22px; }
  .company-atlas-controls { top:14px; left:14px; }
  .company-atlas-footer { padding:16px 22px; }

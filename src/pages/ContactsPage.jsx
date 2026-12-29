@@ -27,7 +27,7 @@ export const ContactsPage = () => {
   }), [points, lang]);
   const contactCards = <section className="container" style={{paddingTop:30,paddingBottom:30}}>
     <h2>{ctp.salesTitle || 'Контакты LAUTE'}</h2>
-    <CompanyMap items={locations} lang={lang} label={ctp.salesTitle} initialIndex={0}/>
+    <CompanyMap items={locations} lang={lang} label={ctp.salesTitle} googleOverview/>
     {loadError && <p role="alert">{lang==='en'?'Could not load contacts. Please reload the page.':lang==='kz'?'Байланыстар жүктелмеді. Бетті жаңартыңыз.':'Не удалось загрузить контакты. Обнови страницу.'}</p>}
     <div className="buy-stores">{points.map(point => <article key={point.id} className="buy-store">
       <h3>{point.data.names?.[lang] || point.data.name}</h3>

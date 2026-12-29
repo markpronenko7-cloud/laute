@@ -13,11 +13,16 @@ const copy = {
   kz: { index: 'LAUTE / ХАЛЫҚАРАЛЫҚ ЖЕЛІ', cities: 'Біздің мекендер', choose: 'Қаланы таңдаңыз', world: 'Барлық мекендер', plus: 'Жақындату', minus: 'Алыстату', route: 'Мекенжайды табу', hint: 'Сүйреңіз · Ctrl + айналдыру · телефонда екі саусақ', select: 'Әлемнен сенің қалаңа дейін.', detail: 'Кеңсе немесе қойма мәліметін көру үшін карта нүктесін немесе қаланы таңдаңыз.', missing: 'Дереккөзде нақты көше мекенжайы жарияланбаған.', source: 'LAUTE материалдарындағы мекенжайлар', note: 'Нүктелер бастапқы картаға сәйкес. Бармас бұрын мекенжай мен жұмыс уақытын нақтылаңыз.', unavailable: 'Карта қабаты қолжетімсіз. Мекенжайлар мен бағыт іздеу жұмыс істейді.', loading: 'Карта жүктелуде', map: 'LAUTE кеңселері мен қоймаларының картасы' }
 };
 
-export function CompanyMap({ items = [], label, lang = 'ru', initialIndex = null }) {
+export function CompanyMap({ items = [], label, lang = 'ru', googleOverview = false }) {
   const w = copy[lang] || copy.ru, id = useId();
   const canvas = useRef(null), map = useRef(null), markers = useRef([]);
-  const [selected, setSelected] = useState(initialIndex), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
+  const [selected, setSelected] = useState(null), [ready, setReady] = useState(false), [tileError, setTileError] = useState(false), [zoom, setZoom] = useState(2);
   const active = selected !== null ? items[selected] : null;
+  const [international, setInternational] = useState(false);
+  const showGoogle = googleOverview && !international;
+  const regionalTitle = {ru:'Казахстан и Россия', en:'Kazakhstan and Russia', kz:'Қазақстан және Ресей'}[lang];
+  const overviewTitle = showGoogle ? regionalTitle : w.world;
+  const embed = 'https://www.google.com/maps/d/embed?mid=1xkL1tzuPhAg5a6tCp9J1hA9I8d9Guxg&ehbc=2E312F';
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const overview = () => {
     setSelected(null);
@@ -25,7 +30,7 @@ export function CompanyMap({ items = [], label, lang = 'ru', initialIndex = null
     if (map.current && coords.length) map.current.fitBounds(coords, { padding: [60, 60], maxZoom: 6, animate: !reduced() });
   };
   useEffect(() => {
-    if (active) return;
+    if (active || showGoogle) return;
     let disposed = false, instance, observer, resize;
     const node = canvas.current;
     setReady(false); setTileError(false);
@@ -81,16 +86,19 @@ export function CompanyMap({ items = [], label, lang = 'ru', initialIndex = null
     };
     observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) init(); }, { rootMargin: '240px' }); observer.observe(node);
     return () => { disposed = true; observer?.disconnect(); resize?.disconnect(); node.removeEventListener('wheel', wheel); instance?.remove(); map.current = null; markers.current = []; };
-  }, [items, lang, Boolean(active)]);
+  }, [items, lang, Boolean(active), showGoogle]);
 
 
   return <div className="company-atlas" aria-label={label}>
     <div className="company-atlas-top"><span>{w.index}</span><span>{String(items.length).padStart(2, '0')} / {w.cities}</span></div>
     <div id="company-v2-geography" className="company-atlas-layout"><div className="company-atlas-stage">
-      {active ? <iframe className="company-atlas-map" style={{border:0}}
+      {!active && showGoogle ? <iframe className="company-atlas-map" style={{border:0}}
+        loading="lazy" allowFullScreen title={w.map + ' · ' + regionalTitle}
+        referrerPolicy="strict-origin-when-cross-origin" src={embed}/>
+      : active ? <iframe className="company-atlas-map" style={{border:0}}
         loading="lazy" allowFullScreen title={w.map + ' · ' + locationName(active, lang)}
         referrerPolicy="strict-origin-when-cross-origin"
-        src={`https://www.google.com/maps?output=embed&hl=${lang === 'kz' ? 'kk' : lang}&q=${encodeURIComponent(active.closedToVisitors ? addressQuery(active, lang) : validLocation(active) ? active.lat + ',' + active.lng : addressQuery(active, lang))}&z=${active.desc.includes(' · ') ? 16 : 11}`}/>
+        src={`https://www.google.com/maps?output=embed&hl=${lang === 'kz' ? 'kk' : lang}&q=${encodeURIComponent(validLocation(active) ? active.lat + ',' + active.lng : addressQuery(active, lang))}&z=${active.desc.includes(' · ') ? 16 : 11}`}/>
         : <>
       <div ref={canvas} className={`company-atlas-map${zoom < 5 ? ' is-overview' : ''}`} role="region" aria-label={w.map} aria-describedby={id + '-hint'} tabIndex={0}/>
       {!ready && !tileError && <p className="company-atlas-loading" role="status">{w.loading}…</p>}
@@ -98,10 +106,16 @@ export function CompanyMap({ items = [], label, lang = 'ru', initialIndex = null
       <div className="company-atlas-map-label" aria-hidden="true">LAUTE<span>GLOBAL / LOCAL</span></div>
       </>}
     </div><aside className="company-atlas-sidebar">
-      <label className="company-atlas-select" htmlFor={id + '-city'}>{w.choose}<select id={id + '-city'} value={selected ?? ''} onChange={e => e.target.value === '' ? overview() : setSelected(Number(e.target.value))}><option value="">{w.world}</option>{items.map((item, index) => <option key={index} value={index}>{locationName(item, lang)}</option>)}</select></label>
-      <div className="company-atlas-cities" aria-label={w.cities}><button type="button" className="company-atlas-overview" aria-pressed={!active} onClick={overview}><Globe2 size={17}/><span>{w.world}</span></button>{items.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}><span>{String(index + 1).padStart(2, '0')}</span>{locationName(item, lang)}<ArrowUpRight size={13}/></button>)}</div>
+      {googleOverview && items.some(item => !item.closedToVisitors) && (
+        <button type="button" className="atlas-switch" onClick={() => {
+          setInternational(value => !value);
+          setSelected(null);
+        }}><Globe2 size={17}/>{showGoogle ? w.world : regionalTitle}</button>
+      )}
+      <label className="company-atlas-select" htmlFor={id + '-city'}>{w.choose}<select id={id + '-city'} value={selected ?? ''} onChange={e => e.target.value === '' ? overview() : setSelected(Number(e.target.value))}><option value="">{overviewTitle}</option>{items.map((item, index) => <option key={index} value={index}>{locationName(item, lang)}</option>)}</select></label>
+      <div className="company-atlas-cities" aria-label={w.cities}><button type="button" className="company-atlas-overview" aria-pressed={!active} onClick={overview}><Globe2 size={17}/><span>{overviewTitle}</span></button>{items.map((item, index) => <button type="button" key={index} aria-pressed={selected === index} onClick={() => setSelected(index)}><span>{String(index + 1).padStart(2, '0')}</span>{locationName(item, lang)}<ArrowUpRight size={13}/></button>)}</div>
       <div className="company-atlas-detail" aria-live="polite">{active ? <><span className="company-atlas-detail-number">{String(selected + 1).padStart(2, '0')} / LAUTE</span><h3>{locationName(active, lang)}</h3><p>{active.desc}</p>{(active.phone || active.email) && <OfficeLinks data={active}/>}{active.closedToVisitors && <p><strong>{noVisitors[lang]}</strong></p>}{!active.desc.includes(' · ') && <p>{w.missing}</p>}<a className="company-atlas-route" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressQuery(active, lang))}`} target="_blank" rel="noopener noreferrer">{w.route}<ArrowUpRight size={17}/></a></> : <><h3>{w.select}</h3><p>{w.detail}</p></>}</div>
     </aside></div>
-    <div className="company-atlas-footer"><p id={id + '-hint'}>{active ? 'Google Maps' : tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div><p className="company-atlas-note">{items.some(item => item.closedToVisitors) ? noVisitors[lang] : w.note}</p>
+    <div className="company-atlas-footer"><p id={id + '-hint'}>{active || showGoogle ? 'Google Maps' : tileError ? w.unavailable : w.hint}</p><a href="https://laute.ltd/company" target="_blank" rel="noopener noreferrer">{w.source} ↗</a></div>{!active?.closedToVisitors && <p className="company-atlas-note">{!active && items.some(item => item.closedToVisitors) ? (showGoogle ? noVisitors[lang] : w.choose) : w.note}</p>}
   </div>;
 }

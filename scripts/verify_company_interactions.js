@@ -1,4 +1,5 @@
 // Isolated component event/state checks; these do not replace browser visual QA.
+import { noVisitors, offices, officeCard } from '../src/data/offices.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -26,7 +27,7 @@ async function harness(file, props) {
   let mapZoom = 2;
   const instance = { fitBounds: (coords, options) => { stats.bounds = coords; stats.boundsOptions = options; }, flyTo: (coords, zoom, options) => { stats.fly = { coords, zoom, options }; }, getZoom: () => mapZoom, zoomIn: () => { mapZoom++; stats.mapEvents.zoomend?.(); }, zoomOut: () => { mapZoom--; stats.mapEvents.zoomend?.(); }, on: (name, fn) => { stats.mapEvents[name] = fn; }, remove: () => { stats.removed = true; }, invalidateSize() {}, mouseEventToLatLng: () => [1, 2], setZoomAround: (point, zoom) => { stats.wheelZoom = zoom; mapZoom = zoom; } };
   const Leaflet = { map: (node, options) => { stats.mapOptions = options; return instance; }, tileLayer: (url, options) => { stats.tiles = { url, options }; const layer = { on: (name, fn) => { stats.tileEvents[name] = fn; return layer; }, addTo: () => layer }; return layer; }, divIcon: x => x, marker: (coords, options) => { const record = { coords, options, attributes: {} }; const marker = { addTo: () => marker, on: (_, fn) => { record.click = fn; return marker; }, getElement: () => ({ setAttribute: (k, v) => { record.attributes[k] = v; }, classList: { toggle: (name, value) => { record[name] = value; } } }) }; stats.markers.push(record); return marker; } };
-  vm.runInNewContext(code, { exports: module.exports, module, require: name => name === 'leaflet' ? Leaflet : name === 'react' ? React : name === 'react-dom' ? { createPortal: x => x } : name === 'lucide-react' ? icons : name === '../data/factoryStory' ? { isShippedProcessFilm } : { resolveMediaUrl: x => '/laute/' + x }, document, IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} }, window: { matchMedia: () => ({ matches: reduced }) }, setTimeout: (fn, delay) => { stats.delay = delay; timers.push(fn); return timers.length; }, clearTimeout: () => {} });
+  vm.runInNewContext(code, { exports: module.exports, module, require: name => name === '../data/offices' ? { noVisitors } : name === 'leaflet' ? Leaflet : name === 'react' ? React : name === 'react-dom' ? { createPortal: x => x } : name === 'lucide-react' ? icons : name === '../data/factoryStory' ? { isShippedProcessFilm } : { resolveMediaUrl: x => '/laute/' + x }, document, IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} }, window: { matchMedia: () => ({ matches: reduced }) }, setTimeout: (fn, delay) => { stats.delay = delay; timers.push(fn); return timers.length; }, clearTimeout: () => {} });
   const exports = module.exports;
   const Component = exports[Object.keys(exports).find(x => x.startsWith('Company'))];
   function walk(node) { if (!node || typeof node !== 'object') return []; return [node, ...(node.children || []).flatMap(walk)]; }
@@ -171,4 +172,22 @@ for (const reduced of [false, true]) test(`Media: open, Escape, pause, focus and
   h.flush(); h.render();
   assert.equal(h.stats.closed, 1); assert.equal(h.stats.focused, 1);
   assert.equal(h.document.body.style.overflow, 'auto'); assert.equal(h.find(n => n.type === 'dialog'), undefined);
+});
+
+test('Google overview opens all five office contacts and restores the shared map', async () => {
+  const items = offices.map(o => officeCard(o));
+  const h = await harness('src/components/CompanyAtlas.jsx', {items, lang:'ru', googleOverview:true});
+  const url = () => new URL(h.find(n => n.type === 'iframe').props.src);
+  const select = value => { h.find(n => n.type === 'select').props.onChange({target:{value}}); h.render(); };
+  assert.equal(url().pathname, '/maps/d/embed');
+  assert.equal(items.length, 5);
+  for (const [i, item] of items.entries()) {
+    select(String(i));
+    assert.equal(url().searchParams.get('q'), item.lat + ',' + item.lng);
+    assert.ok(h.nodes().some(n => n.children?.includes(noVisitors.ru)));
+  }
+  select('');
+  assert.equal(url().pathname, '/maps/d/embed');
+  assert.equal(h.stats.markers.length, 0);
+  h.unmount();
 });
