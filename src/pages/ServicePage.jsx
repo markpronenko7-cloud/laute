@@ -1,7 +1,7 @@
 
 import { usePagePhoto } from '../components/usePagePhoto';
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Bath, Droplets, ShowerHead, GlassWater, CircleDot, Waves, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
+import { ClipboardList, ArrowDown, ArrowRight, Check, CheckCircle2, ChevronDown, Eye, Info, MapPin, Paperclip, Search, Trash2, Wrench } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { serviceCopy as copy } from '../data/serviceCopy';
 import { diagnostics, guideCopy, matchDiagnostic } from '../data/serviceDiagnostics';
@@ -17,7 +17,15 @@ const formIsOpen = (type, parts) => type === 'mixer' || (type === 'cabin' && par
 const products = ['mixer', 'cabin'];
 const guidance = [['cause', Search], ['check', Eye], ['help', Wrench]];
 
-const productIcons = { mixer: Droplets, cabin: Bath, shower: ShowerHead, sink: Waves, bidet: GlassWater, aerator: CircleDot };
+// Silhouettes correspond to the six product families in the diagnostic guide.
+const productIcons = {
+  mixer: 'M8 21V9a5 5 0 0 1 10 0v2h-3V9a2 2 0 0 0-4 0v12M6 21h7M8 15H4v-5M17 14v2',
+  cabin: 'M4 20V4h16v16H4Zm0-13h16M12 7v13M9 12v3m6-3v3M6 20v2m12-2v2',
+  shower: 'M5 22V6a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3M9 10a6 4 0 0 1 12 0H9Zm2 3v2m4-2v2m4-2v2m-8 3v2m4-2v2m4-2v2',
+  sink: 'M2 11h20l-2 4a5 5 0 0 1-4 2H8a5 5 0 0 1-4-2Zm7 6v4h6v-4M10 11V6a2 2 0 0 1 4 0v1',
+  bidet: 'M5 8l6 3 2-4-6-3zM11 11l-2 8-3-1 1-9M13 7l2 1m1 3 2 1m0-4 3 1M7 19a3 3 0 0 0 6 0v-3',
+  aerator: 'M6 4h12v8l-2 3H8l-2-3zM6 8h12M6 11h12M9 18v2m3-2v3m3-3v2',
+};
 
 function ServiceDiagnostics({ lang }) {
   const t = key => local(guideCopy[key] || copy[key], lang);
@@ -58,7 +66,7 @@ function ServiceDiagnostics({ lang }) {
 
   return <details className="service-diagnostics" open>
     <summary>
-      <Activity size={24} aria-hidden="true" />
+      <ClipboardList size={28} aria-hidden="true" />
       <span><strong>{t('diagnose')}</strong> {t('selfCheck')}</span>
       <ChevronDown size={20} aria-hidden="true" />
     </summary>
@@ -68,9 +76,12 @@ function ServiceDiagnostics({ lang }) {
         {product && <button type="button" onClick={() => choose('')}>{t('reset')}</button>}
       </div>
       <div className="guide-products" role="group" aria-label={t('product')}>
-        {Object.entries(productIcons).map(([id, Icon]) => <button key={id} type="button" className="service-choice"
+        {Object.entries(productIcons).map(([id, path]) => <button key={id} type="button" className="service-choice"
           aria-pressed={product === id} onClick={() => choose(id)}>
-          {product === id ? <Check size={19} aria-hidden="true" /> : <Icon size={19} aria-hidden="true"/>}
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={path} />
+          </svg>
           {t(id)}
         </button>)}
       </div>

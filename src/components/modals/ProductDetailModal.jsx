@@ -1,7 +1,8 @@
+import { usePhotoSwipe } from '../usePhotoSwipe';
 import ProductBrand from '../ProductBrand';
 import { productBrand } from '../../utils/catalogSearch';
 import { usePresence, exitProps } from '../usePresence';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   X, 
@@ -47,7 +48,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
   const [activeTab, setActiveTab] = useState(null);
   const toggleTab = tab => setActiveTab(current => current === tab ? null : tab);
   const [lightboxIndex, setLightboxIndex] = useState(null);
-  const touchStartRef = useRef(null);
+
 
   const baseUrl = import.meta.env.BASE_URL;
   const pm = t?.productModal || {};
@@ -68,7 +69,9 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
     ...additionalPhotos,
   ].filter(Boolean))];
   const photoLabel = (url, index) => url === interiorPhoto ? interiorLabel
-    : url === studioPhoto ? 'Студийное фото' : index === 0 ? 'Основное фото' : `Фото ${index + 1}`;
+    : lang === 'en' ? 'Photo ' + (index + 1)
+    : lang === 'kz' ? 'Сурет ' + (index + 1)
+    : url === studioPhoto ? 'Студийное фото' : index === 0 ? 'Основное фото' : 'Фото ' + (index + 1);
   const activePhotoSrc = galleryPhotos[selectedPhoto] || imgInfo?.mainPhoto || `${baseUrl}laute-logo.png`;
 
   const productMediaList = galleryPhotos.map((url, index) => ({ url, type: 'photo', title: photoLabel(url, index) }));
@@ -80,6 +83,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
 
   // Сброс индекса при смене товара
   useEffect(() => {
+    setSelectedPhoto(0);
     setLightboxIndex(null);
   }, [selectedProduct?.article]);
 
@@ -104,6 +108,12 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
     if (productMediaList.length <= 1) return;
     setLightboxIndex(prev => (prev === null ? 0 : (prev + 1) % productMediaList.length));
   };
+
+  const gallerySwipe = usePhotoSwipe(direction => {
+    const count = galleryPhotos.length;
+    if (count > 1) setSelectedPhoto(index => (index + direction + count) % count);
+  });
+  const lightboxSwipe = usePhotoSwipe(direction => direction > 0 ? handleNextImage() : handlePrevImage());
 
   // Переключение клавишами ← и →, закрытие по Esc
   useEffect(() => {
@@ -163,31 +173,6 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
     );
   }
 
-  // Поддержка свайпов на телефонах и планшетах
-  const handleTouchStart = (e) => {
-    if (e.touches && e.touches.length > 0) {
-      touchStartRef.current = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY
-      };
-    }
-  };
-
-  const handleTouchEnd = (e) => {
-    if (!touchStartRef.current || !e.changedTouches || e.changedTouches.length === 0) return;
-    const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
-    const deltaY = e.changedTouches[0].clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
-
-    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
-      if (deltaX < 0) {
-        handleNextImage();
-      } else {
-        handlePrevImage();
-      }
-    }
-  };
-
   const handleCompareClick = () => {
     startComparison(selectedProduct);
     closeProductModal();
@@ -201,7 +186,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
         aria-modal="true"
         aria-labelledby="product-detail-title"
         onClick={(e) => e.stopPropagation()} 
-        style={{ maxWidth: '880px', width: '95%' }}
+        style={{ maxWidth: '1100px', width: '95%' }}
       >
         <button className="modal-close-btn" onClick={closeProductModal} aria-label="Закрыть">
           <X size={20} />
@@ -210,9 +195,10 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
         <div className="product-modal-grid">
           {/* Left Column: Gallery */}
           <div className="product-gallery-side">
-            <div className="main-image-container">
+            <div className="main-image-container" {...gallerySwipe}>
               <img 
-                src={activePhotoSrc} 
+                key={activePhotoSrc}
+                src={activePhotoSrc}
                 alt={displayInfo.title} 
                 className={`main-product-img${activePhotoSrc === studioPhoto ? ' studio-product-img' : ''}`}
                 style={{ cursor: 'pointer' }}
@@ -233,9 +219,9 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
                 type="button" 
                 className="img-enlarge-btn"
                 onClick={() => openLightbox(activePhotoSrc)}
-                title="Увеличить изображение"
+                title={{ ru: 'Увеличить изображение', en: 'Enlarge image', kz: 'Суретті үлкейту' }[lang]}
               >
-                <Maximize2 size={14} />
+                <Maximize2 size={19} />
               </button>
             </div>
 
@@ -638,8 +624,7 @@ export const ProductDetailModalInner = ({ selectedProduct, closeProductModal }) 
             <div 
               className="product-lightbox-content" 
               onClick={(e) => e.stopPropagation()}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
+              {...lightboxSwipe}
             >
               <img 
                 key={productMediaList[lightboxIndex].url}

@@ -8638,25 +8638,6 @@ img {
 .sku-category-tag { text-transform: none; letter-spacing: normal; font-weight: 500; }
 .sku-pop-badge { color: #34475b; }
 .product-detail-modal .product-badge-popular { color: #34475b; }
-.sku-drawing-preview {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 20px;
-  object-fit: contain;
-  background: #fff;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .22s ease;
-}
-.sku-card-media:focus-visible .sku-drawing-preview[data-ready] { opacity: 1; }
-@media (hover: hover) {
-  .product-sku-card:hover .sku-drawing-preview[data-ready] { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sku-drawing-preview { transition: none; }
-}
 @media (max-width: 760px) {
   .catalog-hero-header { padding-block-start: calc(var(--header-height-mobile) + var(--sat, 0px) + 15px); }
 }

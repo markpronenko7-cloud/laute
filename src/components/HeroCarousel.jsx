@@ -1,3 +1,4 @@
+import { usePhotoSwipe } from './usePhotoSwipe';
 import { EditableNode, NativeContentScope, NativeEditorScope } from './builder/NativeContent';
 import { usePagePhoto } from './usePagePhoto';
 import { slideImage } from '../data/pagePhotos';
@@ -33,8 +34,6 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
-  const touchStart = useRef(null);
-  const touchEnd = useRef(null);
   const sectionRef = useRef(null);
   const viewer = useRef(null);
   const [viewing, setViewing] = useState(false);
@@ -43,16 +42,15 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
-    const onScroll = () => setIsInView(window.scrollY < 10);
-    onScroll();
-    window.addEventListener('scroll', onScroll, {passive:true});
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.intersectionRatio >= 0.35), { threshold: 0.35 });
+    observer.observe(sectionRef.current);
     const onVisibilityChange = () => setIsDocumentVisible(!document.hidden);
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotionChange = () => setReducedMotion(media.matches);
     document.addEventListener('visibilitychange', onVisibilityChange);
     media.addEventListener('change', onMotionChange);
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       media.removeEventListener('change', onMotionChange);
     };
@@ -221,45 +219,14 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
     return () => clearInterval(timer);
   }, [autoplayPaused, nextSlide, activeSlide]);
 
-  // Touch handlers for mobile swipe
-  const minSwipeDistance = 50;
-
-  const onTouchStart = (e) => {
-    touchEnd.current = null;
-    touchStart.current = { x: e.targetTouches[0].clientX, y: e.targetTouches[0].clientY };
-  };
-
-  const onTouchMove = (e) => {
-    touchEnd.current = { x: e.targetTouches[0].clientX, y: e.targetTouches[0].clientY };
-  };
-
-  const onTouchEnd = () => {
-    if (!touchStart.current || !touchEnd.current) return;
-    const distance = touchStart.current.x - touchEnd.current.x;
-    const verticalDistance = touchStart.current.y - touchEnd.current.y;
-    touchStart.current = null;
-    touchEnd.current = null;
-    if (Math.abs(verticalDistance) >= Math.abs(distance)) return;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    if (isLeftSwipe || isRightSwipe) setIsPaused(true);
-    if (isLeftSwipe) {
-      nextSlide();
-    } else if (isRightSwipe) {
-      prevSlide();
-    }
-  };
-
   const move = direction => {
-    setIsPaused(true);
     if (direction > 0) nextSlide();
     else prevSlide();
   };
+  const swipe = usePhotoSwipe(move);
   const handleKeys = event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    setIsPaused(true);
     setActiveSlide(event.key === 'Home' ? 0 : event.key === 'End' ? totalSlides - 1 :
       (activeSlide + (event.key === 'ArrowRight' ? 1 : -1) + totalSlides) % totalSlides);
   };
@@ -270,12 +237,10 @@ export const HeroCarousel = ({ slidesOverride } = {}) => {
       data-active-theme={isShowerScene(slidesData[activeSlide]) ? "shower" : undefined}
       ref={sectionRef}
       data-autoplay-paused={autoplayPaused}
-      onFocus={event => { if (event.target.matches(':focus-visible')) setHasKeyboardFocus(true); }}
+      onPointerDown={() => setHasKeyboardFocus(false)}
+      onFocus={event => setHasKeyboardFocus(event.target.matches(':focus-visible'))}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHasKeyboardFocus(false); }}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={() => { touchStart.current = null; touchEnd.current = null; }}
+      {...swipe}
       aria-label={galleryLabel} onKeyDown={handleKeys}
     >
 

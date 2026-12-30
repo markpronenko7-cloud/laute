@@ -1,3 +1,4 @@
+import { usePhotoSwipe } from '../components/usePhotoSwipe';
 import ProductBrand from '../components/ProductBrand';
 import { usePagePhoto } from '../components/usePagePhoto';
 import { EditableNode, EditableSection, NativeSectionGate } from '../components/builder/NativeContent';
@@ -10,8 +11,8 @@ import {
   ArrowRight, 
   PackageCheck, 
   Info, 
-  Eye, 
-  Scale, 
+  ArrowUpRight,
+  Columns2,
   MapPin, 
   Sparkles, 
   Layers,
@@ -24,11 +25,25 @@ import {
 } from 'lucide-react';
 import { classifyProductImages, formatProductDisplay } from '../utils/imageHelper';
 import { formatCatalogPrice } from '../utils/catalogPrice';
-import { getStudioProductPhoto } from '../data/studioProductPhotos';
+import { getInteriorProductPhoto, getStudioProductPhoto } from '../data/studioProductPhotos';
 import { catalogRoute, collectionKey, collectionName, productBrand, searchCatalog } from '../utils/catalogSearch';
 import { CatalogSearchBar } from '../components/CatalogSearchBar';
 
 import { categoryPhotos, normalizeCategory } from '../utils/categoryPhotos';
+
+function ProductMedia({ children, preview, interior }) {
+  const [alternate, setAlternate] = useState(false);
+  const [ready, setReady] = useState(false);
+  const swipe = usePhotoSwipe(() => setAlternate(value => !value));
+  return (
+    <div className="sku-card-media" data-alternate={alternate && ready} {...(preview ? swipe : {})}>
+      {children}
+      {preview && <img className="sku-preview" data-interior={interior} data-ready={ready}
+        src={preview} alt="" loading="lazy" onLoad={() => setReady(true)} onError={() => setReady(false)} />}
+      {ready && <span className="sku-frames" aria-hidden="true" />}
+    </div>
+  );
+}
 
 // Keep category cards usable when the external photo host is unavailable.
 const categoryCovers = {
@@ -877,13 +892,16 @@ export const CatalogPage = () => {
                 // Главной фотографией всегда должен быть сам смеситель (imgInfo.mainPhoto отфильтровывает чертежи и коробки)
                 const studioPhoto = getStudioProductPhoto(p, baseUrl);
                 const mainPhotoSrc = studioPhoto || imgInfo.mainPhoto || getImgUrl(p.photo1);
+                const interior = getInteriorProductPhoto(p, baseUrl);
+                const preview = interior || imgInfo.additionalPhotos.find(url =>
+                  url !== mainPhotoSrc && !imgInfo.boxPhotos.includes(url)) || imgInfo.drawingPhotos[0];
                 const qtyInCart = getCartItemQuantity(p.article);
                 const rawPrice = Number(getProductPrice(p));
                 const hasKnownPrice = Number.isFinite(rawPrice) && rawPrice > 0;
 
                 return (
                   <article key={p.article} className="product-sku-card" onClick={e => openCard(e, () => openProductModal(p))}>
-                    <div className="sku-card-media">
+                    <ProductMedia key={preview} preview={preview} interior={!!interior}>
                       <img
                         src={mainPhotoSrc}
                         alt={displayInfo.title}
@@ -894,11 +912,7 @@ export const CatalogPage = () => {
                         }}
                       />
                       {p.isPopular && <span className="sku-pop-badge">{lang === 'en' ? 'Bestseller' : lang === 'kz' ? 'Хит өнім' : 'Лидер продаж'}</span>}
-                      {imgInfo.drawingPhotos.length > 0 && (
-                        <img src={imgInfo.drawingPhotos[0]} alt="" loading="lazy" className="sku-drawing-preview"
-                          onLoad={e => { e.currentTarget.dataset.ready = 'true'; }} />
-                      )}
-                    </div>
+                    </ProductMedia>
 
                     <div className="sku-card-content">
                       <ProductBrand name={productBrand(p)} />
@@ -983,7 +997,7 @@ export const CatalogPage = () => {
                               className="sku-btn-secondary sku-action-detail"
                               onClick={() => openProductModal(p)}
                             >
-                              <Eye size={14} />
+                              <ArrowUpRight size={18} />
                               <span>{cat.detailsBtn || 'Подробнее'}</span>
                             </SiteAction>
 
@@ -992,7 +1006,7 @@ export const CatalogPage = () => {
                               className="sku-btn-secondary sku-action-compare"
                               onClick={() => startComparison(p)}
                             >
-                              <Scale size={14} />
+                              <Columns2 size={18} />
                               <span>{cat.compareBtn || 'Сравнить'}</span>
                             </SiteAction>
                           </div>
